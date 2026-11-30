@@ -41,6 +41,10 @@ export interface AppConfig {
   accounting: { scheduler: boolean };
   /** Pengirim email notifikasi (outbox, tiap menit). */
   notifyEmail: { scheduler: boolean };
+  /**
+   * Notifikasi push web (VAPID). Tanpa kunci push nonaktif; buat kunci dengan `npx web-push generate-vapid-keys`.
+   */
+  push: { scheduler: boolean; publicKey: string | null; privateKey: string | null; subject: string };
   /** Aturan otomatis (event tiap 30 dtk, tanggal & jadwal). */
   automation: { scheduler: boolean };
   maintenance: { scheduler: boolean };
@@ -104,6 +108,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     },
     notifyEmail: {
       scheduler: env.NOTIFY_EMAIL_SCHEDULER !== "off" && env.NODE_ENV !== "test" && !env.VITEST,
+    },
+    push: {
+      scheduler: env.PUSH_SCHEDULER !== "off" && env.NODE_ENV !== "test" && !env.VITEST,
+      publicKey: env.VAPID_PUBLIC_KEY || null,
+      privateKey: env.VAPID_PRIVATE_KEY || null,
+      subject:
+        env.VAPID_SUBJECT ||
+        `mailto:${/<([^>]+)>/.exec(env.MAIL_FROM ?? "")?.[1] ?? env.MAIL_FROM ?? "no-reply@erp.local"}`,
     },
     automation: {
       scheduler: env.AUTOMATION_SCHEDULER !== "off" && env.NODE_ENV !== "test" && !env.VITEST,

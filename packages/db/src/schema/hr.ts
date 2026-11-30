@@ -1454,6 +1454,22 @@ export const notifications = pgTable("notifications", {
   emailState: text("email_state", { enum: ["pending", "sent", "failed", "skipped"] }),
   emailAttempts: smallint("email_attempts").notNull().default(0),
   emailedAt: timestamp("emailed_at", { withTimezone: true }),
+  /** Outbox push web: pending → sent/failed (null = tidak dikirim sebagai push). */
+  pushState: text("push_state", { enum: ["pending", "sent", "failed", "skipped"] }),
+  createdAt: audit.createdAt,
+});
+
+/** Langganan push web per perangkat/browser pengguna. */
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  userId: uuid("user_id").notNull(),
+  endpoint: text("endpoint").notNull(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  userAgent: text("user_agent"),
+  failures: smallint("failures").notNull().default(0),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   createdAt: audit.createdAt,
 });
 

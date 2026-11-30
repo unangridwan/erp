@@ -6214,3 +6214,19 @@ input.num.inline {
   width: 8rem;
   display: inline-block;
 }
+
+/* Notifikasi push */
+.push-settings {
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--border, #e5e7eb);
+}
+.push-settings summary {
+  cursor: pointer;
+}
+.push-kinds {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.25rem;
+}

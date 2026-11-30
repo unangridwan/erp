@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { useI18n } from "../lib/i18n";
+import { PushSettings } from "./push-settings";
 
 interface Notification {
   id: string;
@@ -124,6 +125,7 @@ export function NotificationBell() {
               </span>
             </label>
           )}
+          <PushSettings />
         </div>
       )}
     </div>

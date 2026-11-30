@@ -24,6 +24,7 @@ import { parse } from "../common/zod.js";
 import { currentContext } from "../common/request-context.js";
 import { CONFIG, type AppConfig } from "../config.js";
 import { NotificationService } from "./notification.service.js";
+import { PUSH_TRANSPORT, PushController, PushSender, WebPushTransport } from "./push.js";
 
 const N = schema.notifications;
 
@@ -80,7 +81,7 @@ class NotificationsController {
   }
 }
 
-/** Preferensi notifikasi pengguna: email aktif/nonaktif. */
+/** Preferensi notifikasi pengguna: email aktif/nonaktif & kelompok notifikasi push web. */
 @Controller("me/notification-settings")
 class NotificationSettingsController {
   constructor(@Inject(TenantDb) private readonly tenantDb: TenantDb) {}
@@ -89,10 +90,14 @@ class NotificationSettingsController {
   get() {
     return this.tenantDb.run(async (tx) => {
       const [u] = await tx
-        .select({ email: schema.users.notifyEmail, address: schema.users.email })
+        .select({
+          email: schema.users.notifyEmail,
+          address: schema.users.email,
+          pushKinds: schema.users.pushKinds,
+        })
         .from(schema.users)
         .where(eq(schema.users.id, currentContext().userId));
-      return { email: u?.email ?? false, address: u?.address ?? null };
+      return { email: u?.email ?? false, address: u?.address ?? null, pushKinds: u?.pushKinds ?? [] };
     });
   }
 
@@ -102,9 +107,9 @@ class NotificationSettingsController {
     return this.tenantDb.run(async (tx) => {
       await tx
         .update(schema.users)
-        .set({ notifyEmail: input.email })
+        .set({ notifyEmail: input.email, ...(input.pushKinds ? { pushKinds: input.pushKinds } : {}) })
         .where(eq(schema.users.id, currentContext().userId));
-      return { email: input.email };
+      return { email: input.email, ...(input.pushKinds ? { pushKinds: input.pushKinds } : {}) };
     });
   }
 }
@@ -213,8 +218,13 @@ export class NotificationMailer implements OnApplicationBootstrap, OnApplication
 }
 
 @Module({
-  controllers: [NotificationsController, NotificationSettingsController],
-  providers: [NotificationService, NotificationMailer],
-  exports: [NotificationService, NotificationMailer],
+  controllers: [NotificationsController, NotificationSettingsController, PushController],
+  providers: [
+    NotificationService,
+    NotificationMailer,
+    PushSender,
+    { provide: PUSH_TRANSPORT, useClass: WebPushTransport },
+  ],
+  exports: [NotificationService, NotificationMailer, PushSender, PUSH_TRANSPORT],
 })
 export class NotificationsModule {}
