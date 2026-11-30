@@ -44,6 +44,8 @@ interface Settlement {
   totalDeduct: string;
   net: string;
   openTasks: { name: string; dueDate: string }[];
+  /** Aset perusahaan yang belum dikembalikan. */
+  heldAssets?: { id: string; name: string; code: string | null; issuedDate: string }[];
   /** Pengajuan persetujuan terakhir: keluar & Full and Final. */
   approvals?: { exit: OffboardingApproval | null; settlement: OffboardingApproval | null };
   /** Karyawan keluar wajib disetujui (Pengaturan Payroll). */
@@ -437,6 +439,12 @@ export function OffboardingPanel({ employeeId }: { employeeId: string }) {
           </tfoot>
         </table>
       </div>
+      {!!s.heldAssets?.length && (
+        <p className="error">
+          {l("Aset belum dikembalikan:", "Assets not returned yet:")}{" "}
+          {s.heldAssets.map((a) => `${a.name}${a.code ? ` (${a.code})` : ""}`).join(" · ")}
+        </p>
+      )}
       {s.openTasks.length > 0 && (
         <p className="muted">
           {l("Checklist offboarding belum selesai:", "Open offboarding tasks:")}{" "}

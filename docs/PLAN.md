@@ -717,6 +717,10 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   - OTP email untuk membuka slip gaji di portal.
 - [x] SDM & Payroll lanjutan C2b (migrasi 0092): notifikasi push web (VAPID + service worker) untuk persetujuan,
   sebutan, pengingat serah terima, dan peringatan; preferensi kelompok per pengguna, kirim uji, outbox push.
+- [x] SDM & Payroll lanjutan C3 (migrasi 0093): penugasan shift massal & pola rotasi (pratinjau, geser per karyawan,
+  ganti penugasan lama); pinjaman berbunga flat/anuitas dengan jadwal angsuran (slip `LOAN` + `LOANINT`, bunga ke akun
+  pendapatan bunga); aset yang dipegang karyawan (serah terima/kembali/hilang, tugas checklist `return_assets`, F&F,
+  portal).
 
 ## Rekomendasi berikutnya — SDM & Payroll
 
@@ -741,8 +745,10 @@ Dari audit ketiga PRD SDM (Okt 2026), diurutkan menurut dampak bisnis:
 8. ✅ **UU PDP**: persetujuan pelamar, retensi & anonimisasi, log akses data pribadi (0060).
 9. 🟡 **Kontrak & surat**: ✅ template kontrak + tanda tangan digital/basah/e-sign luar (0050); ✅ masa percobaan + surat
    pengangkatan (0060); sisa: jenis karyawan, template surat pengangkatan/SK, mutasi antar perusahaan grup, riwayat perubahan NPP.
-10. **Shift massal & rotasi**, kalender perusahaan, pengingat ulang tahun & masa kerja.
-11. **Pinjaman berbunga & jadwal**, aset yang dipegang karyawan (terhubung aset akuntansi & offboarding).
+10. 🟡 **Shift massal & rotasi** (✅ 0093: penugasan massal per departemen/jabatan dengan pola rotasi & geser per
+    karyawan), kalender perusahaan, pengingat ulang tahun & masa kerja (belum).
+11. ✅ **Pinjaman berbunga & jadwal** (flat/anuitas, bunga ke pendapatan bunga) & **aset yang dipegang karyawan**
+    (terhubung aset tetap, wajib kembali di checklist offboarding & F&F) — 0093.
 12. **Kompetensi/skill matrix**, laporan SDM konsolidasi grup, PWA portal karyawan.
 
 ## Rekomendasi berikutnya — Pusat Kendali Bisnis

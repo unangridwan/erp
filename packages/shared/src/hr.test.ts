@@ -17,8 +17,9 @@ describe("SDM: kedaluwarsa & checklist", () => {
     expect(daysBetween("2026-01-01", "2026-12-31")).toBe(364);
   });
 
-  it("checklist bawaan offboarding memuat pesangon & penonaktifan akun", () => {
+  it("checklist bawaan offboarding memuat pengembalian aset, pesangon & penonaktifan akun", () => {
     expect(DEFAULT_CHECKLISTS.offboarding.items.map((i) => i.action).filter(Boolean)).toEqual([
+      "return_assets",
       "severance",
       "deactivate_user",
     ]);

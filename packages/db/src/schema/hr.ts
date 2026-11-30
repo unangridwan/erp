@@ -648,6 +648,8 @@ export const payrollSettings = pgTable("payroll_settings", {
   journalId: uuid("journal_id").notNull(),
   timezone: text("timezone").notNull().default("Asia/Jakarta"),
   employeeLoanAccountId: uuid("employee_loan_account_id"),
+  /** Akun pendapatan bunga pinjaman karyawan. */
+  loanInterestAccountId: uuid("loan_interest_account_id"),
   /** Akun Uang Muka Karyawan (kasbon); kosong = akun piutang karyawan. */
   employeeAdvanceAccountId: uuid("employee_advance_account_id"),
   /** Master tarif lembur (`OvertimeRates`); kosong = PP 35/2021 pola 5 hari kerja. */
@@ -763,6 +765,8 @@ export const payslipLines = pgTable("payslip_lines", {
   amount: numeric("amount", { precision: 20, scale: 2 }).notNull(),
   componentId: uuid("component_id"),
   loanId: uuid("loan_id"),
+  /** Baris bunga pinjaman (bukan pokok). */
+  loanInterest: boolean("loan_interest").notNull().default(false),
   expenseClaimId: uuid("expense_claim_id"),
   advanceId: uuid("advance_id"),
   benefitPlanId: uuid("benefit_plan_id"),
@@ -837,6 +841,33 @@ export const employeeLoans = pgTable("employee_loans", {
     .default("draft"),
   disbursementDate: date("disbursement_date"),
   disbursementMoveId: uuid("disbursement_move_id"),
+  note: text("note"),
+  /** Bunga: tanpa bunga, flat, atau anuitas (% per tahun, tenor bulan). */
+  interestMethod: text("interest_method", { enum: ["none", "flat", "annuity"] })
+    .notNull()
+    .default("none"),
+  interestRate: numeric("interest_rate", { precision: 6, scale: 3 }).notNull().default("0"),
+  tenorMonths: smallint("tenor_months"),
+  createdBy: uuid("created_by"),
+  ...audit,
+});
+
+/** Aset perusahaan yang dipegang karyawan (serah terima & pengembalian; wajib kembali saat offboarding). */
+export const employeeAssets = pgTable("employee_assets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull(),
+  employeeId: uuid("employee_id").notNull(),
+  assetId: uuid("asset_id"),
+  name: text("name").notNull(),
+  code: text("code"),
+  issuedDate: date("issued_date").notNull(),
+  conditionOut: text("condition_out"),
+  returnedDate: date("returned_date"),
+  conditionIn: text("condition_in"),
+  state: text("state", { enum: ["held", "returned", "lost"] })
+    .notNull()
+    .default("held"),
   note: text("note"),
   createdBy: uuid("created_by"),
   ...audit,
@@ -1212,7 +1243,7 @@ export const hrDocuments = pgTable("hr_documents", {
 });
 
 const RESPONSIBLES = ["hr", "manager", "employee", "it"] as const;
-const CHECKLIST_ACTIONS = ["severance", "deactivate_user"] as const;
+const CHECKLIST_ACTIONS = ["severance", "deactivate_user", "return_assets"] as const;
 
 export const hrChecklistTemplates = pgTable("hr_checklist_templates", {
   id: uuid("id").primaryKey().defaultRandom(),

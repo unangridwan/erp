@@ -260,6 +260,7 @@ describe.skipIf(!hasDb)("HR: rekrutmen, dokumen, checklist, pengingat", () => {
     expect(off).toMatchObject({ kind: "offboarding", baseDate: addDays(today, 14), tasks: 5 });
     const detail = (await a.get(`/hr-checklists/${off.id}`).expect(200)).body;
     expect(detail.tasks.map((t: { action: string | null }) => t.action).filter(Boolean)).toEqual([
+      "return_assets",
       "severance",
       "deactivate_user",
     ]);

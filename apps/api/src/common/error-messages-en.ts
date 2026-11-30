@@ -398,6 +398,20 @@ export const MESSAGES_EN: Record<string, string> = {
   "Hanya pinjaman draft yang bisa dicairkan": "Only draft loans can be disbursed",
   "Pinjaman sudah selesai atau batal": "The loan is already finished or cancelled",
   "Pinjaman sudah dicicil; tidak bisa dibatalkan": "The loan already has repayments; it cannot be cancelled",
+  // ---- Shift massal, pinjaman berbunga, aset karyawan ----
+  "Aset belum dikembalikan: {}": "Assets not returned yet: {0}",
+  "Aset ini tidak sedang dipegang karyawan": "This asset is not currently held by the employee",
+  "Aset karyawan tidak ditemukan": "Employee asset not found",
+  "Karyawan aset tidak bisa diganti": "The asset's employee cannot be changed",
+  "Tanggal kembali sebelum tanggal serah": "The return date is before the handover date",
+  "Aset tetap tidak ditemukan": "Fixed asset not found",
+  "Jadwal kerja tidak ditemukan": "Work schedule not found",
+  "Akun pendapatan bunga pinjaman belum diatur di pengaturan payroll":
+    "The loan interest income account is not set in payroll settings",
+  "Bunga harus lebih dari 0": "Interest must be greater than 0",
+  "Pilih satu jadwal atau pola rotasi": "Choose one schedule or a rotation pattern",
+  "Pilih departemen, jabatan, atau karyawan": "Choose a department, job position, or employees",
+  "Rentang maksimal 366 hari": "The range is at most 366 days",
   // ---- Persetujuan offboarding/F&F & OTP slip ----
   "Persetujuan offboarding aktif: ajukan karyawan keluar dari panel Offboarding di data karyawan":
     "Offboarding approval is on: submit the employee's exit from the Offboarding panel on the employee record",

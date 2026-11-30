@@ -304,6 +304,7 @@ export const APPS: App[] = [
         link("Keterlambatan", "Lateness", "/hr/lateness", "hr.read"),
         link("Lembur", "Overtime", "/overtimes", "hr.read"),
         link("Penugasan Shift", "Shift Assignments", "/shift-assignments", "hr.read"),
+        link("Penugasan Shift Massal", "Bulk Shift Planner", "/hr/shift-planner", "hr.read"),
         link("Hasil Kerja Borongan", "Piece Work", "/work-entries", "hr.read"),
       ]),
       group("Cuti & Klaim", "Time Off & Expenses", [

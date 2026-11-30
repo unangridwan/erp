@@ -62,6 +62,8 @@ import { parse } from "../common/zod.js";
 import { SequenceService } from "../sequences/sequence.service.js";
 import { ApprovalEngineService } from "./approval-engine.service.js";
 import { ApprovalGateService } from "./approval-gate.service.js";
+import { EmployeeAssetsController } from "./employee-assets.js";
+import { ShiftBulkController } from "./shift-bulk.js";
 import { ATTENDANCE_COLUMNS, AttendanceService } from "./attendance.service.js";
 import { ApprovalService, beginApproval, type ApprovalModel } from "./approval.service.js";
 import { NotificationService } from "../notifications/notification.service.js";
@@ -1661,7 +1663,9 @@ class PortalController {
     LeaveAllocationsController,
     OvertimesController,
     WorkSchedulesController,
+    ShiftBulkController,
     ShiftAssignmentsController,
+    EmployeeAssetsController,
     WorkEntriesController,
     ApprovalsController,
     EmployeesController,

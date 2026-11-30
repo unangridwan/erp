@@ -1,5 +1,6 @@
 "use client";
 
+import { loanSchedule, type LoanInterestMethod } from "@erp/shared";
 import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useOptions } from "../../../../components/accounting/use-options";
@@ -24,9 +25,20 @@ interface Loan {
   paid: string;
   remaining: string;
   disbursementDate: string | null;
+  interestMethod: LoanInterestMethod;
+  interestRate: string;
+  tenorMonths: number | null;
 }
 interface LoanDetail extends Loan {
-  installments: { runId: string; runName: string; periodStart: string; state: string; amount: string }[];
+  schedule: { n: number; principal: string; interest: string; payment: string; balance: string }[];
+  installments: {
+    runId: string;
+    runName: string;
+    periodStart: string;
+    state: string;
+    amount: string;
+    interest: string;
+  }[];
   disbursementMove: { id: string; name: string } | null;
 }
 
@@ -52,7 +64,19 @@ export default function LoansPage() {
     principal: "",
     installment: "",
     startPeriod: today().slice(0, 7),
+    interestMethod: "none" as LoanInterestMethod,
+    interestRate: "",
+    tenorMonths: "",
   });
+  const preview =
+    form.interestMethod !== "none" && Number(form.principal) > 0 && Number(form.tenorMonths) > 0
+      ? loanSchedule({
+          principal: form.principal,
+          method: form.interestMethod,
+          rate: form.interestRate || 0,
+          tenor: Number(form.tenorMonths),
+        })
+      : [];
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -111,8 +135,21 @@ export default function LoansPage() {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      await api("/employee-loans", { method: "POST", body: form });
-      setForm((f) => ({ ...f, name: "", principal: "", installment: "" }));
+      const interest = form.interestMethod !== "none";
+      await api("/employee-loans", {
+        method: "POST",
+        body: {
+          employeeId: form.employeeId,
+          name: form.name,
+          principal: form.principal,
+          startPeriod: form.startPeriod,
+          interestMethod: form.interestMethod,
+          ...(interest
+            ? { interestRate: Number(form.interestRate || 0), tenorMonths: Number(form.tenorMonths || 0) }
+            : { installment: form.installment }),
+        },
+      });
+      setForm((f) => ({ ...f, name: "", principal: "", installment: "", interestRate: "", tenorMonths: "" }));
     });
   };
   const err = (p: string) => fieldErrors[p] && <small className="error">{fieldErrors[p]}</small>;
@@ -160,16 +197,72 @@ export default function LoansPage() {
             {err("principal")}
           </label>
           <label className="field">
-            <span>{l("Cicilan / bulan", "Installment / month")}</span>
-            <input
-              className="num"
-              inputMode="decimal"
-              required
-              value={form.installment}
-              onChange={(e) => setForm((f) => ({ ...f, installment: e.target.value }))}
-            />
-            {err("installment")}
+            <span>{l("Bunga", "Interest")}</span>
+            <select
+              value={form.interestMethod}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, interestMethod: e.target.value as LoanInterestMethod }))
+              }
+            >
+              <option value="none">{l("Tanpa bunga", "No interest")}</option>
+              <option value="flat">{l("Flat", "Flat")}</option>
+              <option value="annuity">{l("Anuitas", "Annuity")}</option>
+            </select>
           </label>
+          {form.interestMethod === "none" ? (
+            <label className="field">
+              <span>{l("Cicilan / bulan", "Installment / month")}</span>
+              <input
+                className="num"
+                inputMode="decimal"
+                required
+                value={form.installment}
+                onChange={(e) => setForm((f) => ({ ...f, installment: e.target.value }))}
+              />
+              {err("installment")}
+            </label>
+          ) : (
+            <>
+              <label className="field">
+                <span>{l("Bunga % / tahun", "Interest % / year")}</span>
+                <input
+                  className="num"
+                  inputMode="decimal"
+                  required
+                  value={form.interestRate}
+                  onChange={(e) => setForm((f) => ({ ...f, interestRate: e.target.value }))}
+                />
+                {err("interestRate")}
+              </label>
+              <label className="field">
+                <span>{l("Tenor (bulan)", "Term (months)")}</span>
+                <input
+                  className="num"
+                  type="number"
+                  min="1"
+                  max="120"
+                  required
+                  value={form.tenorMonths}
+                  onChange={(e) => setForm((f) => ({ ...f, tenorMonths: e.target.value }))}
+                />
+                {err("tenorMonths")}
+              </label>
+              {preview.length > 0 && (
+                <p className="muted small">
+                  {l(
+                    `Angsuran pertama ${money(preview[0]!.payment, locale)} (pokok ${money(preview[0]!.principal, locale)} + bunga ${money(preview[0]!.interest, locale)}); total bunga ${money(
+                      preview.reduce((t, r) => t + Number(r.interest), 0),
+                      locale,
+                    )}`,
+                    `First installment ${money(preview[0]!.payment, locale)} (principal ${money(preview[0]!.principal, locale)} + interest ${money(preview[0]!.interest, locale)}); total interest ${money(
+                      preview.reduce((t, r) => t + Number(r.interest), 0),
+                      locale,
+                    )}`,
+                  )}
+                </p>
+              )}
+            </>
+          )}
           <label className="field">
             <span>{l("Mulai dipotong", "First deduction")}</span>
             <input
@@ -291,6 +384,45 @@ export default function LoansPage() {
                               </button>
                             </div>
                           )}
+                          {detail.interestMethod !== "none" && (
+                            <div className="table-scroll">
+                              <table className="lines">
+                                <caption className="muted small">
+                                  {l(
+                                    `Jadwal angsuran (${detail.interestMethod === "flat" ? "flat" : "anuitas"} ${Number(detail.interestRate)}%/tahun, ${detail.tenorMonths} bulan)`,
+                                    `Installment schedule (${detail.interestMethod} ${Number(detail.interestRate)}%/year, ${detail.tenorMonths} months)`,
+                                  )}
+                                </caption>
+                                <thead>
+                                  <tr>
+                                    <th>#</th>
+                                    <th className="num">{l("Pokok", "Principal")}</th>
+                                    <th className="num">{l("Bunga", "Interest")}</th>
+                                    <th className="num">{l("Angsuran", "Payment")}</th>
+                                    <th className="num">{l("Sisa pokok", "Balance")}</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {detail.schedule.map((r) => (
+                                    <tr
+                                      key={r.n}
+                                      className={
+                                        r.n <= detail.installments.filter((i) => i.state !== "draft").length
+                                          ? "muted"
+                                          : ""
+                                      }
+                                    >
+                                      <td>{r.n}</td>
+                                      <td className="num">{money(r.principal, locale)}</td>
+                                      <td className="num">{money(r.interest, locale)}</td>
+                                      <td className="num">{money(r.payment, locale)}</td>
+                                      <td className="num">{money(r.balance, locale)}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
                           {detail.installments.length > 0 ? (
                             <div className="table-scroll">
                               <table className="lines">
@@ -298,6 +430,9 @@ export default function LoansPage() {
                                   <tr>
                                     <th>{l("Penggajian", "Payroll")}</th>
                                     <th className="num">{l("Cicilan", "Installment")}</th>
+                                    {detail.interestMethod !== "none" && (
+                                      <th className="num">{l("Bunga", "Interest")}</th>
+                                    )}
                                   </tr>
                                 </thead>
                                 <tbody>
@@ -308,6 +443,9 @@ export default function LoansPage() {
                                         {i.state === "draft" && ` (${l("draft", "draft")})`}
                                       </td>
                                       <td className="num">{money(i.amount, locale)}</td>
+                                      {detail.interestMethod !== "none" && (
+                                        <td className="num">{money(i.interest, locale)}</td>
+                                      )}
                                     </tr>
                                   ))}
                                 </tbody>

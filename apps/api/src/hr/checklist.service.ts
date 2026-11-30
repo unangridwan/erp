@@ -267,6 +267,19 @@ export class ChecklistService {
     if (!row) throw new NotFoundException("Tugas checklist tidak ditemukan");
     if (row.task.responsibleUserId !== ctx.userId && !hasPermission(ctx.permissions, "hr.write"))
       throw new ForbiddenException("Hanya penanggung jawab tugas atau HR yang bisa mengubah tugas ini");
+    if (done && row.task.action === "return_assets") {
+      const held = await tx
+        .select({ name: schema.employeeAssets.name })
+        .from(schema.employeeAssets)
+        .where(
+          and(
+            eq(schema.employeeAssets.employeeId, row.checklist.employeeId),
+            eq(schema.employeeAssets.state, "held"),
+          ),
+        );
+      if (held.length)
+        throw new BadRequestException(`Aset belum dikembalikan: ${held.map((h) => h.name).join(", ")}`);
+    }
     await tx
       .update(TK)
       .set(done ? { doneAt: new Date(), doneBy: ctx.userId } : { doneAt: null, doneBy: null })
