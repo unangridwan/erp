@@ -1461,6 +1461,8 @@ export const payrollSettingsSchema = z.object({
   journalId: z.string().uuid(),
   timezone: z.string().trim().min(3).max(64).optional(),
   employeeLoanAccountId: z.string().uuid().nullish(),
+  /** Akun pendapatan bunga pinjaman karyawan. */
+  loanInterestAccountId: z.string().uuid().nullish(),
   /** Akun Uang Muka Karyawan (kasbon); kosong = akun piutang karyawan. */
   employeeAdvanceAccountId: z.string().uuid().nullish(),
   /** Master tarif lembur; kosong = PP 35/2021 pola 5 hari kerja. */
@@ -1796,7 +1798,7 @@ export const checklistTemplateSchema = z.object({
         name: z.string().trim().min(1).max(200),
         responsible: z.enum(["hr", "manager", "employee", "it"]).default("hr"),
         dueDays: z.coerce.number().int().min(-365).max(365).default(0),
-        action: z.enum(["severance", "deactivate_user"]).nullish(),
+        action: z.enum(["severance", "deactivate_user", "return_assets"]).nullish(),
       }),
     )
     .min(1, "Minimal satu tugas")
@@ -1918,14 +1920,31 @@ export const shiftAssignmentSchema = z.object({
   dateTo: z.string().date(),
 });
 
-export const employeeLoanSchema = z.object({
-  employeeId: z.string().uuid(),
-  name: z.string().trim().min(1).max(200),
-  principal: nonNegative(2).refine((v) => Number(v) > 0, "Harus lebih dari 0"),
-  installment: nonNegative(2).refine((v) => Number(v) > 0, "Harus lebih dari 0"),
-  startPeriod: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Format YYYY-MM"),
-  note: z.string().max(2000).nullish(),
-});
+export const employeeLoanSchema = z
+  .object({
+    employeeId: z.string().uuid(),
+    name: z.string().trim().min(1).max(200),
+    principal: nonNegative(2).refine((v) => Number(v) > 0, "Harus lebih dari 0"),
+    /** Cicilan pokok per bulan (tanpa bunga); untuk pinjaman berbunga dihitung dari jadwal angsuran. */
+    installment: nonNegative(2).nullish(),
+    startPeriod: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Format YYYY-MM"),
+    note: z.string().max(2000).nullish(),
+    interestMethod: z.enum(["none", "flat", "annuity"]).default("none"),
+    /** Bunga per tahun (%). */
+    interestRate: z.coerce.number().min(0).max(100).default(0),
+    tenorMonths: z.coerce.number().int().min(1).max(120).nullish(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.interestMethod === "none") {
+      if (!v.installment || Number(v.installment) <= 0)
+        ctx.addIssue({ code: "custom", path: ["installment"], message: "Harus lebih dari 0" });
+    } else {
+      if (!v.tenorMonths)
+        ctx.addIssue({ code: "custom", path: ["tenorMonths"], message: "Tenor wajib diisi" });
+      if (!(v.interestRate > 0))
+        ctx.addIssue({ code: "custom", path: ["interestRate"], message: "Bunga harus lebih dari 0" });
+    }
+  });
 
 export const loanDisburseSchema = z.object({
   journalId: z.string().uuid(),
@@ -2739,4 +2758,22 @@ export const userUpdateSchema = z.object({
   name: z.string().trim().min(2).max(200).optional(),
   companyIds: z.array(z.string().uuid()).min(1, "Pilih minimal satu perusahaan").optional(),
   defaultCompanyId: z.string().uuid().optional(),
+});
+
+/** Serah terima aset perusahaan ke karyawan. */
+export const employeeAssetSchema = z.object({
+  employeeId: z.string().uuid(),
+  /** Tautan ke aset tetap (opsional). */
+  assetId: z.string().uuid().nullish(),
+  name: z.string().trim().min(1).max(200),
+  code: z.string().trim().max(100).nullish(),
+  issuedDate: z.string().date(),
+  conditionOut: z.string().trim().max(500).nullish(),
+  note: z.string().trim().max(1000).nullish(),
+});
+
+export const employeeAssetReturnSchema = z.object({
+  date: z.string().date(),
+  condition: z.string().trim().max(500).nullish(),
+  note: z.string().trim().max(1000).nullish(),
 });

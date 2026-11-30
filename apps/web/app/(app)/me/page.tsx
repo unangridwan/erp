@@ -15,6 +15,7 @@ import {
   MyTaxSlips,
 } from "../../../components/hr/portal-extras";
 import { MyAdvances } from "../../../components/hr/advances";
+import { MyAssets } from "../../../components/hr/employee-assets-panel";
 import { MyAttendance } from "../../../components/hr/attendance-extras";
 import { MyContracts } from "../../../components/hr/contract-document";
 import { MyVehiclesPanel } from "../../../components/fleet/fleet-panels";
@@ -291,6 +292,7 @@ export default function MyPortalPage() {
       <MyApprovalRequests />
       <MyLoans />
       <MyAdvances />
+      <MyAssets />
 
       <section className="panel">
         <h2>{l("Slip gaji", "Payslips")}</h2>

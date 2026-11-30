@@ -942,7 +942,18 @@ export class OffboardingService implements OnModuleInit {
         ),
       )
       .orderBy(asc(schema.hrChecklistTasks.sequence));
+    const heldAssets = await tx
+      .select({
+        id: schema.employeeAssets.id,
+        name: schema.employeeAssets.name,
+        code: schema.employeeAssets.code,
+        issuedDate: schema.employeeAssets.issuedDate,
+      })
+      .from(schema.employeeAssets)
+      .where(and(eq(schema.employeeAssets.employeeId, employeeId), eq(schema.employeeAssets.state, "held")))
+      .orderBy(asc(schema.employeeAssets.issuedDate));
     return {
+      heldAssets,
       employee: {
         id: employee.id,
         name: employee.name,
@@ -1083,7 +1094,10 @@ class OffboardingController {
           totalPay: s.totalPay,
           totalDeduct: s.totalDeduct,
           net: s.net,
-          openTasks: s.openTasks.map((t) => `${t.name} (tenggat ${t.dueDate})`),
+          openTasks: [
+            ...s.heldAssets.map((a) => `Kembalikan aset ${a.name}${a.code ? ` (${a.code})` : ""}`),
+            ...s.openTasks.map((t) => `${t.name} (tenggat ${t.dueDate})`),
+          ],
           approval: approval
             ? `${approval.number ?? ""} — ${{ pending: "menunggu persetujuan", approved: "disetujui", refused: "ditolak", cancel: "dibatalkan" }[approval.state]}${approval.decidedAt ? ` ${approval.decidedAt.toISOString().slice(0, 10)}` : ""}`.trim()
             : null,

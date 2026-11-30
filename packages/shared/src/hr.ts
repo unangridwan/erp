@@ -25,7 +25,7 @@ export interface ChecklistItem {
   responsible: ChecklistResponsible;
   /** Hari relatif terhadap tanggal masuk (onboarding) / tanggal keluar (offboarding). */
   dueDays: number;
-  action?: "severance" | "deactivate_user" | null;
+  action?: "severance" | "deactivate_user" | "return_assets" | null;
 }
 
 /** Checklist bawaan bila perusahaan belum membuat template. */
@@ -48,7 +48,12 @@ export const DEFAULT_CHECKLISTS: Record<
     items: [
       { name: "Serah terima pekerjaan", responsible: "manager", dueDays: -3 },
       { name: "Exit interview", responsible: "hr", dueDays: -1 },
-      { name: "Kembalikan aset perusahaan (laptop, kartu akses)", responsible: "employee", dueDays: 0 },
+      {
+        name: "Kembalikan aset perusahaan (laptop, kartu akses)",
+        responsible: "employee",
+        dueDays: 0,
+        action: "return_assets",
+      },
       { name: "Hitung pesangon & hak akhir", responsible: "hr", dueDays: 0, action: "severance" },
       { name: "Nonaktifkan akun login", responsible: "it", dueDays: 0, action: "deactivate_user" },
     ],

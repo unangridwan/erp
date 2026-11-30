@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { and, asc, desc, eq, inArray, lte, schema, sql, type Db } from "@erp/db";
-import type { employeeLoanSchema, loanDisburseSchema } from "@erp/shared";
+import { loanSchedule, type employeeLoanSchema, type loanDisburseSchema } from "@erp/shared";
 import { Decimal } from "decimal.js";
 import type { z } from "zod";
 import { ActivityService } from "../activity/activity.service.js";
@@ -16,7 +16,23 @@ const d = (v: Decimal.Value | null | undefined) => new Decimal(v ?? 0);
 const paidSql = sql<string>`coalesce((select -sum(pl.amount) from ${schema.payslipLines} pl
   join ${schema.payslips} s on s.id = pl.payslip_id
   join ${schema.payrollRuns} r on r.id = s.run_id
-  where pl.loan_id = employee_loans.id and r.state in ('done', 'paid')), 0)::text`;
+  where pl.loan_id = employee_loans.id and not pl.loan_interest and r.state in ('done', 'paid')), 0)::text`;
+
+/** Jumlah angsuran pokok yang sudah dipotong lewat payroll terposting (urutan angsuran berikutnya). */
+const paidCountSql = sql<number>`(select count(*) from ${schema.payslipLines} pl
+  join ${schema.payslips} s on s.id = pl.payslip_id
+  join ${schema.payrollRuns} r on r.id = s.run_id
+  where pl.loan_id = employee_loans.id and not pl.loan_interest and r.state in ('done', 'paid'))::int`;
+
+/** Jadwal angsuran pinjaman (tanpa bunga: cicilan pokok tetap; flat/anuitas: dari tenor & bunga). */
+const scheduleOf = (loan: typeof L.$inferSelect) =>
+  loanSchedule({
+    principal: loan.principal,
+    method: loan.interestMethod,
+    rate: loan.interestRate,
+    tenor: loan.tenorMonths,
+    installment: loan.installment,
+  });
 
 /**
  * Pinjaman karyawan: dicairkan lewat jurnal kas/bank (Dr Piutang Karyawan), lalu dicicil otomatis sebagai potongan
@@ -59,12 +75,19 @@ export class LoanService {
         runName: schema.payrollRuns.name,
         periodStart: schema.payrollRuns.periodStart,
         state: schema.payrollRuns.state,
-        amount: sql<string>`(-${schema.payslipLines.amount})::text`,
+        amount: sql<string>`(-sum(${schema.payslipLines.amount}) filter (where not ${schema.payslipLines.loanInterest}))::text`,
+        interest: sql<string>`coalesce(-sum(${schema.payslipLines.amount}) filter (where ${schema.payslipLines.loanInterest}), 0)::text`,
       })
       .from(schema.payslipLines)
       .innerJoin(schema.payslips, eq(schema.payslips.id, schema.payslipLines.payslipId))
       .innerJoin(schema.payrollRuns, eq(schema.payrollRuns.id, schema.payslips.runId))
       .where(eq(schema.payslipLines.loanId, id))
+      .groupBy(
+        schema.payrollRuns.id,
+        schema.payrollRuns.name,
+        schema.payrollRuns.periodStart,
+        schema.payrollRuns.state,
+      )
       .orderBy(asc(schema.payrollRuns.periodStart));
     const [move] = row.loan.disbursementMoveId
       ? await tx
@@ -75,14 +98,26 @@ export class LoanService {
     return {
       ...this.shape(row.loan, row.paid, row.employeeName),
       installments,
+      /** Jadwal angsuran rencana (pinjaman berbunga: pokok + bunga per bulan). */
+      schedule: scheduleOf(row.loan),
       disbursementMove: move ?? null,
     };
   }
 
   async create(tx: Db, input: z.infer<typeof employeeLoanSchema>) {
     const employee = await this.employees.find(tx, input.employeeId);
-    if (d(input.installment).gt(input.principal))
+    const interest = input.interestMethod !== "none";
+    if (!interest && d(input.installment).gt(input.principal))
       throw fieldError("installment", "Cicilan melebihi pokok pinjaman");
+    // Pinjaman berbunga: cicilan = angsuran pertama jadwal (tetap untuk flat & anuitas).
+    const schedule = interest
+      ? loanSchedule({
+          principal: input.principal,
+          method: input.interestMethod,
+          rate: input.interestRate,
+          tenor: input.tenorMonths,
+        })
+      : [];
     const [row] = await tx
       .insert(L)
       .values({
@@ -90,9 +125,12 @@ export class LoanService {
         employeeId: employee.id,
         name: input.name,
         principal: input.principal,
-        installment: input.installment,
+        installment: interest ? schedule[0]!.payment : input.installment!,
         startPeriod: input.startPeriod,
         note: input.note ?? null,
+        interestMethod: input.interestMethod,
+        interestRate: interest ? String(input.interestRate) : "0",
+        tenorMonths: interest ? (input.tenorMonths ?? null) : null,
         createdBy: currentContext().userId,
       })
       .returning();
@@ -163,19 +201,45 @@ export class LoanService {
     return this.get(tx, id);
   }
 
-  /** Potongan cicilan untuk payroll bulan `period` (YYYY-MM). */
+  /**
+   * Potongan cicilan untuk payroll bulan `period` (YYYY-MM). Pinjaman berbunga: angsuran berikutnya dari jadwal dipecah
+   * menjadi pokok (mengurangi piutang) dan bunga (pendapatan bunga).
+   */
   async deductionsFor(tx: Db, employeeId: string, period: string) {
     const loans = await tx
-      .select({ loan: L, paid: paidSql })
+      .select({ loan: L, paid: paidSql, count: paidCountSql })
       .from(L)
       .where(and(eq(L.employeeId, employeeId), eq(L.state, "running"), lte(L.startPeriod, period)))
       .orderBy(asc(L.createdAt));
-    return loans.flatMap(({ loan, paid }) => {
+    return loans.flatMap(({ loan, paid, count }) => {
       const remaining = d(loan.principal).minus(paid);
-      const amount = Decimal.min(loan.installment, remaining);
-      return amount.gt(0)
-        ? [{ loanId: loan.id, name: `Cicilan ${loan.name}`, amount: amount.toFixed(0) }]
-        : [];
+      if (remaining.lte(0)) return [];
+      if (loan.interestMethod === "none") {
+        const amount = Decimal.min(loan.installment, remaining);
+        return [
+          { loanId: loan.id, name: `Cicilan ${loan.name}`, amount: amount.toFixed(0), interest: false },
+        ];
+      }
+      const row = scheduleOf(loan)[count];
+      const principal = row ? Decimal.min(row.principal, remaining) : remaining;
+      return [
+        {
+          loanId: loan.id,
+          name: `Cicilan pokok ${loan.name}`,
+          amount: principal.toFixed(0),
+          interest: false,
+        },
+        ...(row && d(row.interest).gt(0)
+          ? [
+              {
+                loanId: loan.id,
+                name: `Bunga pinjaman ${loan.name}`,
+                amount: d(row.interest).toFixed(0),
+                interest: true,
+              },
+            ]
+          : []),
+      ];
     });
   }
 

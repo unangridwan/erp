@@ -6230,3 +6230,15 @@ input.num.inline {
   display: grid;
   gap: 0.25rem;
 }
+
+/* Penugasan shift massal */
+.shift-pattern {
+  min-width: 0;
+  max-width: 100%;
+}
+.shift-pattern select {
+  max-width: min(14rem, 52vw);
+}
+.shift-pattern input.num {
+  width: 4.5rem;
+}

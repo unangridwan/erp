@@ -145,6 +145,9 @@ export class PayrollService {
       ...(input.employeeAdvanceAccountId
         ? [{ path: "employeeAdvanceAccountId", id: input.employeeAdvanceAccountId }]
         : []),
+      ...(input.loanInterestAccountId
+        ? [{ path: "loanInterestAccountId", id: input.loanInterestAccountId }]
+        : []),
     ]);
     if (input.timezone) {
       try {
@@ -562,6 +565,7 @@ export class PayrollService {
     const deductions: (PayslipItem & {
       componentId: string | null;
       loanId?: string;
+      loanInterest?: boolean;
       advanceId?: string;
       benefitPlanId?: string;
     })[] = [
@@ -576,7 +580,8 @@ export class PayrollService {
         (l) => ({
           componentId: null,
           loanId: l.loanId,
-          code: "LOAN",
+          loanInterest: l.interest,
+          code: l.interest ? "LOANINT" : "LOAN",
           name: l.name,
           amount: l.amount,
         }),
@@ -866,6 +871,9 @@ export class PayrollService {
       [...allowances, ...deductions].map((x) => [x.code + x.name, x.componentId]),
     );
     const loanByCode = new Map(deductions.filter((x) => x.loanId).map((x) => [x.code + x.name, x.loanId!]));
+    const loanInterestCodes = new Set(
+      deductions.filter((x) => x.loanId && x.loanInterest).map((x) => x.code + x.name),
+    );
     const advanceByCode = new Map(
       deductions.filter((x) => x.advanceId).map((x) => [x.code + x.name, x.advanceId!]),
     );
@@ -888,6 +896,7 @@ export class PayrollService {
           amount: l.amount,
           componentId: componentByCode.get(l.code + l.name) ?? null,
           loanId: loanByCode.get(l.code + l.name) ?? null,
+          loanInterest: loanInterestCodes.has(l.code + l.name),
           advanceId: advanceByCode.get(l.code + l.name) ?? null,
           expenseClaimId: claimByCode.get(l.code + l.name) ?? null,
           benefitPlanId: benefitByCode.get(l.code + l.name) ?? null,
@@ -1146,7 +1155,13 @@ export class PayrollService {
             break;
           case "deduction":
             if (line.benefitPlanId) add(benefitPayable(), amount);
-            else if (line.loanId) {
+            else if (line.loanId && line.loanInterest) {
+              if (!s.loanInterestAccountId)
+                throw new BadRequestException(
+                  "Akun pendapatan bunga pinjaman belum diatur di pengaturan payroll",
+                );
+              add(s.loanInterestAccountId, amount);
+            } else if (line.loanId) {
               if (!s.employeeLoanAccountId)
                 throw new BadRequestException("Akun piutang karyawan belum diatur di pengaturan payroll");
               add(s.employeeLoanAccountId, amount);
