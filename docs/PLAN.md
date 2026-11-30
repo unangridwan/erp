@@ -715,6 +715,8 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
     Akhiri kontrak → keluar diarahkan ke pengajuan;
   - persetujuan Full & Final Statement setelah keluar (status tercetak di PDF);
   - OTP email untuk membuka slip gaji di portal.
+- [x] SDM & Payroll lanjutan C2b (migrasi 0092): notifikasi push web (VAPID + service worker) untuk persetujuan,
+  sebutan, pengingat serah terima, dan peringatan; preferensi kelompok per pengguna, kirim uji, outbox push.
 
 ## Rekomendasi berikutnya — SDM & Payroll
 
@@ -730,7 +732,8 @@ Dari audit ketiga PRD SDM (Okt 2026), diurutkan menurut dampak bisnis:
    (0090): preset PP 35/2021 pola 5/6 hari kerja atau tarif sendiri (pembagi & tingkat pengali per jenis hari).
 3. ✅ **Kasbon / uang muka karyawan** (0090): persetujuan kategori KASBON, pencairan, penyelesaian dengan klaim, sisa
    dikembalikan atau dipotong gaji; bukti wajib per kategori klaim.
-4. 🟡 **Notifikasi email (dan push)** untuk pengajuan & keputusan persetujuan — ✅ email (0059); push belum.
+4. ✅ **Notifikasi email & push** untuk pengajuan & keputusan persetujuan — email (0059), push web per perangkat dengan
+   pilihan kelompok notifikasi (0092).
 5. ✅ **Persetujuan berjenjang** untuk payroll run, mutasi/promosi, penawaran kerja (0059), offboarding & Full and
    Final (0091, kategori OFFBOARD).
 6. ✅ **Parameter payroll berlaku per tanggal** (batas BPJS, JKK) agar perhitungan periode lama tetap (0058).

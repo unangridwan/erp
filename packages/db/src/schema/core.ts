@@ -147,6 +147,8 @@ export const users = pgTable(
     active: boolean("active").notNull().default(true),
     /** Kirim notifikasi juga lewat email. */
     notifyEmail: boolean("notify_email").notNull().default(true),
+    /** Kelompok notifikasi yang dikirim sebagai push web (`PUSH_GROUPS`). */
+    pushKinds: text("push_kinds").array().notNull().default(["approval", "mention", "reminder", "alert"]),
     ...audit,
   },
   (t) => [uniqueIndex("users_tenant_email_uq").on(t.tenantId, t.email)],

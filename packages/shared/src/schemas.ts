@@ -1000,7 +1000,14 @@ export const payrollParameterSchema = z.object({
 });
 
 /** Preferensi notifikasi pengguna (portal). */
-export const notificationSettingsSchema = z.object({ email: z.boolean() });
+export const notificationSettingsSchema = z.object({
+  email: z.boolean(),
+  /** Kelompok notifikasi push web (`PUSH_GROUPS`); kosong = tidak ada push. */
+  pushKinds: z
+    .array(z.enum(["approval", "mention", "reminder", "alert", "other"]))
+    .max(5)
+    .optional(),
+});
 
 /** Hasil evaluasi masa percobaan. */
 export const probationDecisionSchema = z.object({

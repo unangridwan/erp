@@ -1,6 +1,8 @@
-import { Injectable } from "@nestjs/common";
-import { and, eq, inArray, schema, type Db } from "@erp/db";
+import { Inject, Injectable } from "@nestjs/common";
+import { and, eq, inArray, schema, sql, type Db } from "@erp/db";
+import { pushGroupOf } from "@erp/shared";
 import { currentContext } from "../common/request-context.js";
+import { CONFIG, type AppConfig } from "../config.js";
 
 export interface NotificationInput {
   kind: string;
@@ -12,11 +14,13 @@ export interface NotificationInput {
 }
 
 /**
- * Notifikasi in-app per user (lonceng di bilah atas) + email lewat outbox. Penerima kosong/duplikat & diri sendiri
+ * Notifikasi in-app per user (lonceng di bilah atas) + email & push web lewat outbox. Penerima kosong/duplikat & diri sendiri
  * diabaikan.
  */
 @Injectable()
 export class NotificationService {
+  constructor(@Inject(CONFIG) private readonly config: AppConfig) {}
+
   async notify(
     tx: Db,
     userIds: (string | null | undefined)[],
@@ -45,9 +49,29 @@ export class NotificationService {
           )
       ).map((u) => u.id),
     );
+    // Push web: pengguna aktif yang punya langganan perangkat dan mengaktifkan kelompok notifikasi ini.
+    const group = pushGroupOf(input.kind);
+    const pushable = this.config.push.publicKey
+      ? new Set(
+          (
+            await tx
+              .selectDistinct({ id: schema.users.id })
+              .from(schema.users)
+              .innerJoin(schema.pushSubscriptions, eq(schema.pushSubscriptions.userId, schema.users.id))
+              .where(
+                and(
+                  inArray(schema.users.id, targets),
+                  eq(schema.users.active, true),
+                  sql`${group} = any(${schema.users.pushKinds})`,
+                ),
+              )
+          ).map((u) => u.id),
+        )
+      : new Set<string>();
     await tx.insert(schema.notifications).values(
       targets.map((userId) => ({
         emailState: emailable.has(userId) ? ("pending" as const) : null,
+        pushState: pushable.has(userId) ? ("pending" as const) : null,
         companyId: input.companyId ?? ctx.companyId,
         userId,
         kind: input.kind,
