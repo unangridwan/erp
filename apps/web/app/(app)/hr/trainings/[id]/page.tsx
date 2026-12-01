@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { errorText } from "../../../../../components/hr/hr-panels";
+import { TrainingSkillsPanel } from "../../../../../components/hr/skills-panel";
+import { useMe } from "../../../../../components/me-context";
 import { RefSelect } from "../../../../../components/ref-select";
 import { api } from "../../../../../lib/api";
 import { formatDate, money } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
+import { can } from "../../../../../lib/resources";
 
 interface Training {
   id: string;
@@ -18,6 +21,8 @@ interface Training {
   cost: string;
   certificateValidMonths: number | null;
   state: string;
+  description: string | null;
+  skills: { skillId: string; name: string; level: number }[];
   participants: {
     id: string;
     employeeId: string;
@@ -41,6 +46,7 @@ const readFile = (file: File) =>
 export default function TrainingPage() {
   const { id } = useParams<{ id: string }>();
   const { l, locale } = useI18n();
+  const me = useMe();
   const [t, setT] = useState<Training | null>(null);
   const [employeeId, setEmployeeId] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -182,6 +188,11 @@ export default function TrainingPage() {
           </tbody>
         </table>
       </div>
+      <TrainingSkillsPanel
+        training={t}
+        manage={can(me.permissions, "hr.manage")}
+        onChanged={() => void load()}
+      />
     </div>
   );
 }

@@ -16,6 +16,8 @@ import {
 } from "../../../components/hr/portal-extras";
 import { MyAdvances } from "../../../components/hr/advances";
 import { MyAssets } from "../../../components/hr/employee-assets-panel";
+import { MySkills } from "../../../components/hr/skills-panel";
+import { InstallAppButton } from "../../../components/install-app";
 import { MyAttendance } from "../../../components/hr/attendance-extras";
 import { MyContracts } from "../../../components/hr/contract-document";
 import { MyVehiclesPanel } from "../../../components/fleet/fleet-panels";
@@ -162,6 +164,7 @@ export default function MyPortalPage() {
           <h1>
             {employee.name} <small className="muted">{employee.employeeNumber}</small>
           </h1>
+          <InstallAppButton />
           {employee.openAttendance ? (
             <button
               type="button"
@@ -292,6 +295,7 @@ export default function MyPortalPage() {
       <MyApprovalRequests />
       <MyLoans />
       <MyAdvances />
+      <MySkills />
       <MyAssets />
 
       <section className="panel">

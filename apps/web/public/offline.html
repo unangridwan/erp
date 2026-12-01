@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f5fbf" />
+    <title>Offline — ERP</title>
+    <link rel="icon" href="/icons/icon-192.png" />
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        background: #f4f6f9;
+        color: #1c2430;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #0f141b;
+          color: #e6ebf2;
+        }
+      }
+      main {
+        max-width: 360px;
+        padding: 24px;
+        text-align: center;
+      }
+      img {
+        width: 72px;
+        height: 72px;
+        border-radius: 16px;
+      }
+      p {
+        opacity: 0.75;
+        line-height: 1.5;
+      }
+      button {
+        font: inherit;
+        padding: 10px 20px;
+        border: 0;
+        border-radius: 8px;
+        background: #1f5fbf;
+        color: #fff;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icons/icon-192.png" alt="" />
+      <h1>Anda sedang offline</h1>
+      <p>
+        Halaman ini belum tersimpan di perangkat. Periksa koneksi internet lalu coba lagi.<br />
+        <small>You are offline. Check your connection and try again.</small>
+      </p>
+      <button type="button" onclick="location.reload()">Coba lagi / Retry</button>
+    </main>
+  </body>
+</html>

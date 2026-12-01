@@ -1500,4 +1500,13 @@ export const MESSAGES_EN: Record<string, string> = {
   "Target penyelesaian tidak boleh lebih cepat dari respons pertama":
     "The resolution target cannot be shorter than the first response target",
   "Dokumen tidak ditemukan": "Document not found",
+  "Kompetensi sudah dipakai jabatan, karyawan, atau pelatihan; nonaktifkan saja":
+    "The competency is used by a job position, employee, or training; deactivate it instead",
+  "Filter tidak valid": "Invalid filter",
+  "Anda tidak berhak melihat kompetensi karyawan ini":
+    "You are not allowed to view this employee's competencies",
+  "Kompetensi tidak ditemukan": "Competency not found",
+  "Kompetensi tidak ditemukan atau nonaktif": "Competency not found or inactive",
+  "Nama kompetensi sudah dipakai": "Competency name is already used",
+  "Kompetensi ganda": "Duplicate competency",
 };

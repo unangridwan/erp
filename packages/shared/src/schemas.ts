@@ -4,6 +4,7 @@ import { contractTypeCode } from "./contract-types.js";
 import { isValidPlate, normalizePlate } from "./fleet.js";
 import { ALL_PERMISSION_CODES } from "./rbac.js";
 import { overtimeRatesSchema } from "./payroll.js";
+import { trainingSkillsSchema } from "./skills.js";
 import { ACCOUNT_RATING_VALUES, LEAD_STATUS_VALUES } from "./crm.js";
 import { FORECAST_CATEGORY_VALUES } from "./crm-forecast.js";
 import { CONSOLIDATION_METHODS, ENTITY_TYPES } from "./group.js";
@@ -1871,6 +1872,8 @@ export const trainingSchema = z
     certificateValidMonths: z.coerce.number().int().min(1).max(240).nullish(),
     state: z.enum(["planned", "done", "cancel"]).default("planned"),
     description: z.string().trim().max(2000).nullish(),
+    /** Kompetensi yang diajarkan; tidak dikirim = tidak diubah. */
+    skills: trainingSkillsSchema.optional(),
   })
   .refine((t) => t.dateEnd >= t.dateStart, { message: "Tanggal selesai sebelum mulai", path: ["dateEnd"] });
 

@@ -6242,3 +6242,18 @@ input.num.inline {
 .shift-pattern input.num {
   width: 4.5rem;
 }
+
+/* Matriks kompetensi: kolom karyawan tetap terlihat saat tabel digulir ke samping. */
+.skill-matrix th,
+.skill-matrix td {
+  text-align: center;
+  white-space: nowrap;
+}
+.skill-matrix th:first-child,
+.skill-matrix td:first-child {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: var(--card);
+  z-index: 1;
+}
