@@ -4,6 +4,7 @@ import { PUSH_GROUP_LABELS, PUSH_GROUPS, type PushGroup } from "@erp/shared";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { useI18n } from "../lib/i18n";
+import { registerServiceWorker } from "../lib/service-worker";
 
 interface PushStatus {
   publicKey: string | null;
@@ -82,7 +83,7 @@ export function PushSettings() {
       const permission = await Notification.requestPermission();
       if (permission !== "granted")
         return l("Izin notifikasi ditolak di browser.", "Notification permission was denied in the browser.");
-      const reg = await navigator.serviceWorker.register("/sw.js");
+      const reg = (await registerServiceWorker())!;
       await navigator.serviceWorker.ready;
       const sub =
         (await reg.pushManager.getSubscription()) ??

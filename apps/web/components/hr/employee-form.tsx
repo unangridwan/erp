@@ -21,6 +21,7 @@ import { FeedbackPanel, NotesPanel } from "./ess-panels";
 import { CareerPanel, ChecklistsPanel, DocumentsPanel, errorText } from "./hr-panels";
 import { OffboardingPanel, RESIGN_REASON_LABEL } from "./offboarding-panel";
 import { EmployeeAssetsPanel } from "./employee-assets-panel";
+import { EmployeeSkillsPanel } from "./skills-panel";
 import {
   EducationPanel,
   ExperiencePanel,
@@ -852,6 +853,7 @@ export function EmployeeForm({ id }: { id: string }) {
               {manage && <WarningsPanel employeeId={id} />}
               <CareerPanel employeeId={id} />
               <ChecklistsPanel employeeId={id} />
+              <EmployeeSkillsPanel employeeId={id} manage={manage} />
               <EmployeeAssetsPanel employeeId={id} manage={manage} />
               {manage && <OffboardingPanel employeeId={id} />}
               {can(me.permissions, "payroll.read") && <SeverancePanel id={id} />}

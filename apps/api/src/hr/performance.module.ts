@@ -41,6 +41,7 @@ import { TenantDb } from "../common/database.js";
 import { currentContext } from "../common/request-context.js";
 import { parse } from "../common/zod.js";
 import { NotificationService } from "../notifications/notification.service.js";
+import { raiseSkillsFromTraining, saveTrainingSkills, trainingSkillsOf } from "./skills.js";
 import { EmployeeService } from "./employee.service.js";
 import { HistoryService } from "./history.service.js";
 import { HrModule } from "./hr.module.js";
@@ -557,6 +558,7 @@ class TrainingsController {
         .insert(TR)
         .values({ ...this.values(input), companyId: companyId() })
         .returning();
+      if (input.skills) await saveTrainingSkills(tx, row!.id, input.skills);
       return this.load(tx, row!.id);
     });
   }
@@ -571,6 +573,7 @@ class TrainingsController {
         .update(TR)
         .set({ ...this.values(input), updatedAt: sql`now()` })
         .where(eq(TR.id, id));
+      if (input.skills) await saveTrainingSkills(tx, id, input.skills);
       return this.load(tx, id);
     });
   }
@@ -653,6 +656,9 @@ class TrainingsController {
         .update(TP)
         .set({ state: input.state, certificateExpiry: expiry, certificateDocumentId: documentId })
         .where(eq(TP.id, participantId));
+      // Lulus: kompetensi yang diajarkan pelatihan naik ke tingkatnya (tidak pernah diturunkan).
+      if (input.state === "completed" && p.state !== "completed")
+        await raiseSkillsFromTraining(tx, id, p.employeeId, training.dateEnd);
       return this.load(tx, id);
     });
   }
@@ -670,7 +676,7 @@ class TrainingsController {
     });
   }
 
-  private values(input: z.infer<typeof trainingSchema>) {
+  private values({ skills: _skills, ...input }: z.infer<typeof trainingSchema>) {
     return {
       ...input,
       provider: input.provider ?? null,
@@ -698,6 +704,7 @@ class TrainingsController {
       .orderBy(asc(E.name));
     return {
       ...training,
+      skills: await trainingSkillsOf(tx, id),
       participants: participants.map((p) => ({
         ...p.participant,
         employeeName: p.employeeName,

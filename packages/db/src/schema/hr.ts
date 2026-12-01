@@ -1521,6 +1521,52 @@ export const trainings = pgTable("trainings", {
   ...audit,
 });
 
+/** Katalog kompetensi (keterampilan/pengetahuan) tingkat 1–5. */
+export const skills = pgTable("skills", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  name: text("name").notNull(),
+  category: text("category"),
+  description: text("description"),
+  active: boolean("active").notNull().default(true),
+  ...audit,
+});
+
+/** Tingkat kompetensi yang dibutuhkan suatu jabatan. */
+export const jobSkillRequirements = pgTable("job_skill_requirements", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  jobId: uuid("job_id").notNull(),
+  skillId: uuid("skill_id").notNull(),
+  requiredLevel: smallint("required_level").notNull(),
+  createdAt: audit.createdAt,
+});
+
+/** Tingkat kompetensi yang dimiliki karyawan (dinilai manual atau dari pelatihan yang lulus). */
+export const employeeSkills = pgTable("employee_skills", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  employeeId: uuid("employee_id").notNull(),
+  skillId: uuid("skill_id").notNull(),
+  level: smallint("level").notNull(),
+  assessedDate: date("assessed_date").notNull(),
+  source: text("source", { enum: ["manual", "training"] })
+    .notNull()
+    .default("manual"),
+  note: text("note"),
+  updatedBy: uuid("updated_by"),
+  ...audit,
+});
+
+/** Kompetensi yang diajarkan pelatihan: peserta yang lulus naik ke tingkat ini. */
+export const trainingSkills = pgTable("training_skills", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  trainingId: uuid("training_id").notNull(),
+  skillId: uuid("skill_id").notNull(),
+  level: smallint("level").notNull(),
+});
+
 export const trainingParticipants = pgTable("training_participants", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),

@@ -326,6 +326,7 @@ export const APPS: App[] = [
         link("Sasaran & KRA", "Goals & KRAs", "/hr/goals", "hr.read"),
         link("Pengumuman", "Announcements", "/hr/announcements", "hr.read"),
         link("Pelatihan", "Trainings", "/hr/trainings", "hr.read"),
+        link("Matriks Kompetensi", "Skill Matrix", "/hr/skills", "hr.read"),
       ]),
       group("Perencanaan", "Planning", [
         link("Perencanaan Tenaga Kerja", "Manpower Planning", "/hr/manpower-plans", "hr.read"),

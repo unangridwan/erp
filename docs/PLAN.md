@@ -721,6 +721,10 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   ganti penugasan lama); pinjaman berbunga flat/anuitas dengan jadwal angsuran (slip `LOAN` + `LOANINT`, bunga ke akun
   pendapatan bunga); aset yang dipegang karyawan (serah terima/kembali/hilang, tugas checklist `return_assets`, F&F,
   portal).
+- [x] SDM & Payroll lanjutan C4 (migrasi 0094): matriks kompetensi (katalog tingkat 1–5, kebutuhan per jabatan,
+  penilaian karyawan, matriks gap & % kecocokan, pelatihan menaikkan tingkat peserta lulus dan menyarankan peserta
+  ber-gap, kartu "Kompetensi saya" di portal); PWA portal karyawan (manifest, ikon, tombol pasang, service worker
+  dengan cangkang offline tanpa menyimpan data API). Rangkaian C (SDM & Payroll) selesai.
 
 ## Rekomendasi berikutnya — SDM & Payroll
 
@@ -749,7 +753,7 @@ Dari audit ketiga PRD SDM (Okt 2026), diurutkan menurut dampak bisnis:
     karyawan), kalender perusahaan, pengingat ulang tahun & masa kerja (belum).
 11. ✅ **Pinjaman berbunga & jadwal** (flat/anuitas, bunga ke pendapatan bunga) & **aset yang dipegang karyawan**
     (terhubung aset tetap, wajib kembali di checklist offboarding & F&F) — 0093.
-12. **Kompetensi/skill matrix**, laporan SDM konsolidasi grup, PWA portal karyawan.
+12. 🟡 ✅ **Kompetensi/skill matrix** & ✅ **PWA portal karyawan** (0094); sisa: laporan SDM konsolidasi grup.
 
 ## Rekomendasi berikutnya — Pusat Kendali Bisnis
 
