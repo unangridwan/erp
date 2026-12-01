@@ -151,7 +151,9 @@ describe.skipIf(!hasDb)("Anggaran tenaga kerja & analitik SDM", () => {
     expect(r.distribution.contractType).toEqual([{ label: "PKWTT (tetap)", count: 3 }]);
     expect(r.months[0]).toMatchObject({ month: "2026-01", headcount: 4, hires: 0, leavers: 0 });
     expect(r.months[4]).toMatchObject({ month: "2026-05", leavers: 1 });
-    expect(r.months[11].headcount).toBeNull();
+    // Bulan setelah bulan berjalan belum punya headcount (Desember terisi bila sudah Desember).
+    const thisMonth = new Date().getFullYear() > year ? 12 : new Date().getMonth() + 1;
+    if (thisMonth < 12) expect(r.months[11].headcount).toBeNull();
     // Pay equity: median L (8 jt, 12 jt) = 10 jt, P = 10 jt; compa-ratio G1 (titik tengah 10 jt) 1.0 & 1.2.
     expect(r.payEquity.overall).toEqual({ maleMedian: 10000000, femaleMedian: 10000000, gap: 0 });
     expect(r.payEquity.byGrade.find((g: { grade: string }) => g.grade === "Staf")).toMatchObject({

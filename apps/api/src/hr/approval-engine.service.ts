@@ -38,6 +38,12 @@ import {
 } from "../approval-rules/resolver.js";
 import { SequenceService } from "../sequences/sequence.service.js";
 
+/**
+ * Kategori yang justru ditujukan untuk karyawan keluar (offboarding & Full and Final): tetap bisa diajukan/diputuskan
+ * setelah tanggal keluar lewat. Kategori lain ditolak bila karyawannya sudah resign.
+ */
+const forLeavers = (code: string) => code === "OFFBOARD";
+
 const CAT = schema.approvalCategories;
 const APR = schema.approvalCategoryApprovers;
 const REQ = schema.approvalRequests;
@@ -476,7 +482,7 @@ export class ApprovalEngineService {
     let managerUserId: string | null = null;
     if (request.employeeId) {
       const [employee] = await tx.select().from(E).where(eq(E.id, request.employeeId));
-      if (employee && hasLeft(employee))
+      if (employee && hasLeft(employee) && !forLeavers(category.code))
         throw new BadRequestException("Karyawan sudah resign; permintaan tidak bisa diproses");
       if (employee?.managerId) {
         const [manager] = await tx.select().from(E).where(eq(E.id, employee.managerId));
@@ -538,12 +544,12 @@ export class ApprovalEngineService {
     if (request.state !== "submitted") throw new BadRequestException("Permintaan sudah diproses");
     if (request.requestedBy === ctx.userId)
       throw new ForbiddenException("Tidak bisa menyetujui permintaan sendiri");
-    if (request.employeeId) {
+    const category = await this.getCategory(tx, request.categoryId);
+    if (request.employeeId && !forLeavers(category.code)) {
       const [employee] = await tx.select().from(E).where(eq(E.id, request.employeeId));
       if (employee && hasLeft(employee))
         throw new BadRequestException("Karyawan sudah resign; permintaan tidak bisa diproses");
     }
-    const category = await this.getCategory(tx, request.categoryId);
     const steps = await this.steps(tx, id);
     const act = await this.actionableStep(tx, request, category, steps);
     if (!act) throw new ForbiddenException("Menunggu persetujuan penyetuju lain pada tahap ini");
