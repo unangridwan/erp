@@ -8,6 +8,7 @@ import {
   pgTable,
   smallint,
   text,
+  time,
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -638,6 +639,10 @@ export const payrollSettings = pgTable("payroll_settings", {
   jobOfferApproval: boolean("job_offer_approval").notNull().default(false),
   applicantRetentionMonths: smallint("applicant_retention_months"),
   payslipPinRequired: boolean("payslip_pin_required").notNull().default(false),
+  /** Ulang tahun (tanggal & bulan) & masa kerja tampil di kalender karyawan. */
+  celebrationsVisible: boolean("celebrations_visible").notNull().default(true),
+  /** Ucapan ulang tahun & masa kerja otomatis ke karyawan & atasan pada hari H. */
+  celebrationNotify: boolean("celebration_notify").notNull().default(true),
   salaryExpenseAccountId: uuid("salary_expense_account_id").notNull(),
   bpjsKesExpenseAccountId: uuid("bpjs_kes_expense_account_id").notNull(),
   bpjsTkExpenseAccountId: uuid("bpjs_tk_expense_account_id").notNull(),
@@ -1299,6 +1304,34 @@ export const hrReminderLog = pgTable("hr_reminder_log", {
   tenantId: tenantId(),
   companyId: uuid("company_id").notNull(),
   sentOn: date("sent_on").notNull(),
+});
+
+/** De-dup ucapan ulang tahun & masa kerja harian. */
+export const hrCelebrationLog = pgTable("hr_celebration_log", {
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull(),
+  sentOn: date("sent_on").notNull(),
+});
+
+/** Acara kalender perusahaan; `departmentId` null = seluruh perusahaan. */
+export const companyEvents = pgTable("company_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull(),
+  title: text("title").notNull(),
+  kind: text("kind", { enum: ["event", "meeting", "deadline", "training", "other"] })
+    .notNull()
+    .default("event"),
+  dateFrom: date("date_from").notNull(),
+  dateTo: date("date_to").notNull(),
+  allDay: boolean("all_day").notNull().default(true),
+  timeFrom: time("time_from"),
+  timeTo: time("time_to"),
+  location: text("location"),
+  description: text("description"),
+  departmentId: uuid("department_id"),
+  createdBy: uuid("created_by"),
+  ...audit,
 });
 
 // ---- Kinerja, pelatihan, riwayat karir ----

@@ -64,6 +64,7 @@ import { ApprovalEngineService } from "./approval-engine.service.js";
 import { ApprovalGateService } from "./approval-gate.service.js";
 import { EmployeeAssetsController } from "./employee-assets.js";
 import { SkillsController } from "./skills.js";
+import { CompanyCalendarController } from "./calendar.js";
 import { ShiftBulkController } from "./shift-bulk.js";
 import { ATTENDANCE_COLUMNS, AttendanceService } from "./attendance.service.js";
 import { ApprovalService, beginApproval, type ApprovalModel } from "./approval.service.js";
@@ -1668,6 +1669,7 @@ class PortalController {
     ShiftAssignmentsController,
     EmployeeAssetsController,
     SkillsController,
+    CompanyCalendarController,
     WorkEntriesController,
     ApprovalsController,
     EmployeesController,

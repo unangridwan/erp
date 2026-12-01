@@ -312,6 +312,7 @@ export const APPS: App[] = [
         link("Jatah Cuti", "Allocations", "/leave-allocations", "hr.read"),
         link("Saldo Cuti", "Time Off Balances", "/hr/leave-balances", "hr.read"),
         link("Siapa yang Cuti", "Who's Off", "/hr/whos-off", "hr.read"),
+        link("Kalender Perusahaan", "Company Calendar", "/me/calendar", "hr.read"),
         link("Klaim Biaya", "Expenses", "/hr/expenses", "hr.read"),
       ]),
       group("Persetujuan", "Approvals", [
@@ -573,6 +574,7 @@ export const APPS: App[] = [
     menu: [
       link("Pekerjaan Saya", "My Work", "/me/work", ""),
       link("Portal Saya", "My Portal", "/me", ""),
+      link("Kalender Perusahaan", "Company Calendar", "/me/calendar", ""),
       link("Persetujuan", "Approvals", "/hr/approvals", ""),
       link("Permintaan Saya", "My Requests", "/hr/approval-requests", ""),
       link("Delegasi", "Delegations", "/hr/approval-delegations", ""),

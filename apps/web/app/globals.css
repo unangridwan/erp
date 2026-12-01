@@ -6257,3 +6257,131 @@ input.num.inline {
   background: var(--card);
   z-index: 1;
 }
+
+/* Kalender perusahaan: grid bulan di layar lebar, daftar per tanggal di ponsel. */
+.cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cal-month {
+  min-width: 10em;
+  text-align: center;
+}
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.cal-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: var(--cal-color, var(--accent));
+}
+.ev-event {
+  --cal-color: var(--accent);
+}
+.ev-deadline {
+  --cal-color: #c2410c;
+}
+.ev-training {
+  --cal-color: #7c3aed;
+}
+.ev-holiday {
+  --cal-color: #dc2626;
+}
+.ev-leave {
+  --cal-color: #64748b;
+}
+.ev-celebrate {
+  --cal-color: #d97706;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
+.cal-head {
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted, inherit);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.cal-cell {
+  min-height: 96px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+.cal-cell.out {
+  opacity: 0.45;
+}
+.cal-cell.holiday .cal-day {
+  color: #dc2626;
+}
+.cal-cell.today .cal-day {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-radius: 999px;
+  padding: 0 6px;
+}
+.cal-day {
+  align-self: flex-start;
+  font-size: 12px;
+  font-weight: 600;
+}
+.cal-chip {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 1px 6px;
+  border: 0;
+  border-left: 3px solid var(--cal-color);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--cal-color) 12%, transparent);
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+}
+.cal-chip:not(:disabled) {
+  cursor: pointer;
+}
+.cal-chip:disabled {
+  opacity: 1;
+}
+.cal-agenda {
+  display: none;
+}
+.cal-agenda h3 {
+  margin: 12px 0 4px;
+  font-size: 14px;
+}
+.cal-agenda h3.today {
+  color: var(--accent-text);
+}
+.cal-list li {
+  padding: 2px 0;
+}
+@media (max-width: 800px) {
+  .cal-grid {
+    display: none;
+  }
+  .cal-agenda {
+    display: block;
+  }
+}

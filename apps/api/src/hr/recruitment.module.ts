@@ -42,7 +42,7 @@ import { RequirePermission } from "../auth/decorators.js";
 import { createCrudController } from "../common/crud.js";
 import { OWNER_DB, TenantDb } from "../common/database.js";
 import { Mailer } from "../common/mailer.js";
-import { currentContext } from "../common/request-context.js";
+import { currentContext, runWithContext } from "../common/request-context.js";
 import { parse } from "../common/zod.js";
 import { CONFIG, type AppConfig } from "../config.js";
 import { reportError } from "../common/error-reporting.js";
@@ -53,6 +53,8 @@ import { EmployeeService } from "./employee.service.js";
 import { HrModule } from "./hr.module.js";
 import { assertContractType, fixedTermCodes } from "./contract-types.module.js";
 import { retirementPolicy, upcomingRetirements } from "./retirement.module.js";
+import { celebrationsIn } from "./calendar.js";
+import { NotificationService } from "../notifications/notification.service.js";
 
 const D = schema.hrDocuments;
 const AP = schema.applicants;
@@ -288,7 +290,11 @@ async function reminders(tx: Db, companyId: string, days: number) {
   const policy = await retirementPolicy(tx, companyId);
   const retirementDays = Math.max(days, Math.round(policy.reminderMonths * 30.44));
   const retirements = await upcomingRetirements(tx, companyId, addDays(today(), retirementDays));
+  // Ulang tahun & masa kerja 7 hari ke depan (termasuk hari ini).
+  const celebrations = await celebrationsIn(tx, companyId, today(), addDays(today(), 6));
   return {
+    birthdays: celebrations.birthdays,
+    anniversaries: celebrations.anniversaries,
     retirements: retirements.map((r) => ({ ...r, expiry: expiryStatus(r.date, today(), retirementDays) })),
     documents: await expiringDocuments(tx, companyId, days),
     contracts: contracts.map((c) => ({ ...c, expiry: expiryStatus(c.dateEnd, today(), days) })),
@@ -320,6 +326,7 @@ export class HrReminderService implements OnApplicationBootstrap, OnApplicationS
     @Inject(OWNER_DB) private readonly ownerDb: Db,
     @Inject(TenantDb) private readonly tenantDb: TenantDb,
     @Inject(Mailer) private readonly mailer: Mailer,
+    @Inject(NotificationService) private readonly notifications: NotificationService,
   ) {}
 
   onApplicationBootstrap() {
@@ -360,8 +367,13 @@ export class HrReminderService implements OnApplicationBootstrap, OnApplicationS
               .where(eq(schema.payrollSettings.companyId, company.id));
             const anonymized = await runApplicantRetention(tx, company.id, ps?.months ?? null);
             if (anonymized) this.logger.log(`${company.name}: ${anonymized} pelamar dianonimkan (retensi)`);
+            await this.celebrate(tx, tenantId, company.id);
             const r = await reminders(tx, company.id, 30);
+            const todayBirthdays = r.birthdays.filter((b) => b.date === today());
+            const milestones = r.anniversaries.filter((a) => a.milestone);
             if (
+              !todayBirthdays.length &&
+              !milestones.length &&
               !r.documents.length &&
               !r.contracts.length &&
               !r.overdueTasks.length &&
@@ -402,6 +414,8 @@ export class HrReminderService implements OnApplicationBootstrap, OnApplicationS
                 (w) => `- ${w.level.toUpperCase()} ${w.employeeName} berakhir ${w.validUntil}`,
               ),
               ...r.retirements.map((x) => `- ${x.name} memasuki usia pensiun ${x.age} tahun pada ${x.date}`),
+              ...todayBirthdays.map((b) => `- Hari ini ulang tahun ${b.name}`),
+              ...milestones.map((a) => `- ${a.name} genap ${a.years} tahun bergabung pada ${a.date}`),
               ...r.probations.map(
                 (p) =>
                   `- Masa percobaan ${p.employeeName} (${p.name}) berakhir ${p.probationEnd}: evaluasi lulus/tidak`,
@@ -426,6 +440,87 @@ export class HrReminderService implements OnApplicationBootstrap, OnApplicationS
       }
     }
     return sent;
+  }
+
+  /**
+   * Ucapan hari H (sekali per perusahaan per hari): karyawan ber-akun menerima ucapan ulang tahun / masa kerja, atasan
+   * langsungnya menerima pengingat. Mengembalikan jumlah karyawan yang dirayakan.
+   */
+  async celebrate(tx: Db, tenantId: string, companyId: string) {
+    const [settings] = await tx
+      .select({ notify: schema.payrollSettings.celebrationNotify })
+      .from(schema.payrollSettings)
+      .where(eq(schema.payrollSettings.companyId, companyId));
+    if (settings && !settings.notify) return 0;
+    const day = today();
+    const c = await celebrationsIn(tx, companyId, day, day);
+    if (!c.birthdays.length && !c.anniversaries.length) return 0;
+    const [logged] = await tx
+      .insert(schema.hrCelebrationLog)
+      .values({ companyId, sentOn: day })
+      .onConflictDoNothing()
+      .returning();
+    if (!logged) return 0;
+    const ids = [...c.birthdays, ...c.anniversaries].map((x) => x.employeeId);
+    const people = await tx
+      .select({
+        id: schema.employees.id,
+        userId: schema.employees.userId,
+        managerId: schema.employees.managerId,
+      })
+      .from(schema.employees)
+      .where(inArray(schema.employees.id, ids));
+    const managerIds = people.map((p) => p.managerId).filter((x): x is string => !!x);
+    const managers = managerIds.length
+      ? await tx
+          .select({ id: schema.employees.id, userId: schema.employees.userId })
+          .from(schema.employees)
+          .where(inArray(schema.employees.id, managerIds))
+      : [];
+    const userOf = new Map(people.map((p) => [p.id, p.userId]));
+    const managerUserOf = new Map(
+      people.map((p) => [p.id, managers.find((m) => m.id === p.managerId)?.userId ?? null]),
+    );
+    const ctx = {
+      tenantId,
+      userId: "00000000-0000-0000-0000-000000000000",
+      companyIds: [companyId],
+      companyId,
+      permissions: [],
+    };
+    await runWithContext(ctx, async () => {
+      for (const b of c.birthdays) {
+        await this.notifications.notify(tx, [userOf.get(b.employeeId)], {
+          kind: "celebration",
+          title: `Selamat ulang tahun, ${b.name}!`,
+          body: "Semoga sehat, bahagia, dan sukses selalu.",
+          link: "/me",
+          companyId,
+        });
+        await this.notifications.notify(tx, [managerUserOf.get(b.employeeId)], {
+          kind: "celebration",
+          title: `Hari ini ulang tahun ${b.name}`,
+          link: `/employees/${b.employeeId}`,
+          companyId,
+        });
+      }
+      for (const a of c.anniversaries) {
+        await this.notifications.notify(tx, [userOf.get(a.employeeId)], {
+          kind: "celebration",
+          title: `Selamat ${a.years} tahun bergabung, ${a.name}!`,
+          body: "Terima kasih atas dedikasi dan kontribusi Anda.",
+          link: "/me",
+          companyId,
+        });
+        await this.notifications.notify(tx, [managerUserOf.get(a.employeeId)], {
+          kind: "celebration",
+          title: `${a.name} genap ${a.years} tahun bergabung hari ini`,
+          link: `/employees/${a.employeeId}`,
+          companyId,
+        });
+      }
+    });
+    return ids.length;
   }
 }
 

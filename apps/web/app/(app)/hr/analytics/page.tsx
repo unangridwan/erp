@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { BarChart, HBarList } from "../../../../components/hr/charts";
 import { HrCostActivity } from "../../../../components/hr/hr-cost-activity";
+import { GroupAnalytics } from "../../../../components/hr/group-analytics";
 import { errorText } from "../../../../components/hr/hr-panels";
 import { RefSelect } from "../../../../components/ref-select";
 import { api } from "../../../../lib/api";
@@ -78,9 +79,10 @@ export default function HrAnalyticsPage() {
 function HrAnalytics() {
   const { l, locale } = useI18n();
   const router = useRouter();
-  const tab = useSearchParams().get("tab") === "costs" ? "costs" : "analytics";
-  const setTab = (t: "analytics" | "costs") =>
-    router.replace(t === "costs" ? "/hr/analytics?tab=costs" : "/hr/analytics", { scroll: false });
+  const raw = useSearchParams().get("tab");
+  const tab = raw === "costs" || raw === "group" ? raw : "analytics";
+  const setTab = (t: "analytics" | "costs" | "group") =>
+    router.replace(t === "analytics" ? "/hr/analytics" : `/hr/analytics?tab=${t}`, { scroll: false });
   const [year, setYear] = useState(new Date().getFullYear());
   const [departmentId, setDepartmentId] = useState("");
   const [drill, setDrill] = useState<DatasetDrillRequest | null>(null);
@@ -186,6 +188,14 @@ function HrAnalytics() {
             onClick={() => setTab("costs")}
           >
             {l("Biaya & aktivitas", "Cost & activity")}
+          </button>
+          <button
+            role="tab"
+            aria-selected={tab === "group"}
+            className={tab === "group" ? "active" : ""}
+            onClick={() => setTab("group")}
+          >
+            {l("Grup perusahaan", "Company group")}
           </button>
         </nav>
         {error && (
@@ -391,6 +401,7 @@ function HrAnalytics() {
         </>
       )}
       {tab === "costs" && <HrCostActivity year={year} />}
+      {tab === "group" && <GroupAnalytics year={year} />}
       <DatasetDrillPanel request={drill} onClose={() => setDrill(null)} />
     </div>
   );

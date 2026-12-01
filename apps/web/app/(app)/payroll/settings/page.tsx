@@ -47,7 +47,9 @@ type Settings = Record<
   | "offboardingApproval"
   | "jobOfferApproval"
   | "applicantRetentionMonths"
-  | "payslipPinRequired",
+  | "payslipPinRequired"
+  | "celebrationsVisible"
+  | "celebrationNotify",
   string
 >;
 
@@ -102,6 +104,10 @@ export default function PayrollSettingsPage() {
           jobOfferApproval: s.jobOfferApproval ? "1" : "",
           applicantRetentionMonths: s.applicantRetentionMonths ? String(s.applicantRetentionMonths) : "",
           payslipPinRequired: s.payslipPinRequired ? "1" : "",
+          celebrationsVisible:
+            (s as unknown as { celebrationsVisible?: boolean }).celebrationsVisible === false ? "" : "1",
+          celebrationNotify:
+            (s as unknown as { celebrationNotify?: boolean }).celebrationNotify === false ? "" : "1",
         });
       })
       .catch((e: Error) => setError(e.message));
@@ -154,6 +160,8 @@ export default function PayrollSettingsPage() {
         jobOfferApproval,
         applicantRetentionMonths,
         payslipPinRequired,
+        celebrationsVisible,
+        celebrationNotify,
       } = form;
       await api("/payroll/settings", {
         method: "PUT",
@@ -198,6 +206,8 @@ export default function PayrollSettingsPage() {
           jobOfferApproval: jobOfferApproval === "1",
           applicantRetentionMonths: applicantRetentionMonths ? Number(applicantRetentionMonths) : null,
           payslipPinRequired: payslipPinRequired === "1",
+          celebrationsVisible: celebrationsVisible === "1",
+          celebrationNotify: celebrationNotify === "1",
         },
       });
       setNotice(l("Pengaturan disimpan.", "Settings saved."));
@@ -569,6 +579,32 @@ export default function PayrollSettingsPage() {
           </label>
         ))}
         <h3 className="o-group-title">{l("Perlindungan data pribadi", "Personal data protection")}</h3>
+        <label className="field check">
+          <input
+            type="checkbox"
+            checked={form.celebrationsVisible === "1"}
+            onChange={(e) => setForm((f) => ({ ...f!, celebrationsVisible: e.target.checked ? "1" : "" }))}
+          />
+          <span>
+            {l(
+              "Tampilkan ulang tahun (tanggal & bulan, tanpa usia) dan masa kerja rekan di kalender karyawan",
+              "Show colleagues' birthdays (day & month, no age) and work anniversaries in the employee calendar",
+            )}
+          </span>
+        </label>
+        <label className="field check">
+          <input
+            type="checkbox"
+            checked={form.celebrationNotify === "1"}
+            onChange={(e) => setForm((f) => ({ ...f!, celebrationNotify: e.target.checked ? "1" : "" }))}
+          />
+          <span>
+            {l(
+              "Kirim ucapan ulang tahun & masa kerja otomatis ke karyawan dan atasannya pada hari H",
+              "Send automatic birthday & work-anniversary greetings to the employee and their manager on the day",
+            )}
+          </span>
+        </label>
         <label className="field check">
           <input
             type="checkbox"

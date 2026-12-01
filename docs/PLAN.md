@@ -725,6 +725,11 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   penilaian karyawan, matriks gap & % kecocokan, pelatihan menaikkan tingkat peserta lulus dan menyarankan peserta
   ber-gap, kartu "Kompetensi saya" di portal); PWA portal karyawan (manifest, ikon, tombol pasang, service worker
   dengan cangkang offline tanpa menyimpan data API). Rangkaian C (SDM & Payroll) selesai.
+- [x] SDM lanjutan C5 (migrasi 0095): kalender perusahaan (acara per perusahaan/departemen dikelola HR, agenda gabungan
+  karyawan: acara, libur, cuti rekan, pelatihan, ulang tahun & masa kerja; kartu agenda di portal); pengingat ulang
+  tahun & masa kerja di Pengingat HR + ucapan otomatis hari H ke karyawan & atasan (notifikasi/push, bisa dimatikan;
+  ulang tahun tanpa usia); laporan SDM grup (`/hr/analytics/group`: per perusahaan + total grup, tren headcount,
+  biaya tenaga kerja hanya dengan hak payroll, ekspor Excel).
 
 ## Rekomendasi berikutnya — SDM & Payroll
 
@@ -749,11 +754,11 @@ Dari audit ketiga PRD SDM (Okt 2026), diurutkan menurut dampak bisnis:
 8. ✅ **UU PDP**: persetujuan pelamar, retensi & anonimisasi, log akses data pribadi (0060).
 9. 🟡 **Kontrak & surat**: ✅ template kontrak + tanda tangan digital/basah/e-sign luar (0050); ✅ masa percobaan + surat
    pengangkatan (0060); sisa: jenis karyawan, template surat pengangkatan/SK, mutasi antar perusahaan grup, riwayat perubahan NPP.
-10. 🟡 **Shift massal & rotasi** (✅ 0093: penugasan massal per departemen/jabatan dengan pola rotasi & geser per
-    karyawan), kalender perusahaan, pengingat ulang tahun & masa kerja (belum).
+10. ✅ **Shift massal & rotasi** (✅ 0093: penugasan massal per departemen/jabatan dengan pola rotasi & geser per
+    karyawan), ✅ kalender perusahaan & pengingat/ucapan ulang tahun & masa kerja (0095).
 11. ✅ **Pinjaman berbunga & jadwal** (flat/anuitas, bunga ke pendapatan bunga) & **aset yang dipegang karyawan**
     (terhubung aset tetap, wajib kembali di checklist offboarding & F&F) — 0093.
-12. 🟡 ✅ **Kompetensi/skill matrix** & ✅ **PWA portal karyawan** (0094); sisa: laporan SDM konsolidasi grup.
+12. ✅ **Kompetensi/skill matrix** & **PWA portal karyawan** (0094), **laporan SDM konsolidasi grup** (0095).
 
 ## Rekomendasi berikutnya — Pusat Kendali Bisnis
 

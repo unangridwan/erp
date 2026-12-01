@@ -14,6 +14,7 @@ export * from "./push.js";
 export * from "./shift-rotation.js";
 export * from "./loan.js";
 export * from "./skills.js";
+export * from "./hr-calendar.js";
 export * from "./payroll-advanced.js";
 export * from "./approval.js";
 export * from "./approval-rules.js";

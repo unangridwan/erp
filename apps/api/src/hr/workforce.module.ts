@@ -40,7 +40,7 @@ import { RequirePermission } from "../auth/decorators.js";
 import { importBody } from "../common/crud.js";
 import { parseXlsx, toXlsxBook, type XlsxSheet } from "../common/csv-import.js";
 import { TenantDb } from "../common/database.js";
-import { currentContext } from "../common/request-context.js";
+import { companiesWith, currentContext } from "../common/request-context.js";
 import { parse } from "../common/zod.js";
 import { HrModule } from "./hr.module.js";
 import { contractTypes } from "./contract-types.module.js";
@@ -53,6 +53,16 @@ const NO_DEPT = "Tanpa departemen";
 const yearQuery = z.object({
   year: z.coerce.number().int().min(2000).max(2100).default(new Date().getUTCFullYear()),
   departmentId: z.string().uuid().optional(),
+  format: z.enum(["json", "xlsx"]).default("json"),
+});
+const groupQuery = z.object({
+  year: z.coerce.number().int().min(2000).max(2100).default(new Date().getUTCFullYear()),
+  /** Daftar perusahaan dipisah koma; bawaan semua perusahaan yang bisa dibaca. */
+  companyIds: z
+    .string()
+    .optional()
+    .transform((v) => (v ? [...new Set(v.split(",").filter(Boolean))] : undefined))
+    .pipe(z.array(z.string().uuid()).max(50).optional()),
   format: z.enum(["json", "xlsx"]).default("json"),
 });
 const EDUCATION_LABEL: Record<string, string> = { sma: "SMA/SMK", other: "Lainnya" };
@@ -361,6 +371,136 @@ class WorkforceController {
 
   // ---- Analitik ----
 
+  /**
+   * Laporan SDM grup: ringkasan per perusahaan berdampingan + total grup (dihitung dari jumlah, bukan rata-rata dari
+   * rata-rata) + tren headcount bulanan. Wajib hr.read di setiap perusahaan; biaya tenaga kerja (gross slip yang sudah
+   * diposting) hanya untuk perusahaan dengan payroll.read.
+   */
+  @Get("hr/analytics/group")
+  @RequirePermission("hr.read")
+  async groupAnalytics(@Query() query: unknown, @Res({ passthrough: true }) res: Response) {
+    const { year, companyIds, format } = parse(groupQuery, query);
+    const ctx = currentContext();
+    const readable = [...new Set([ctx.companyId, ...companiesWith("hr.read", "/hr/analytics")])];
+    const ids = companyIds ?? readable;
+    for (const id of ids)
+      if (!readable.includes(id))
+        throw new BadRequestException("Tidak punya akses SDM ke salah satu perusahaan");
+    const costVisible = new Set([
+      ...(salaryVisible() ? [ctx.companyId] : []),
+      ...companiesWith("payroll.read", "/payroll-runs"),
+    ]);
+    const data = await this.tenantDb.run(async (tx) => {
+      const companies = await tx
+        .select({ id: schema.companies.id, name: schema.companies.name, code: schema.companies.code })
+        .from(schema.companies)
+        .where(inArray(schema.companies.id, ids))
+        .orderBy(asc(schema.companies.name));
+      const build = async (c: (typeof companies)[number]) => {
+        const r = await this.compute(tx, year, undefined, c.id);
+        let laborCost: number | null = null;
+        if (costVisible.has(c.id)) {
+          const [cost] = await tx
+            .select({ gross: sql<string>`coalesce(sum(${schema.payslips.gross}), 0)` })
+            .from(schema.payslips)
+            .innerJoin(schema.payrollRuns, eq(schema.payrollRuns.id, schema.payslips.runId))
+            .where(
+              and(
+                eq(schema.payrollRuns.companyId, c.id),
+                inArray(schema.payrollRuns.state, ["done", "paid"]),
+                sql`${schema.payrollRuns.periodStart} between ${`${year}-01-01`} and ${`${year}-12-31`}`,
+              ),
+            );
+          laborCost = Number(cost?.gross ?? 0);
+        }
+        const gender = (label: string) => r.distribution.gender.find((g) => g.label === label)?.count ?? 0;
+        return {
+          companyId: c.id,
+          company: c.name,
+          ...r.summary,
+          male: gender("Laki-laki"),
+          female: gender("Perempuan"),
+          laborCost,
+          ageCount: r.ageCount,
+          voluntaryCount: r.voluntaryCount,
+          months: r.months.map((m) => m.headcount),
+        };
+      };
+      const rows: Awaited<ReturnType<typeof build>>[] = [];
+      for (const c of companies) rows.push(await build(c));
+      const sum = (k: "headcount" | "startHeadcount" | "hires" | "leavers" | "male" | "female") =>
+        rows.reduce((s, r) => s + r[k], 0);
+      const weighted = (k: "averageTenure" | "averageAge", w: "headcount" | "ageCount") => {
+        const total = rows.reduce((s, r) => s + r[w], 0);
+        if (!total) return k === "averageAge" ? null : 0;
+        return Math.round((rows.reduce((s, r) => s + (r[k] ?? 0) * r[w], 0) / total) * 10) / 10;
+      };
+      const voluntary = rows.reduce((s, r) => s + r.voluntaryCount, 0);
+      const total = {
+        company: "Total grup",
+        headcount: sum("headcount"),
+        startHeadcount: sum("startHeadcount"),
+        hires: sum("hires"),
+        leavers: sum("leavers"),
+        turnover: turnoverRate(sum("leavers"), sum("startHeadcount"), sum("headcount")),
+        voluntaryTurnover: turnoverRate(voluntary, sum("startHeadcount"), sum("headcount")),
+        averageTenure: weighted("averageTenure", "headcount"),
+        averageAge: weighted("averageAge", "ageCount"),
+        male: sum("male"),
+        female: sum("female"),
+        laborCost: rows.every((r) => r.laborCost != null)
+          ? rows.reduce((s, r) => s + (r.laborCost ?? 0), 0)
+          : null,
+        months: Array.from({ length: 12 }, (_, i) =>
+          rows.some((r) => r.months[i] != null) ? rows.reduce((s, r) => s + (r.months[i] ?? 0), 0) : null,
+        ),
+      };
+      return {
+        year,
+        companies: rows.map(({ ageCount: _a, voluntaryCount: _v, ...r }) => r),
+        total,
+        months: Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`),
+      };
+    });
+    if (format !== "xlsx") return data;
+    const all = [...data.companies, data.total];
+    const sheets: XlsxSheet[] = [
+      {
+        name: "Ringkasan grup",
+        columns: [
+          { key: "company", header: "Perusahaan", width: 32 },
+          { key: "startHeadcount", header: "Awal tahun", numeric: true },
+          { key: "headcount", header: "Headcount", numeric: true },
+          { key: "hires", header: "Masuk", numeric: true },
+          { key: "leavers", header: "Keluar", numeric: true },
+          { key: "turnover", header: "Turnover %", numeric: true },
+          { key: "voluntaryTurnover", header: "Keluar sukarela %", numeric: true },
+          { key: "averageTenure", header: "Masa kerja rata-rata (th)", numeric: true },
+          { key: "averageAge", header: "Usia rata-rata", numeric: true },
+          { key: "male", header: "Laki-laki", numeric: true },
+          { key: "female", header: "Perempuan", numeric: true },
+          { key: "laborCost", header: "Biaya tenaga kerja (gross)", numeric: true, width: 22 },
+        ],
+        rows: all,
+      },
+      {
+        name: "Tren headcount",
+        columns: [
+          { key: "company", header: "Perusahaan", width: 32 },
+          ...data.months.map((m, i) => ({ key: `m${i}`, header: m, numeric: true })),
+        ],
+        rows: all.map((r) => ({
+          company: r.company,
+          ...Object.fromEntries(r.months.map((v, i) => [`m${i}`, v])),
+        })),
+      },
+    ];
+    res.setHeader("Content-Type", XLSX);
+    res.setHeader("Content-Disposition", `attachment; filename="analitik-sdm-grup-${year}.xlsx"`);
+    res.send(await toXlsxBook(sheets));
+    return undefined;
+  }
+
   /** Turnover & retensi, masa kerja, demografi, dan (dengan payroll.read) kesetaraan gaji per golongan × gender. */
   @Get("hr/analytics")
   @RequirePermission("hr.read")
@@ -424,8 +564,8 @@ class WorkforceController {
     return undefined;
   }
 
-  private async compute(tx: Db, year: number, departmentId?: string) {
-    const companyId = currentContext().companyId;
+  private async compute(tx: Db, year: number, departmentId?: string, forCompany?: string) {
+    const companyId = forCompany ?? currentContext().companyId;
     const today = iso(new Date());
     const yStart = `${year}-01-01`;
     const yEnd = `${year}-12-31`;
@@ -620,6 +760,9 @@ class WorkforceController {
       year,
       asOf,
       summary,
+      /** Untuk agregasi grup: jumlah karyawan aktif bertanggal lahir (pembobot usia rata-rata). */
+      ageCount: active.filter((e) => e.birthDate).length,
+      voluntaryCount: voluntary.length,
       months,
       byDepartment,
       leaveReasons: countBy(leavers, (e) =>
