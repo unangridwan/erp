@@ -757,6 +757,7 @@ export const MOVEMENT_KIND_LABEL: Record<string, Text> = {
   transfer: L("Mutasi", "Transfer"),
   rotation: L("Rotasi", "Rotation"),
   wage_adjustment: L("Penyesuaian upah", "Wage adjustment"),
+  company_transfer: L("Mutasi antar perusahaan grup", "Transfer to a group company"),
 };
 
 /** Penyesuaian upah hanya mengubah upah; isian jabatan/organisasi disembunyikan & dikosongkan. */
@@ -775,6 +776,8 @@ interface Movement {
   reason: string | null;
   state: "draft" | "done" | "cancel";
   names: Record<string, string | null>;
+  toCompanyId?: string | null;
+  newEmployeeId?: string | null;
 }
 
 const MOVE_PAIRS = [
@@ -801,10 +804,13 @@ export function MovementsPanel({ employeeId }: { employeeId?: string }) {
     toBranchId: "",
     toManagerId: "",
     toGradeId: "",
+    toCompanyId: "",
     newWage: "",
     reason: "",
   };
   const [form, setForm] = useState<typeof empty | null>(null);
+  const otherCompanies = me.companies.filter((c) => c.id !== me.activeCompanyId);
+  const companyName = (id: string | null | undefined) => me.companies.find((c) => c.id === id)?.name ?? null;
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(
@@ -851,11 +857,16 @@ export function MovementsPanel({ employeeId }: { employeeId?: string }) {
           })
         ).id;
       }
-      const wageOnly = form.kind === "wage_adjustment";
+      // Penyesuaian upah & mutasi antar perusahaan: isian struktur organisasi perusahaan ini dikosongkan.
+      const noStructure = form.kind === "wage_adjustment" || form.kind === "company_transfer";
       const body = Object.fromEntries(
         Object.entries(form).map(([k, v]) => [
           k,
-          v === "" || (wageOnly && (STRUCTURE_KEYS as readonly string[]).includes(k)) ? null : v,
+          v === "" ||
+          (noStructure && (STRUCTURE_KEYS as readonly string[]).includes(k)) ||
+          (k === "toCompanyId" && form.kind !== "company_transfer")
+            ? null
+            : v,
         ]),
       );
       await api("/employee-movements", { method: "POST", body: { ...body, documentId } });
@@ -925,7 +936,30 @@ export function MovementsPanel({ employeeId }: { employeeId?: string }) {
               onChange={(e) => setForm({ ...form, effectiveDate: e.target.value })}
             />
           </label>
-          {form.kind !== "wage_adjustment" && (
+          {form.kind === "company_transfer" && (
+            <label className="field">
+              <span>{l("Perusahaan tujuan *", "Destination company *")}</span>
+              <select
+                required
+                value={form.toCompanyId}
+                onChange={(e) => setForm({ ...form, toCompanyId: e.target.value })}
+              >
+                <option value="">{l("— pilih —", "— choose —")}</option>
+                {otherCompanies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <small className="muted">
+                {l(
+                  "Rekaman lama diakhiri sehari sebelum tanggal efektif (bukan turnover), lalu dibuat rekaman baru dengan NPP baru dan draf kontrak di perusahaan tujuan. Departemen, atasan & jadwal diatur di perusahaan tujuan.",
+                  "The current record ends the day before the effective date (not counted as turnover); a new record with a new employee number and a draft contract is created in the destination company. Set department, manager & schedule there.",
+                )}
+              </small>
+            </label>
+          )}
+          {form.kind !== "wage_adjustment" && form.kind !== "company_transfer" && (
             <>
               {ref("toJobId", L("Jabatan baru", "New job"), "job-positions")}
               {ref("toDepartmentId", L("Departemen baru", "New department"), "departments")}
@@ -995,6 +1029,11 @@ export function MovementsPanel({ employeeId }: { employeeId?: string }) {
                   </td>
                   <td>{formatDate(m.effectiveDate, locale)}</td>
                   <td>
+                    {m.toCompanyId && (
+                      <div>
+                        {l("Perusahaan", "Company")}: <strong>{companyName(m.toCompanyId) ?? "—"}</strong>
+                      </div>
+                    )}
                     {MOVE_PAIRS.filter(([, to]) => m.names[to]).map(([from, to, label]) => (
                       <div key={to}>
                         {tx(label)}: {m.names[from] && <span className="muted">{m.names[from]} → </span>}
@@ -1017,6 +1056,20 @@ export function MovementsPanel({ employeeId }: { employeeId?: string }) {
                   </td>
                   {manage && (
                     <td>
+                      {m.state !== "cancel" && (
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() =>
+                            download(
+                              `/employee-movements/${m.id}/decree`,
+                              `sk-${(m.decreeNo ?? m.id).replace(/[^\w.-]+/g, "_")}.pdf`,
+                            ).catch((e: Error) => setError(e.message))
+                          }
+                        >
+                          {l("Cetak SK", "Print decree")}
+                        </button>
+                      )}{" "}
                       {m.state === "draft" && (
                         <>
                           <ApprovalStatus

@@ -38,7 +38,7 @@ import { fieldError } from "../accounting/context.js";
 import { ActivityService } from "../activity/activity.service.js";
 import { RequirePermission } from "../auth/decorators.js";
 import { TenantDb } from "../common/database.js";
-import { currentContext } from "../common/request-context.js";
+import { companiesWith, currentContext } from "../common/request-context.js";
 import { parse } from "../common/zod.js";
 import { SequenceService } from "../sequences/sequence.service.js";
 import { ContractService } from "./contract.service.js";
@@ -473,6 +473,9 @@ class WarningsController {
 
 type MovementInput = z.infer<typeof employeeMovementSchema>;
 
+const addDays = (date: string, n: number) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+
 const MOVE_FIELDS = [
   ["toJobId", "fromJobId", "jobId", schema.jobPositions],
   ["toDepartmentId", "fromDepartmentId", "departmentId", schema.departments],
@@ -482,6 +485,7 @@ const MOVE_FIELDS = [
 ] as const;
 
 const MOVEMENT_SUBJECT: Record<string, string> = {
+  company_transfer: "Mutasi antar perusahaan",
   promotion: "Promosi",
   demotion: "Demosi",
   wage_adjustment: "Penyesuaian upah",
@@ -670,6 +674,7 @@ class MovementsController {
       const employee = await this.employees.find(tx, m.employeeId);
       if (employee.resignDate && employee.resignDate < m.effectiveDate)
         throw new BadRequestException("Karyawan sudah keluar sebelum tanggal efektif");
+      if (m.kind === "company_transfer") return this.applyCompanyTransfer(tx, m, employee);
       const changes: Record<string, string> = {};
       const from: Record<string, string | null> = {};
       for (const [to, fromKey, field] of MOVE_FIELDS) {
@@ -732,6 +737,7 @@ class MovementsController {
       toBranchId: input.toBranchId ?? null,
       toManagerId: input.toManagerId ?? null,
       toGradeId: input.toGradeId ?? null,
+      toCompanyId: input.toCompanyId ?? null,
       newWage: input.newWage ?? null,
       reason: input.reason ?? null,
       documentId: input.documentId ?? null,
@@ -740,10 +746,18 @@ class MovementsController {
 
   private async validate(tx: Db, employeeId: string, input: MovementInput) {
     if (input.toManagerId === employeeId) throw fieldError("toManagerId", "Atasan tidak boleh diri sendiri");
+    // Mutasi antar perusahaan: rujukan (departemen, atasan, ...) milik perusahaan tujuan; wajib hak SDM di sana.
+    const target = input.kind === "company_transfer" ? input.toCompanyId! : companyId();
+    if (input.kind === "company_transfer") {
+      if (target === companyId())
+        throw fieldError("toCompanyId", "Perusahaan tujuan harus berbeda dari perusahaan asal");
+      if (!companiesWith("hr.manage", "/employee-movements").includes(target))
+        throw fieldError("toCompanyId", "Tidak punya hak SDM (kelola) di perusahaan tujuan");
+    }
     for (const [to, , , table] of MOVE_FIELDS) {
       const value = input[to];
       if (!value) continue;
-      const company = "companyId" in table ? eq(table.companyId, companyId()) : undefined;
+      const company = "companyId" in table ? eq(table.companyId, target) : undefined;
       const [row] = await tx
         .select({ id: table.id })
         .from(table)
@@ -763,6 +777,169 @@ class MovementsController {
   }
 
   /** Lengkapi nama jabatan/departemen/cabang/atasan/golongan asal & tujuan. */
+  /**
+   * Mutasi antar perusahaan grup: rekaman lama diakhiri sehari sebelum tanggal efektif (alasan `group_transfer`, bukan
+   * turnover; tanpa checklist offboarding/pesangon), kontrak berjalan ditutup, lalu dibuat rekaman karyawan baru di
+   * perusahaan tujuan dengan data pribadi yang sama, nomor karyawan (NPP) baru, dan draf kontrak dengan upah yang sama
+   * (atau upah baru). Akun login ikut pindah dan diberi akses ke perusahaan tujuan.
+   */
+  private async applyCompanyTransfer(
+    tx: Db,
+    m: typeof MV.$inferSelect,
+    employee: Awaited<ReturnType<EmployeeService["find"]>>,
+  ) {
+    const target = m.toCompanyId!;
+    if (!companiesWith("hr.manage", "/employee-movements").includes(target))
+      throw new BadRequestException("Tidak punya hak SDM (kelola) di perusahaan tujuan");
+    const lastDay = addDays(m.effectiveDate, -1);
+    if (lastDay < employee.joinDate)
+      throw new BadRequestException("Tanggal efektif mutasi harus setelah tanggal masuk karyawan");
+    const [company] = await tx
+      .select({ name: schema.companies.name })
+      .from(schema.companies)
+      .where(eq(schema.companies.id, target));
+    if (!company) throw new BadRequestException("Perusahaan tujuan tidak ditemukan");
+    const [running] = await tx
+      .select()
+      .from(schema.contracts)
+      .where(and(eq(schema.contracts.employeeId, employee.id), eq(schema.contracts.state, "running")));
+    if (running)
+      await tx
+        .update(schema.contracts)
+        .set({
+          state: "closed",
+          dateEnd: lastDay,
+          endReason: "group_transfer",
+          endNote: m.decreeNo ? `SK ${m.decreeNo}` : null,
+          updatedAt: sql`now()`,
+        })
+        .where(eq(schema.contracts.id, running.id));
+    await tx
+      .update(E)
+      .set({
+        resignDate: lastDay,
+        resignReason: "group_transfer",
+        resignNote: `Mutasi ke ${company.name}${m.decreeNo ? ` (SK ${m.decreeNo})` : ""}`,
+        active: false,
+        updatedAt: sql`now()`,
+      })
+      .where(eq(E.id, employee.id));
+    const employeeNumber = await this.sequences.next(
+      tx,
+      "hr.employee",
+      target,
+      new Date(`${m.effectiveDate}T00:00:00Z`),
+      "EMP",
+    );
+    const {
+      id: _id,
+      tenantId: _t,
+      companyId: _c,
+      createdAt: _ca,
+      updatedAt: _ua,
+      employeeNumber: oldNumber,
+      ...personal
+    } = employee;
+    const [created] = await tx
+      .insert(E)
+      .values({
+        ...personal,
+        companyId: target,
+        employeeNumber,
+        joinDate: m.effectiveDate,
+        resignDate: null,
+        resignReason: null,
+        resignNote: null,
+        active: true,
+        pendingStart: false,
+        transferredFromId: employee.id,
+        // Struktur organisasi & data operasional milik perusahaan tujuan.
+        departmentId: m.toDepartmentId,
+        jobId: m.toJobId ?? employee.jobId,
+        managerId: m.toManagerId,
+        gradeId: m.toGradeId,
+        branchId: m.toBranchId,
+        businessUnitId: null,
+        costCenterId: null,
+        scheduleId: null,
+        workLocationId: null,
+        badgeCode: null,
+        attendancePinHash: null,
+        payslipPinHash: null,
+        payslipPinFailed: 0,
+        payslipPinLockedUntil: null,
+        payslipUnlockedUntil: null,
+        payslipOtpHash: null,
+        payslipOtpExpires: null,
+        payslipOtpSentAt: null,
+      })
+      .returning();
+    const fresh = created!;
+    if (employee.userId)
+      await tx
+        .insert(schema.userCompanies)
+        .values({ userId: employee.userId, companyId: target })
+        .onConflictDoNothing();
+    let contractId: string | null = null;
+    if (running) {
+      const [draft] = await tx
+        .insert(schema.contracts)
+        .values({
+          companyId: target,
+          employeeId: fresh.id,
+          name: `${fresh.employeeNumber}/${m.effectiveDate.slice(0, 4)}`,
+          contractType: running.contractType,
+          dateStart: m.effectiveDate,
+          dateEnd: null,
+          wage: m.newWage ?? running.wage,
+          wageType: running.wageType,
+          state: "draft",
+          note: `Mutasi dari ${employee.employeeNumber}${m.decreeNo ? ` (SK ${m.decreeNo})` : ""}`,
+        } as typeof schema.contracts.$inferInsert)
+        .returning({ id: schema.contracts.id });
+      contractId = draft!.id;
+    }
+    const note = [m.decreeNo && `SK ${m.decreeNo}`, m.reason].filter(Boolean).join(" — ") || null;
+    await this.history.record(tx, employee, "company", {
+      date: m.effectiveDate,
+      oldValue: oldNumber,
+      newValue: `${company.name} · ${employeeNumber}`,
+      note,
+    });
+    await this.history.record(tx, fresh, "company", {
+      date: m.effectiveDate,
+      oldValue: oldNumber,
+      newValue: employeeNumber,
+      note: note ?? `Mutasi dari perusahaan grup`,
+    });
+    await this.activity.log(tx, {
+      resModel: "employee",
+      resId: employee.id,
+      action: "comment",
+      message: `Mutasi ke ${company.name} per ${m.effectiveDate}: NPP baru ${employeeNumber}`,
+    });
+    const [row] = await tx
+      .update(MV)
+      .set({
+        newEmployeeId: fresh.id,
+        contractId,
+        oldWage: running?.wage ?? null,
+        fromDepartmentId: employee.departmentId,
+        fromJobId: employee.jobId,
+        fromManagerId: employee.managerId,
+        fromGradeId: employee.gradeId,
+        fromBranchId: employee.branchId,
+        state: "done",
+        appliedAt: sql`now()`,
+        appliedBy: currentContext().userId,
+        updatedAt: sql`now()`,
+      })
+      .where(eq(MV.id, m.id))
+      .returning();
+    const [named] = await this.withNames(tx, [row!]);
+    return { ...named!, newEmployeeNumber: employeeNumber };
+  }
+
   private async withNames<T extends typeof MV.$inferSelect>(tx: Db, rows: T[]) {
     const names = new Map<string, string>();
     for (const [to, fromKey, , table] of MOVE_FIELDS) {

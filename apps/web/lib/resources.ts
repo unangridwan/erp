@@ -2039,6 +2039,20 @@ RESOURCES.push(
         type: "text",
       },
       {
+        name: "employmentType",
+        label: L("Jenis karyawan", "Employment type"),
+        type: "select",
+        options: [
+          ["permanent", L("Tetap", "Permanent")],
+          ["contract", L("Kontrak", "Fixed-term")],
+          ["probation", L("Masa percobaan", "Probation")],
+          ["daily", L("Harian lepas", "Casual / daily")],
+          ["intern", L("Magang", "Intern")],
+          ["outsourced", L("Alih daya (outsourcing)", "Outsourced")],
+          ["partner", L("Mitra", "Partner / contractor")],
+        ],
+      },
+      {
         name: "departmentId",
         label: L("Departemen", "Department"),
         type: "ref",

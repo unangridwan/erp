@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { asc, desc, eq, schema, type Db } from "@erp/db";
 import { currentContext } from "../common/request-context.js";
-import { businessToday } from "@erp/shared";
+import { businessToday, EMPLOYMENT_TYPE_LABEL } from "@erp/shared";
 
 type Employee = typeof schema.employees.$inferSelect;
 type Kind = (typeof schema.EMPLOYEE_HISTORY_KINDS)[number];
@@ -52,6 +52,17 @@ export class HistoryService {
         newValue: await name(table, after[field] as string | null),
       });
     }
+    // Nomor karyawan (NPP) dan jenis karyawan: riwayat perubahan supaya nomor lama tetap bisa dilacak.
+    if (before.employeeNumber !== after.employeeNumber)
+      await this.record(tx, after, "number", {
+        oldValue: before.employeeNumber,
+        newValue: after.employeeNumber,
+      });
+    if (before.employmentType !== after.employmentType)
+      await this.record(tx, after, "employment_type", {
+        oldValue: before.employmentType ? (EMPLOYMENT_TYPE_LABEL[before.employmentType]?.id ?? null) : null,
+        newValue: after.employmentType ? (EMPLOYMENT_TYPE_LABEL[after.employmentType]?.id ?? null) : null,
+      });
     if (after.resignDate && after.resignDate !== before.resignDate)
       await this.record(tx, after, "resign", { date: after.resignDate, newValue: after.resignDate });
   }

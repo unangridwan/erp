@@ -41,7 +41,7 @@ interface Analytics {
   leaveReasons: Count[];
   leaversByTenure: Count[];
   distribution: Record<
-    "age" | "gender" | "education" | "grade" | "department" | "contractType" | "tenure",
+    "age" | "gender" | "education" | "grade" | "department" | "contractType" | "tenure" | "employmentType",
     Count[]
   >;
   payEquity: null | {
@@ -337,6 +337,10 @@ function HrAnalytics() {
             <Dist title={l("Masa kerja", "Tenure")} rows={rows(d.distribution.tenure)} />
             <Dist title={l("Golongan", "Grade")} rows={rows(d.distribution.grade)} />
             <Dist title={l("Jenis kontrak", "Contract type")} rows={rows(d.distribution.contractType)} />
+            <Dist
+              title={l("Jenis karyawan", "Employment type")}
+              rows={rows(d.distribution.employmentType ?? [])}
+            />
           </div>
           {d.payEquity && (
             <section className="panel proj-panel">

@@ -2595,7 +2595,8 @@ fieldset.bare {
   background: transparent;
   padding-left: 0;
   color: var(--muted);
-  max-width: 320px;
+  max-width: min(320px, 100%);
+  min-width: 0;
 }
 .emp-icon-row {
   display: flex;
@@ -6384,4 +6385,20 @@ input.num.inline {
   .cal-agenda {
     display: block;
   }
+}
+
+/* Pratinjau surat SDM. */
+.letter-preview {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  background: var(--card);
+}
+.letter-preview pre {
+  white-space: pre-wrap;
+  font-family: inherit;
+  margin: 8px 0 0;
+}
+.placeholder-list {
+  columns: 2 18em;
 }

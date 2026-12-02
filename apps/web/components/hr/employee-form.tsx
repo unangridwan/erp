@@ -22,6 +22,7 @@ import { CareerPanel, ChecklistsPanel, DocumentsPanel, errorText } from "./hr-pa
 import { OffboardingPanel, RESIGN_REASON_LABEL } from "./offboarding-panel";
 import { EmployeeAssetsPanel } from "./employee-assets-panel";
 import { EmployeeSkillsPanel } from "./skills-panel";
+import { ReferenceLetterPanel } from "./letters";
 import {
   EducationPanel,
   ExperiencePanel,
@@ -88,7 +89,7 @@ const GROUPS: Record<Tab, { title?: [string, string]; fields: string[] }[]> = {
   work: [
     {
       title: ["Posisi", "Position"],
-      fields: ["departmentId", "jobId", "gradeId", "managerId"],
+      fields: ["employmentType", "departmentId", "jobId", "gradeId", "managerId"],
     },
     {
       title: ["Lokasi & jadwal", "Location & schedule"],
@@ -854,6 +855,9 @@ export function EmployeeForm({ id }: { id: string }) {
               <CareerPanel employeeId={id} />
               <ChecklistsPanel employeeId={id} />
               <EmployeeSkillsPanel employeeId={id} manage={manage} />
+              {can(me.permissions, "hr.read") && (
+                <ReferenceLetterPanel employeeId={id} employeeNumber={String(values.employeeNumber ?? "")} />
+              )}
               <EmployeeAssetsPanel employeeId={id} manage={manage} />
               {manage && <OffboardingPanel employeeId={id} />}
               {can(me.permissions, "payroll.read") && <SeverancePanel id={id} />}
