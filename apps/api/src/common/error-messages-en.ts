@@ -1509,4 +1509,9 @@ export const MESSAGES_EN: Record<string, string> = {
   "Kompetensi tidak ditemukan atau nonaktif": "Competency not found or inactive",
   "Nama kompetensi sudah dipakai": "Competency name is already used",
   "Kompetensi ganda": "Duplicate competency",
+  "Acara tidak ditemukan": "Event not found",
+  "Tidak punya akses SDM ke salah satu perusahaan": "No HR access to one of the companies",
+  "Acara maksimal 1 tahun": "An event can last at most 1 year",
+  "Isi jam mulai atau tandai sepanjang hari": "Enter a start time or mark it as all day",
+  "Jam selesai sebelum jam mulai": "End time is before start time",
 };

@@ -17,6 +17,7 @@ import {
 import { MyAdvances } from "../../../components/hr/advances";
 import { MyAssets } from "../../../components/hr/employee-assets-panel";
 import { MySkills } from "../../../components/hr/skills-panel";
+import { MyAgenda } from "../../../components/hr/company-calendar";
 import { InstallAppButton } from "../../../components/install-app";
 import { MyAttendance } from "../../../components/hr/attendance-extras";
 import { MyContracts } from "../../../components/hr/contract-document";
@@ -295,6 +296,7 @@ export default function MyPortalPage() {
       <MyApprovalRequests />
       <MyLoans />
       <MyAdvances />
+      <MyAgenda />
       <MySkills />
       <MyAssets />
 

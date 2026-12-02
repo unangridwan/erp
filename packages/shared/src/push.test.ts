@@ -6,6 +6,7 @@ describe("push web", () => {
   it("kelompok push per jenis notifikasi", () => {
     expect(pushGroupOf("approval.pending")).toBe("approval");
     expect(pushGroupOf("mention")).toBe("mention");
+    expect(pushGroupOf("celebration")).toBe("reminder");
     expect(pushGroupOf("comment")).toBe("mention");
     expect(pushGroupOf("handoff_reminder")).toBe("reminder");
     expect(pushGroupOf("alert")).toBe("alert");

@@ -1449,6 +1449,9 @@ export const payrollSettingsSchema = z.object({
   applicantRetentionMonths: z.coerce.number().int().min(1).max(120).nullish(),
   /** Karyawan wajib memasukkan PIN slip sebelum membuka slip gaji di portal. */
   payslipPinRequired: z.boolean().default(false),
+  /** Ulang tahun (tanggal & bulan) & masa kerja tampil di kalender karyawan; ucapan otomatis pada hari H. */
+  celebrationsVisible: z.boolean().default(true),
+  celebrationNotify: z.boolean().default(true),
   jkkRate: z.enum(["0.24", "0.54", "0.89", "1.27", "1.74"]),
   kesWageCap: nonNegative(2),
   jpWageCap: nonNegative(2),

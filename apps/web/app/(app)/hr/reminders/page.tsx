@@ -22,6 +22,8 @@ interface Reminders {
   retirements?: { employeeId: string; name: string; age: number; date: string; expiry: Expiry }[];
   probations?: { id: string; name: string; probationEnd: string; employeeName: string; expiry: Expiry }[];
   overdueTasks: { id: string; name: string; dueDate: string; checklistId: string; employeeName: string }[];
+  birthdays?: { employeeId: string; name: string; date: string }[];
+  anniversaries?: { employeeId: string; name: string; date: string; years: number; milestone: boolean }[];
 }
 
 /** Pengingat HR: kontrak PKWT berakhir, dokumen kedaluwarsa, tugas checklist lewat tenggat. */
@@ -105,6 +107,38 @@ export default function RemindersPage() {
                       <td className={p.expiry?.status === "expired" ? "error" : undefined}>
                         {left(p.expiry)}
                       </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <h2>{l("Ulang tahun & masa kerja (7 hari)", "Birthdays & work anniversaries (7 days)")}</h2>
+          {!r.birthdays?.length && !r.anniversaries?.length ? (
+            <p className="muted">—</p>
+          ) : (
+            <div className="table-scroll">
+              <table>
+                <tbody>
+                  {(r.birthdays ?? []).map((b) => (
+                    <tr key={`b-${b.employeeId}`}>
+                      <td>
+                        <Link href={`/employees/${b.employeeId}`}>{b.name}</Link>
+                      </td>
+                      <td>🎂 {l("Ulang tahun", "Birthday")}</td>
+                      <td>{formatDate(b.date, locale)}</td>
+                    </tr>
+                  ))}
+                  {(r.anniversaries ?? []).map((a) => (
+                    <tr key={`a-${a.employeeId}`}>
+                      <td>
+                        <Link href={`/employees/${a.employeeId}`}>{a.name}</Link>
+                      </td>
+                      <td>
+                        {l(`${a.years} tahun bergabung`, `${a.years} years of service`)}{" "}
+                        {a.milestone && <span className="pill ok">{l("milestone", "milestone")}</span>}
+                      </td>
+                      <td>{formatDate(a.date, locale)}</td>
                     </tr>
                   ))}
                 </tbody>

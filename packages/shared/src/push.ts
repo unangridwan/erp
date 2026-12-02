@@ -10,7 +10,10 @@ export type PushGroup = (typeof PUSH_GROUPS)[number];
 export const PUSH_GROUP_LABELS: Record<PushGroup, [string, string]> = {
   approval: ["Persetujuan yang menunggu saya", "Approvals waiting for me"],
   mention: ["Sebutan & komentar di dokumen", "Mentions & document comments"],
-  reminder: ["Pengingat serah terima", "Handoff reminders"],
+  reminder: [
+    "Pengingat (serah terima, ulang tahun & masa kerja)",
+    "Reminders (handoffs, birthdays & work anniversaries)",
+  ],
   alert: ["Peringatan dini", "Early-warning alerts"],
   other: ["Notifikasi lainnya", "Other notifications"],
 };
@@ -21,7 +24,7 @@ export const DEFAULT_PUSH_GROUPS: PushGroup[] = ["approval", "mention", "reminde
 export function pushGroupOf(kind: string): PushGroup {
   if (kind.startsWith("approval")) return "approval";
   if (kind === "mention" || kind === "comment") return "mention";
-  if (kind === "handoff_reminder") return "reminder";
+  if (kind === "handoff_reminder" || kind === "celebration") return "reminder";
   if (kind === "alert") return "alert";
   return "other";
 }
