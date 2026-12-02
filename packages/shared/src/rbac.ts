@@ -553,6 +553,12 @@ export const PERMISSION_CATALOG: readonly ModuleDef[] = [
     specials: [],
   },
   {
+    key: "dms",
+    label: ["Dokumen", "Documents"],
+    features: [f("documents", "Folder & dokumen", "Folders & documents", ["/dms"], ["/dms"])],
+    specials: [],
+  },
+  {
     key: "quality",
     label: ["Mutu", "Quality"],
     features: [
@@ -952,6 +958,15 @@ export const ROLE_TEMPLATES: readonly {
       "Register settings, all sessions & register sales reports",
     ],
     permissions: ["pos.manage", "product.read", "partner.read", "inventory.read", "company.read"],
+  },
+  {
+    code: "document_controller",
+    name: ["Pengendali Dokumen", "Document controller"],
+    description: [
+      "Semua folder & dokumen, hak akses folder, tempat sampah",
+      "All folders & documents, folder access, trash",
+    ],
+    permissions: ["dms.manage", "partner.read", "company.read"],
   },
   {
     code: "quality_inspector",

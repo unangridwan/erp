@@ -515,6 +515,37 @@ dihapus atau dibalik, bisa ditagih lagi. Laporan **Profitabilitas Proyek** meran
   yang punya kepala departemen ber-akun, dengan tugas, timesheet 4 minggu yang dicatat lewat akun masing-masing
   anggota, persetujuan, dan faktur. Tahap ini dilewati bila perusahaan sudah punya proyek.
 
+### Dokumen / DMS (migrasi 0100)
+
+Aplikasi **Dokumen** untuk arsip perusahaan: SOP, kontrak, izin usaha, sertifikat, legalitas, notulen, dan lainnya.
+
+- **Folder bertingkat** dengan hak akses: seluruh perusahaan, atau **terbatas** pada pengguna/peran/departemen tertentu
+  (baca atau baca & ubah). Pengaturan terbatas diwariskan ke subfolder. Folder & dokumen tanpa hak baca tidak terlihat
+  sama sekali (404). Pengelola dokumen (`dms.manage`) melihat semua.
+- **Unggah tarik & lepas** banyak berkas sekaligus, dikirim mentah tanpa base64 (batas `DMS_MAX_MB`, bawaan 25 MB):
+  - tipe file dicek dari isinya (magic bytes) dan harus cocok dengan ekstensinya;
+  - daftar putih: PDF, gambar, Office, teks/CSV, zip; file yang bisa dieksekusi ditolak;
+  - isi file disimpan sekali per sha256 (`dms_blobs`), lewat lapisan `DmsStorage` yang bisa diganti S3/disk.
+- **Dokumen**: nomor otomatis `DOC/…`, jenis, tag, pemilik, tanggal terbit / berlaku s.d. / tinjau, dan tautan ke dokumen
+  bisnis mana pun (kontak, proyek, kendaraan, peralatan, dsb.).
+- **Versi**: unggah versi baru dengan catatan perubahan; versi lama bisa diunduh atau dipulihkan (riwayat tidak hilang).
+- **Pratinjau** PDF & gambar di halaman dokumen; tipe lain diunduh. Pratinjau tidak dicatat, unduhan dicatat di riwayat.
+- **Pencarian** judul/nomor/tag/nama file/keterangan lintas folder (juga lewat Ctrl K); saringan jenis & "berakhir ≤ 60
+  hari".
+- **Tempat sampah**: pulihkan, atau hapus permanen oleh pengelola (file yang tak dipakai lagi ikut terhapus).
+- **Panel Dokumen** di halaman kontak, proyek, kendaraan, dan peralatan: daftar dokumen tertaut & unggah langsung.
+  Dokumen tertaut juga muncul di "Dokumen terkait".
+- Riwayat & diskusi (@mention) per dokumen mengikuti hak akses foldernya.
+- Hak `dms.read` / `dms.write` / `dms.manage`; peran bawaan **Pengendali Dokumen**.
+
+| Endpoint                                                                                        | Keterangan                 |
+| ----------------------------------------------------------------------------------------------- | -------------------------- |
+| `GET/POST /dms/folders`, `PATCH/DELETE /dms/folders/:id`, `GET/PUT /dms/folders/:id/access`     | Folder & hak akses         |
+| `POST /dms/upload?name=` (body mentah)                                                          | Unggah isi file → `blobId` |
+| `GET/POST /dms/documents`, `GET/PATCH/DELETE /dms/documents/:id` (`?purge=1`), `POST …/restore` | Dokumen, tempat sampah     |
+| `POST /dms/documents/:id/versions`, `POST …/versions/:vid/restore`, `GET …/file?version&inline` | Versi & unduh/pratinjau    |
+| `POST /dms/documents/move`                                                                      | Pindah folder              |
+
 ### Kasir / POS (migrasi 0099)
 
 Aplikasi **Kasir** untuk toko/outlet: penjualan eceran tanpa membuat SO → pengiriman → faktur satu per satu.

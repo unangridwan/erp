@@ -595,6 +595,16 @@ export const APPS: App[] = [
     ],
   },
   {
+    id: "dms",
+    name: L("Dokumen", "Documents"),
+    home: "/dms",
+    prefixes: ["/dms"],
+    menu: [
+      link("Dokumen", "Documents", "/dms", "dms.read"),
+      link("Tempat Sampah", "Trash", "/dms/trash", "dms.read"),
+    ],
+  },
+  {
     id: "me",
     name: L("Portal Saya", "My Portal"),
     home: "/me",

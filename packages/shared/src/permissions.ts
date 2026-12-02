@@ -70,6 +70,11 @@ export const PERMISSIONS = [
   "pos.write",
   /** Pengaturan kasir & metode bayar, menutup sesi kasir lain, semua laporan kasir. */
   "pos.manage",
+  "dms.read",
+  /** Mengunggah & mengubah dokumen di folder yang boleh ditulis. */
+  "dms.write",
+  /** Semua folder & dokumen, hak akses folder, hapus permanen. */
+  "dms.manage",
   "quality.read",
   /** Mengisi hasil pemeriksaan mutu, memutuskan terima/retur/scrap, menangani NCR. */
   "quality.write",

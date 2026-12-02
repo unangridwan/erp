@@ -11,7 +11,8 @@ const regionQuery = z.object({
     .regex(/^[\d.]+$/)
     .optional(),
   q: z.string().trim().max(100).optional(),
-  limit: z.coerce.number().int().min(1).max(1000).default(100),
+  // Pilihan wilayah memuat daftar penuh (LIST_LOAD_LIMIT 5.000) — mis. semua kab/kota satu provinsi.
+  limit: z.coerce.number().int().min(1).max(5000).default(100),
 });
 
 /** Wilayah Indonesia: provinsi (level 1) → kab/kota (2) → kecamatan (3) → desa/kelurahan (4). */
