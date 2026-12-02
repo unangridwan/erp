@@ -571,15 +571,13 @@ export class PosService {
         sequence: (i + 1) * 10,
       })),
     );
-    await tx
-      .insert(PAY)
-      .values(
-        input.payments.map((p) => ({
-          orderId: order!.id,
-          methodId: p.methodId,
-          amount: d(p.amount).toFixed(2),
-        })),
-      );
+    await tx.insert(PAY).values(
+      input.payments.map((p) => ({
+        orderId: order!.id,
+        methodId: p.methodId,
+        amount: d(p.amount).toFixed(2),
+      })),
+    );
 
     // Stok keluar seketika (satu baris gerak per produk; lot dari baris kasir).
     const goods = lines.filter((l) => l.product.productType !== "service");
