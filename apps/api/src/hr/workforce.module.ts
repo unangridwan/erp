@@ -31,6 +31,7 @@ import {
   turnoverRate,
   variance,
   VOLUNTARY_REASONS,
+  EMPLOYMENT_TYPE_LABEL,
   type EducationLevel,
 } from "@erp/shared";
 import type { Response } from "express";
@@ -543,6 +544,7 @@ class WorkforceController {
       list("Pendidikan", data.distribution.education),
       list("Golongan", data.distribution.grade),
       list("Masa kerja", data.distribution.tenure),
+      list("Jenis karyawan", data.distribution.employmentType),
     ];
     if (data.payEquity)
       sheets.push({
@@ -574,10 +576,12 @@ class WorkforceController {
       .select({
         id: E.id,
         gender: E.gender,
+        employmentType: E.employmentType,
         birthDate: E.birthDate,
         joinDate: E.joinDate,
         resignDate: E.resignDate,
         resignReason: E.resignReason,
+        transferredFromId: E.transferredFromId,
         departmentId: E.departmentId,
         department: schema.departments.name,
         gradeId: E.gradeId,
@@ -594,8 +598,13 @@ class WorkforceController {
       all.filter((e) => e.joinDate <= date && (!e.resignDate || e.resignDate > date));
     const startSet = all.filter((e) => e.joinDate < yStart && (!e.resignDate || e.resignDate >= yStart));
     const active = activeOn(asOf);
-    const leavers = all.filter((e) => e.resignDate && e.resignDate >= yStart && e.resignDate <= asOf);
-    const hires = all.filter((e) => e.joinDate >= yStart && e.joinDate <= asOf);
+    // Mutasi antar perusahaan grup bukan turnover: tidak dihitung sebagai keluar (asal) maupun masuk (tujuan).
+    const realLeaver = (e: (typeof all)[number]) => e.resignReason !== "group_transfer";
+    const realHire = (e: (typeof all)[number]) => !e.transferredFromId;
+    const leavers = all.filter(
+      (e) => e.resignDate && e.resignDate >= yStart && e.resignDate <= asOf && realLeaver(e),
+    );
+    const hires = all.filter((e) => e.joinDate >= yStart && e.joinDate <= asOf && realHire(e));
     const voluntary = leavers.filter((e) => VOLUNTARY_REASONS.includes(e.resignReason as "resign"));
     const stayed = startSet.filter((e) => !e.resignDate || e.resignDate > asOf).length;
 
@@ -669,8 +678,10 @@ class WorkforceController {
       return {
         month: `${year}-${mm}`,
         headcount: future ? null : activeOn(to < today ? to : today).length,
-        hires: all.filter((e) => e.joinDate >= from && e.joinDate <= to).length,
-        leavers: all.filter((e) => e.resignDate && e.resignDate >= from && e.resignDate <= to).length,
+        hires: all.filter((e) => e.joinDate >= from && e.joinDate <= to && realHire(e)).length,
+        leavers: all.filter(
+          (e) => e.resignDate && e.resignDate >= from && e.resignDate <= to && realLeaver(e),
+        ).length,
       };
     });
 
@@ -780,6 +791,9 @@ class WorkforceController {
           return t ? (typeNames.get(t) ?? t.toUpperCase()) : null;
         }),
         tenure: countBy(active, (e) => tenureBand(e.joinDate, asOf), TENURE_BANDS),
+        employmentType: countBy(active, (e) =>
+          e.employmentType ? EMPLOYMENT_TYPE_LABEL[e.employmentType].id : null,
+        ),
       },
       payEquity,
     };

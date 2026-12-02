@@ -731,6 +731,12 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   ulang tahun tanpa usia); laporan SDM grup (`/hr/analytics/group`: per perusahaan + total grup, tren headcount,
   biaya tenaga kerja hanya dengan hak payroll, ekspor Excel).
 
+- [x] SDM lanjutan C6 (migrasi 0096): jenis karyawan (tetap/kontrak/percobaan/harian lepas/magang/alih daya/mitra; lulus
+  percobaan → tetap; distribusi di analitik); riwayat perubahan nomor karyawan (NPP) & jenis karyawan; template surat
+  per perusahaan (pengangkatan, SK mutasi/promosi, keterangan kerja) dengan placeholder, pratinjau & PDF; mutasi antar
+  perusahaan grup (rekaman lama diakhiri `group_transfer` — bukan turnover, rekaman baru + NPP baru + draf kontrak,
+  akun login ikut pindah). Daftar rekomendasi SDM selesai.
+
 ## Rekomendasi berikutnya — SDM & Payroll
 
 Dari audit ketiga PRD SDM (Okt 2026), diurutkan menurut dampak bisnis:
@@ -752,8 +758,9 @@ Dari audit ketiga PRD SDM (Okt 2026), diurutkan menurut dampak bisnis:
 6. ✅ **Parameter payroll berlaku per tanggal** (batas BPJS, JKK) agar perhitungan periode lama tetap (0058).
 7. ✅ **Keamanan slip gaji**: PIN slip ditentukan karyawan, reset oleh HR (0060); OTP email sebagai cara kedua (0091).
 8. ✅ **UU PDP**: persetujuan pelamar, retensi & anonimisasi, log akses data pribadi (0060).
-9. 🟡 **Kontrak & surat**: ✅ template kontrak + tanda tangan digital/basah/e-sign luar (0050); ✅ masa percobaan + surat
-   pengangkatan (0060); sisa: jenis karyawan, template surat pengangkatan/SK, mutasi antar perusahaan grup, riwayat perubahan NPP.
+9. ✅ **Kontrak & surat**: template kontrak + tanda tangan digital/basah/e-sign luar (0050); masa percobaan + surat
+   pengangkatan (0060); jenis karyawan, template surat pengangkatan/SK/keterangan kerja, mutasi antar perusahaan grup,
+   riwayat perubahan NPP (0096).
 10. ✅ **Shift massal & rotasi** (✅ 0093: penugasan massal per departemen/jabatan dengan pola rotasi & geser per
     karyawan), ✅ kalender perusahaan & pengingat/ucapan ulang tahun & masa kerja (0095).
 11. ✅ **Pinjaman berbunga & jadwal** (flat/anuitas, bunga ke pendapatan bunga) & **aset yang dipegang karyawan**

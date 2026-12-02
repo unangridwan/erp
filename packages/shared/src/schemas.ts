@@ -5,6 +5,7 @@ import { isValidPlate, normalizePlate } from "./fleet.js";
 import { ALL_PERMISSION_CODES } from "./rbac.js";
 import { overtimeRatesSchema } from "./payroll.js";
 import { trainingSkillsSchema } from "./skills.js";
+import { EMPLOYMENT_TYPE_VALUES } from "./letters.js";
 import { ACCOUNT_RATING_VALUES, LEAD_STATUS_VALUES } from "./crm.js";
 import { FORECAST_CATEGORY_VALUES } from "./crm-forecast.js";
 import { CONSOLIDATION_METHODS, ENTITY_TYPES } from "./group.js";
@@ -1048,6 +1049,8 @@ export const employeeSchema = z.object({
   custom: customValuesInput.optional(),
   employeeNumber: z.string().trim().max(30).nullish(),
   name: z.string().trim().min(1).max(200),
+  /** Jenis karyawan (status kepegawaian). */
+  employmentType: z.enum(EMPLOYMENT_TYPE_VALUES).nullish(),
   departmentId: optionalUuid,
   jobId: optionalUuid,
   managerId: optionalUuid,
@@ -2403,6 +2406,7 @@ export const MOVEMENT_KIND_VALUES = [
   "transfer",
   "rotation",
   "wage_adjustment",
+  "company_transfer",
 ] as const;
 
 export const employeeMovementSchema = z
@@ -2416,12 +2420,25 @@ export const employeeMovementSchema = z
     toBranchId: optionalUuid,
     toManagerId: optionalUuid,
     toGradeId: optionalUuid,
+    /** Mutasi antar perusahaan grup: perusahaan tujuan (jabatan/departemen/atasan/golongan milik perusahaan tujuan). */
+    toCompanyId: optionalUuid,
     newWage: nonNegative(2).nullish(),
     reason: z.string().trim().max(1000).nullish(),
     documentId: optionalUuid,
   })
+  .refine((m) => (m.kind === "company_transfer") === !!m.toCompanyId, {
+    message: "Perusahaan tujuan hanya & wajib diisi untuk mutasi antar perusahaan",
+    path: ["toCompanyId"],
+  })
   .refine(
-    (m) => m.toJobId || m.toDepartmentId || m.toBranchId || m.toManagerId || m.toGradeId || m.newWage != null,
+    (m) =>
+      m.toCompanyId ||
+      m.toJobId ||
+      m.toDepartmentId ||
+      m.toBranchId ||
+      m.toManagerId ||
+      m.toGradeId ||
+      m.newWage != null,
     { message: "Isi minimal satu perubahan (jabatan, departemen, cabang, atasan, golongan, atau upah)" },
   )
   .refine((m) => m.kind !== "wage_adjustment" || m.newWage != null, {

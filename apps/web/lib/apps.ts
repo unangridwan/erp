@@ -347,6 +347,7 @@ export const APPS: App[] = [
           link("Struktur & Skala Upah", "Wage Scale", "/hr/wage-scale", "hr.manage"),
           link("Jenis Kontrak", "Contract Types", "/hr/contract-types", "hr.read"),
           link("Template Kontrak", "Contract Templates", "/hr/contract-templates", "hr.read"),
+          link("Template Surat", "Letter Templates", "/hr/letter-templates", "hr.read"),
           link("Template Checklist", "Checklist Templates", "/hr/checklist-templates", "hr.read"),
           link("Usia Pensiun", "Retirement Age", "/hr/retirement", "hr.read"),
           link("Lokasi Kerja", "Work Locations", "/work-locations", "hr.read"),

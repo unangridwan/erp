@@ -48,6 +48,8 @@ import {
   workScheduleSchema,
   LIST_LOAD_LIMIT,
   businessToday,
+  EMPLOYMENT_TYPE_LABEL,
+  tanggalPanjang,
 } from "@erp/shared";
 import { Decimal } from "decimal.js";
 import type { Request, Response } from "express";
@@ -65,6 +67,7 @@ import { ApprovalGateService } from "./approval-gate.service.js";
 import { EmployeeAssetsController } from "./employee-assets.js";
 import { SkillsController } from "./skills.js";
 import { CompanyCalendarController } from "./calendar.js";
+import { LetterService, LettersController } from "./letters.js";
 import { ShiftBulkController } from "./shift-bulk.js";
 import { ATTENDANCE_COLUMNS, AttendanceService } from "./attendance.service.js";
 import { ApprovalService, beginApproval, type ApprovalModel } from "./approval.service.js";
@@ -78,7 +81,6 @@ import {
   personalVisible,
 } from "./privacy.js";
 import { ContractDocumentService } from "./contract-document.service.js";
-import { renderOfferPdf } from "./letters-pdf.js";
 import {
   assertDatesUnchanged,
   ContractService,
@@ -892,6 +894,8 @@ class ContractsController {
     @Inject(EmployeeService) private readonly employees: EmployeeService,
     @Inject(ContractDocumentService) private readonly documents: ContractDocumentService,
     @Inject(ApprovalGateService) private readonly gate: ApprovalGateService,
+    @Inject(LetterService) private readonly letters: LetterService,
+    @Inject(HistoryService) private readonly history: HistoryService,
   ) {}
 
   @Get()
@@ -1037,6 +1041,21 @@ class ContractsController {
         action: "comment",
         message: `Masa percobaan ${contract.name}: ${input.result === "passed" ? "lulus" : "tidak lulus"}${input.note ? ` — ${input.note}` : ""}`,
       });
+      // Lulus masa percobaan: jenis karyawan menjadi tetap (bila sebelumnya kosong / masa percobaan).
+      if (input.result === "passed") {
+        const employee = await this.employees.find(tx, contract.employeeId);
+        if (!employee.employmentType || employee.employmentType === "probation") {
+          await tx
+            .update(schema.employees)
+            .set({ employmentType: "permanent", updatedAt: sql`now()` })
+            .where(eq(schema.employees.id, employee.id));
+          await this.history.record(tx, employee, "employment_type", {
+            oldValue: employee.employmentType ? EMPLOYMENT_TYPE_LABEL[employee.employmentType].id : null,
+            newValue: EMPLOYMENT_TYPE_LABEL.permanent.id,
+            note: `Lulus masa percobaan ${contract.name}`,
+          });
+        }
+      }
       return this.load(tx, id);
     });
   }
@@ -1050,39 +1069,17 @@ class ContractsController {
       if (contract.probationResult !== "passed")
         throw new BadRequestException("Surat pengangkatan tersedia setelah karyawan lulus masa percobaan");
       const employee = await this.employees.find(tx, contract.employeeId);
-      const [company] = await tx
-        .select({ name: schema.companies.name, city: schema.companies.city })
-        .from(schema.companies)
-        .where(eq(schema.companies.id, contract.companyId));
-      const [job] = employee.jobId
-        ? await tx
-            .select({ name: schema.jobPositions.name })
-            .from(schema.jobPositions)
-            .where(eq(schema.jobPositions.id, employee.jobId))
-        : [];
-      const decided = (contract.probationDecidedAt ?? new Date()).toISOString().slice(0, 10);
-      const body = [
-        "SURAT PENGANGKATAN KARYAWAN TETAP",
-        "",
-        `Yang bertanda tangan di bawah ini, atas nama ${company?.name ?? ""}, menerangkan bahwa:`,
-        "",
-        `Nama          : ${employee.name}`,
-        `No. karyawan  : ${employee.employeeNumber}`,
-        `Jabatan       : ${job?.name ?? "-"}`,
-        "",
-        `telah menyelesaikan masa percobaan ${contract.probationMonths} bulan (${contract.dateStart} s.d. ${contract.probationEnd}) dengan hasil baik dan dengan ini diangkat sebagai karyawan tetap berdasarkan perjanjian kerja ${contract.name}, terhitung sejak ${addDays(contract.probationEnd!, 1)}.`,
-        "",
-        "Hak dan kewajiban karyawan mengikuti perjanjian kerja, peraturan perusahaan, dan ketentuan ketenagakerjaan yang berlaku.",
-        "",
-        `${company?.city ?? ""}${company?.city ? ", " : ""}${decided}`,
-        "",
-        "",
-        "(.................................)",
-        company?.name ?? "",
-      ].join("\n");
+      const extra: Record<string, string> = {
+        nomor_kontrak: contract.name,
+        masa_percobaan: `${contract.probationMonths} bulan`,
+        tanggal_mulai_percobaan: tanggalPanjang(contract.dateStart),
+        tanggal_akhir_percobaan: tanggalPanjang(contract.probationEnd!),
+        tanggal_pengangkatan: tanggalPanjang(addDays(contract.probationEnd!, 1)),
+        tanggal_surat: tanggalPanjang((contract.probationDecidedAt ?? new Date()).toISOString().slice(0, 10)),
+      };
       return {
         name: `pengangkatan-${employee.employeeNumber.replace(/[^\w.-]+/g, "_")}.pdf`,
-        content: await renderOfferPdf({ company: company?.name ?? "", number: contract.name, body }),
+        content: await this.letters.pdf(tx, employee, "appointment", extra),
       };
     });
     res.type("application/pdf").attachment(file.name).send(file.content);
@@ -1670,6 +1667,7 @@ class PortalController {
     EmployeeAssetsController,
     SkillsController,
     CompanyCalendarController,
+    LettersController,
     WorkEntriesController,
     ApprovalsController,
     EmployeesController,
@@ -1696,6 +1694,7 @@ class PortalController {
     NotificationService,
     WorkCalendarService,
     OvertimeService,
+    LetterService,
   ],
   exports: [
     ContractDocumentService,

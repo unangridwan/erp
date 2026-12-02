@@ -25,6 +25,19 @@ export const RESIGN_REASONS = [
   "retirement",
   "death",
   "other",
+  /** Mutasi ke perusahaan lain dalam grup (bukan turnover). */
+  "group_transfer",
+] as const;
+
+/** Jenis karyawan (status kepegawaian), terpisah dari jenis kontrak. */
+export const EMPLOYMENT_TYPES = [
+  "permanent",
+  "contract",
+  "probation",
+  "daily",
+  "intern",
+  "outsourced",
+  "partner",
 ] as const;
 
 export const PTKP_STATUSES = ["TK/0", "TK/1", "TK/2", "TK/3", "K/0", "K/1", "K/2", "K/3"] as const;
@@ -157,6 +170,9 @@ export const employees = pgTable("employees", {
   active: boolean("active").notNull().default(true),
   /** Calon karyawan dari rekrutmen: belum aktif sampai kontraknya dimulai. */
   pendingStart: boolean("pending_start").notNull().default(false),
+  employmentType: text("employment_type", { enum: EMPLOYMENT_TYPES }),
+  /** Rekaman asal di perusahaan grup lain (mutasi antar perusahaan). */
+  transferredFromId: uuid("transferred_from_id"),
   applicantId: uuid("applicant_id"),
   ...audit,
 });
@@ -300,7 +316,7 @@ export const contracts = pgTable("contracts", {
   signedUploadedBy: uuid("signed_uploaded_by"),
   /** Diisi saat kontrak diakhiri karena karyawan keluar (sumber tanggal & alasan keluar karyawan). */
   endReason: text("end_reason", {
-    enum: ["resign", "end_contract", "termination", "retirement", "death", "other"],
+    enum: ["resign", "end_contract", "termination", "retirement", "death", "other", "group_transfer"],
   }),
   endNote: text("end_note"),
   preExitState: text("pre_exit_state", { enum: ["running", "closed"] }),
@@ -315,6 +331,23 @@ export const contractTemplates = pgTable("contract_templates", {
   companyId: uuid("company_id").notNull(),
   name: text("name").notNull(),
   contractType: text("contract_type"),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  signerName: text("signer_name"),
+  signerTitle: text("signer_title"),
+  city: text("city"),
+  isDefault: boolean("is_default").notNull().default(false),
+  active: boolean("active").notNull().default(true),
+  ...audit,
+});
+
+/** Template surat SDM: pengangkatan, SK mutasi/promosi, keterangan kerja. */
+export const letterTemplates = pgTable("letter_templates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull(),
+  kind: text("kind", { enum: ["appointment", "decree", "reference"] }).notNull(),
+  name: text("name").notNull(),
   title: text("title").notNull(),
   body: text("body").notNull(),
   signerName: text("signer_name"),
@@ -1626,6 +1659,9 @@ export const EMPLOYEE_HISTORY_KINDS = [
   "transfer",
   "grade",
   "warning",
+  "number",
+  "company",
+  "employment_type",
 ] as const;
 
 export const employeeHistory = pgTable("employee_history", {
@@ -1714,7 +1750,14 @@ export const employeeExperiences = pgTable("employee_experiences", {
   ...audit,
 });
 
-export const MOVEMENT_KINDS = ["promotion", "demotion", "transfer", "rotation", "wage_adjustment"] as const;
+export const MOVEMENT_KINDS = [
+  "promotion",
+  "demotion",
+  "transfer",
+  "rotation",
+  "wage_adjustment",
+  "company_transfer",
+] as const;
 
 export const employeeMovements = pgTable("employee_movements", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -1724,6 +1767,9 @@ export const employeeMovements = pgTable("employee_movements", {
   kind: text("kind", { enum: MOVEMENT_KINDS }).notNull(),
   decreeNo: text("decree_no"),
   effectiveDate: date("effective_date").notNull(),
+  /** Mutasi antar perusahaan grup: perusahaan tujuan & rekaman karyawan baru di sana. */
+  toCompanyId: uuid("to_company_id"),
+  newEmployeeId: uuid("new_employee_id"),
   fromJobId: uuid("from_job_id"),
   toJobId: uuid("to_job_id"),
   fromDepartmentId: uuid("from_department_id"),

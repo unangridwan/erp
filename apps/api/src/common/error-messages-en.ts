@@ -1514,4 +1514,13 @@ export const MESSAGES_EN: Record<string, string> = {
   "Acara maksimal 1 tahun": "An event can last at most 1 year",
   "Isi jam mulai atau tandai sepanjang hari": "Enter a start time or mark it as all day",
   "Jam selesai sebelum jam mulai": "End time is before start time",
+  "Template surat tidak ditemukan": "Letter template not found",
+  "Tidak punya hak SDM (kelola) di perusahaan tujuan": "No HR management rights in the destination company",
+  "Tanggal efektif mutasi harus setelah tanggal masuk karyawan":
+    "The transfer effective date must be after the employee's join date",
+  "Perusahaan tujuan tidak ditemukan": "Destination company not found",
+  "Perusahaan tujuan harus berbeda dari perusahaan asal":
+    "The destination company must differ from the current company",
+  "Perusahaan tujuan hanya & wajib diisi untuk mutasi antar perusahaan":
+    "A destination company is required for, and only allowed on, inter-company transfers",
 };

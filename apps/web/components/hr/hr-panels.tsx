@@ -334,6 +334,9 @@ const HISTORY_LABEL: Record<string, Text> = {
   transfer: L("Mutasi/rotasi", "Transfer/rotation"),
   grade: L("Ganti golongan", "Grade change"),
   warning: L("Surat peringatan", "Warning letter"),
+  number: L("Ganti nomor karyawan (NPP)", "Employee number change"),
+  company: L("Mutasi antar perusahaan grup", "Group company transfer"),
+  employment_type: L("Ganti jenis karyawan", "Employment type change"),
 };
 
 interface Career {

@@ -8,6 +8,7 @@ export const RESIGN_REASON_LABEL: Record<string, [string, string]> = {
   retirement: ["Pensiun", "Retirement"],
   death: ["Meninggal dunia", "Death"],
   other: ["Lainnya", "Other"],
+  group_transfer: ["Mutasi ke perusahaan grup", "Transfer to a group company"],
 };
 /** Keluar atas keinginan karyawan (turnover sukarela). */
 export const VOLUNTARY_REASONS = ["resign"] as const;

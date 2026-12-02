@@ -350,3 +350,28 @@ export function renderContractPdf(data: {
     doc.end();
   });
 }
+
+/** Surat SDM dari template (pengangkatan, SK, keterangan kerja): kop perusahaan, judul di tengah, lalu isi surat. */
+export function renderLetterPdf(data: {
+  company: string;
+  address: string | null;
+  title: string;
+  body: string;
+}) {
+  return render((doc, width) => {
+    doc.font("Helvetica-Bold").fontSize(14).text(data.company);
+    if (data.address) doc.font("Helvetica").fontSize(9).fillColor("#555").text(data.address);
+    doc
+      .moveDown(0.5)
+      .moveTo(doc.x, doc.y)
+      .lineTo(doc.x + width, doc.y)
+      .stroke("#cccccc");
+    doc
+      .moveDown(1)
+      .fillColor("#000")
+      .font("Helvetica-Bold")
+      .fontSize(12)
+      .text(data.title, { width, align: "center" });
+    doc.moveDown(1).font("Helvetica").fontSize(11).text(data.body, { width, lineGap: 3 });
+  }, data.title);
+}
