@@ -288,6 +288,6 @@ class SaleOrdersController {
     CommissionsController,
   ],
   providers: [ActivityService, SequenceService, PricelistService, SaleOrderService, CommissionService],
-  exports: [SaleOrderService],
+  exports: [SaleOrderService, PricelistService],
 })
 export class SalesModule {}

@@ -65,6 +65,11 @@ export const PERMISSIONS = [
   "project.write",
   /** Semua proyek: tahap kanban, persetujuan timesheet semua proyek, penagihan. */
   "project.manage",
+  "pos.read",
+  /** Menjalankan kasir: buka/tutup sesi sendiri, transaksi, kas masuk/keluar. */
+  "pos.write",
+  /** Pengaturan kasir & metode bayar, menutup sesi kasir lain, semua laporan kasir. */
+  "pos.manage",
   "quality.read",
   /** Mengisi hasil pemeriksaan mutu, memutuskan terima/retur/scrap, menangani NCR. */
   "quality.write",

@@ -515,6 +515,45 @@ dihapus atau dibalik, bisa ditagih lagi. Laporan **Profitabilitas Proyek** meran
   yang punya kepala departemen ber-akun, dengan tugas, timesheet 4 minggu yang dicatat lewat akun masing-masing
   anggota, persetujuan, dan faktur. Tahap ini dilewati bila perusahaan sudah punya proyek.
 
+### Kasir / POS (migrasi 0099)
+
+Aplikasi **Kasir** untuk toko/outlet: penjualan eceran tanpa membuat SO → pengiriman → faktur satu per satu.
+
+- **Pengaturan kasir**:
+  - gudang stok;
+  - harga jual produk sudah termasuk pajak atau belum;
+  - pelanggan umum (dibuat otomatis);
+  - akun selisih kas (bawaan 4-9000);
+  - kepala & kaki struk;
+  - metode bayar (tunai, QRIS, kartu, debit/transfer), masing-masing ke jurnal kas/bank.
+- **Sesi kasir**: satu sesi terbuka per kasir, dibuka dengan saldo awal kas. Kasir hanya menjalankan sesinya sendiri.
+- **Layar kasir** (desktop, tablet, ponsel):
+  - cari atau pindai barcode/SKU/nomor lot (pemindai = keyboard + Enter);
+  - kategori, keranjang (jumlah, diskon %), bayar dengan beberapa metode;
+  - nominal cepat dan kembalian (hanya dari tunai);
+  - struk siap cetak 58/80 mm.
+- **Harga termasuk PPN**: DPP & PPN dipecah dari harga label (PPN 12% DPP 11/12 = 11% efektif), sehingga total struk sama
+  dengan jumlah harga label. Harga diambil dari daftar harga kasir; hanya pengelola kasir yang boleh mengubah harga.
+- **Stok berkurang per transaksi**: pengiriman keluar langsung divalidasi, termasuk HPP dan jurnal persediaan.
+- **Faktur opsional**: bila pembeli meminta, dibuat faktur terposting + pembayaran atas nama pelanggan.
+- **Tutup kasir**: kas dihitung vs kas seharusnya (saldo awal + tunai − kembalian ± kas masuk/keluar). Satu **jurnal
+  ringkasan** per sesi:
+  - Dr kas/bank per metode bayar;
+  - Cr pendapatan & PPN Keluaran (transaksi berfaktur tidak ikut);
+  - kas masuk/keluar (lawan: akun bank);
+  - selisih kas.
+- Hak `pos.read` / `pos.write` (kasir) / `pos.manage` (pengaturan, semua sesi, ubah harga); peran bawaan **Kasir Toko**
+  & **Kepala Toko**. Dokumen terkait: transaksi ↔ pengiriman, faktur, sesi; sesi ↔ jurnal ringkasan.
+
+| Endpoint                                                                       | Keterangan                                          |
+| ------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `GET/POST /pos-configs`, `PATCH/DELETE /pos-configs/:id`                       | Pengaturan kasir                                    |
+| `GET/PUT /pos-configs/:id/payment-methods`                                     | Metode bayar kasir                                  |
+| `GET /pos/registers`, `GET /pos/configs/:id/catalog`, `GET /pos/barcode?code=` | Daftar kasir & sesi terbuka, katalog kasir, barcode |
+| `GET/POST /pos/sessions`, `GET /pos/sessions/:id`                              | Sesi kasir & ringkasan                              |
+| `POST /pos/sessions/:id/cash-moves`, `POST /pos/sessions/:id/close`            | Kas masuk/keluar, tutup kasir                       |
+| `GET/POST /pos/orders`, `GET /pos/orders/:id`                                  | Transaksi (idempoten per `clientUid`) & data struk  |
+
 ### CRM & Penjualan (Fase 2)
 
 CRM memisahkan **Lead** (status baru → dihubungi → terkualifikasi/tidak layak) dari **Peluang**. Konversi lead membuat
