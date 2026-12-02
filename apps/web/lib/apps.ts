@@ -577,6 +577,7 @@ export const APPS: App[] = [
       link("Timesheet Saya", "My Timesheet", "/me/timesheets", ""),
       link("Timesheet & Persetujuan", "Timesheets & Approval", "/timesheets", "project.read"),
       link("Profitabilitas", "Profitability", "/projects/profitability", "project.read"),
+      link("Dashboard Proyek", "Project Dashboard", "/bi/dashboards/project", "project.read"),
       link("Tahap Tugas", "Task Stages", "/projects/stages", "project.read"),
     ],
   },

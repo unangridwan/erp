@@ -243,12 +243,12 @@ _Sudah dibuat dari daftar ini:_
 - BI dashboard: Laporan & Dashboard, lalu editor ala Power BI (§3.11).
 - Public REST API (akun layanan `client_credentials`) + webhook + login OIDC untuk aplikasi partner.
 - Payment gateway Xendit, untuk tagihan langganan SaaS saja.
+- Project & Timesheet ✅ (D1a proyek, tugas, timesheet — 0097; D1b biaya, penagihan & profitabilitas — 0098; D1c BI,
+  KPI, peringatan, Pekerjaan Saya & data demo).
 
 _Belum:_
 
 - POS.
-- Project & Timesheet: 🟡 sedang dibangun (✅ D1a proyek, tugas, timesheet — 0097; ✅ D1b biaya, penagihan &
-  profitabilitas — 0098; D1c BI/KPI/demo).
 - Website/e-commerce.
 - Document management.
 - Aplikasi mobile.
@@ -747,6 +747,11 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   mewarisi; klaim tunai, payroll, dan kasbon membebani proyek); milestone; draf faktur pelanggan per jam / milestone /
   termin % (penanda per faktur, aman terhadap draf diubah, dihapus, atau dibalik); profitabilitas per proyek & laporan
   semua proyek (pendapatan, biaya tenaga kerja & langsung, margin, WIP).
+
+- [x] Modul Proyek D1c (tanpa migrasi) — modul Proyek selesai: dataset BI `timesheets`, `projects`, `project_tasks`
+  dan dashboard bawaan Proyek; KPI pribadi jam proyek, utilisasi, tugas tepat waktu (swalayan untuk karyawan);
+  peringatan dini anggaran proyek, tugas lewat tenggat, timesheet belum diajukan; tab Proyek di Pekerjaan Saya; data
+  demo tiga proyek dengan timesheet, persetujuan, dan faktur.
 
 ## Rekomendasi berikutnya — SDM & Payroll
 

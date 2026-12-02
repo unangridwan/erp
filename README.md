@@ -499,6 +499,22 @@ dihapus atau dibalik, bisa ditagih lagi. Laporan **Profitabilitas Proyek** meran
 | `GET /projects/:id/billable?to=&percent=`, `POST /projects/:id/invoice`                                           | Pratinjau & draf faktur (manajer + `accounting.write`) |
 | `GET /projects/:id/profitability?from=&to=`, `GET /project-profitability?from=&to=&state=`                        | Profitabilitas per proyek & laporan semua proyek       |
 
+**Pemantauan proyek.** Data proyek ikut terbaca di alat pemantauan yang sudah ada:
+
+- **BI**: dataset `timesheets` (jam, status, billable, tertagih, biaya, nilai tagih), `projects` (anggaran vs aktual,
+  pendapatan, biaya langsung, margin, WIP — angkanya sama dengan tab Keuangan), dan `project_tasks` (tenggat, estimasi
+  vs jam aktual, tepat waktu). Dashboard bawaan **Proyek** (menu Proyek › Dashboard Proyek): jam, jam billable,
+  utilisasi, margin & WIP, jam & margin per proyek, anggaran vs aktual, tugas lewat tenggat per penanggung jawab.
+- **KPI pribadi** (area Proyek): jam proyek tercatat, utilisasi (jam billable ÷ jam disetujui), tugas selesai tepat
+  waktu. Swalayan: karyawan tanpa hak modul Proyek tetap melihat KPI dari timesheet & tugasnya sendiri.
+- **Peringatan dini**: anggaran proyek hampir habis (≥ N%, ke manajer proyek), tugas proyek lewat tenggat (ke
+  penanggung jawab & manajer proyek), timesheet minggu lalu belum diajukan (ke anggota proyek berjalan).
+- **Pekerjaan Saya**: tab Proyek berisi tugas saya (urut tenggat), timesheet minggu ini per status, dan jumlah
+  timesheet yang menunggu persetujuan saya.
+- **Data demo** (`pnpm demo:load`, tahap `proyek`): tiga proyek (per jam, milestone, nilai tetap) di perusahaan pertama
+  yang punya kepala departemen ber-akun, dengan tugas, timesheet 4 minggu yang dicatat lewat akun masing-masing
+  anggota, persetujuan, dan faktur. Tahap ini dilewati bila perusahaan sudah punya proyek.
+
 ### CRM & Penjualan (Fase 2)
 
 CRM memisahkan **Lead** (status baru → dihubungi → terkualifikasi/tidak layak) dari **Peluang**. Konversi lead membuat

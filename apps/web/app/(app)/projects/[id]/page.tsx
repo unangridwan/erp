@@ -31,6 +31,12 @@ export default function ProjectPage() {
   const [tab, setTab] = useState<Tab>("summary");
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
+    // Tab awal dari tautan (mis. Pekerjaan Saya → ?tab=tasks).
+    const t = new URLSearchParams(window.location.search).get("tab");
+    if (t && ["summary", "tasks", "members", "timesheets", "finance", "details"].includes(t))
+      setTab(t as Tab);
+  }, []);
+  useEffect(() => {
     if (isNew) return;
     api<Project>(`/projects/${id}`).then(setProject, (e) => setError(errorText(e)));
   }, [id, isNew]);

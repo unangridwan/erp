@@ -46,6 +46,11 @@ export class ReportDatasets {
     return b;
   }
 
+  /** Dataset bisnis tanpa cek hak baca — hanya untuk KPI swalayan (baris disaring ke milik sendiri oleh pemanggil). */
+  unchecked(key: string): Dataset | undefined {
+    return this.business.get(key);
+  }
+
   exists(key: string) {
     if (this.business.has(key)) return true;
     try {

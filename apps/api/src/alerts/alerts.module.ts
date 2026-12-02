@@ -311,6 +311,87 @@ export class AlertEngine {
             ]
           : [];
       }
+      case "project_budget": {
+        const rows = await tx.execute<{
+          code: string;
+          name: string;
+          manager_id: string | null;
+          budget: string;
+          labor: string;
+          direct: string;
+        }>(sql`
+          select p.code, p.name, p.manager_id, p.budget_cost as budget,
+            (select coalesce(sum(t.cost_amount), 0) from timesheets t where t.project_id = p.id and t.state = 'approved') as labor,
+            (select coalesce(sum(l.debit - l.credit), 0) from account_move_lines l join account_moves m on m.id = l.move_id
+              join accounts a on a.id = l.account_id
+              where l.project_id = p.id and m.state = 'posted'
+                and a.account_type in ('expense', 'expense_direct_cost', 'expense_depreciation', 'expense_other')) as direct
+          from projects p
+          where p.company_id = ${c} and p.state in ('active', 'on_hold') and coalesce(p.budget_cost, 0) > 0`);
+        return [...rows]
+          .map((r) => {
+            const used = num(r.labor) + num(r.direct);
+            return { r, used, pct: Math.round((used / num(r.budget)) * 1000) / 10 };
+          })
+          .filter((x) => x.pct >= params.threshold!)
+          .sort((a, b) => b.pct - a.pct)
+          .map(({ r, used, pct }) => ({
+            owner: r.manager_id,
+            item: `${r.code} ${r.name}: terpakai ${pct}% (${money(used)} dari ${money(num(r.budget))})`,
+          }));
+      }
+      case "project_task_overdue": {
+        const rows = await tx.execute<{
+          name: string;
+          project: string;
+          deadline: string;
+          days: number;
+          assignee: string | null;
+          manager_id: string | null;
+        }>(sql`
+          select k.name, p.code as project, k.date_deadline::text as deadline,
+            (${today}::date - k.date_deadline) as days, e.user_id as assignee, p.manager_id
+          from project_tasks k join projects p on p.id = k.project_id
+          left join project_stages s on s.id = k.stage_id left join employees e on e.id = k.assignee_id
+          where p.company_id = ${c} and p.state = 'active' and k.date_deadline is not null
+            and not coalesce(s.is_done, false)
+            and k.date_deadline < ${today}::date - ${params.graceDays!}::int
+          order by days desc`);
+        return [...rows].map((r) => ({
+          owner: r.assignee,
+          manager: r.manager_id,
+          item: `${r.project} · ${r.name}: tenggat ${r.deadline}, lewat ${r.days} hari`,
+        }));
+      }
+      case "timesheet_missing": {
+        const rows = await tx.execute<{
+          name: string;
+          user_id: string | null;
+          manager_user: string | null;
+          week_from: string;
+          week_to: string;
+          draft: string;
+        }>(sql`
+          with w as (
+            select (date_trunc('week', ${today}::date) - interval '7 days')::date as f,
+              (date_trunc('week', ${today}::date) - interval '1 day')::date as t
+          )
+          select e.name, e.user_id, me.user_id as manager_user, w.f::text as week_from, w.t::text as week_to,
+            (select coalesce(sum(t.hours), 0) from timesheets t
+              where t.employee_id = e.id and t.date between w.f and w.t and t.state = 'draft') as draft
+          from employees e cross join w left join employees me on me.id = e.manager_id
+          where e.company_id = ${c} and e.active and e.user_id is not null
+            and exists (select 1 from project_members pm join projects p on p.id = pm.project_id
+              where pm.employee_id = e.id and p.state = 'active')
+            and not exists (select 1 from timesheets t where t.employee_id = e.id and t.date between w.f and w.t
+              and t.state in ('submitted', 'approved'))
+          order by e.name`);
+        return [...rows].map((r) => ({
+          owner: r.user_id,
+          manager: r.manager_user,
+          item: `${r.name}: timesheet ${r.week_from} s/d ${r.week_to} belum diajukan${num(r.draft) > 0 ? ` (draf ${num(r.draft)} jam)` : ""}`,
+        }));
+      }
       default:
         return [];
     }

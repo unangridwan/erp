@@ -47,6 +47,9 @@ interface Work {
     ticketsLate: number;
     mentionsUnread: number;
     alertsUnread: number;
+    tasks: number;
+    tasksOverdue: number;
+    timesheetsToApprove: number;
   };
   documents: Doc[];
   departmentQueue: Doc[];
@@ -87,6 +90,29 @@ interface Work {
     readAt: string | null;
     createdAt: string;
   }[];
+  projects: {
+    tasks: {
+      id: string;
+      name: string;
+      projectId: string;
+      project: string;
+      stage: string | null;
+      priority: string;
+      deadline: string | null;
+      overdue: boolean;
+      href: string;
+    }[];
+    week: {
+      from: string;
+      to: string;
+      draft: number;
+      submitted: number;
+      approved: number;
+      rejected: number;
+      total: number;
+    } | null;
+    toApprove: number;
+  } | null;
 }
 
 interface History {
@@ -117,7 +143,7 @@ interface Approval {
 }
 
 type Preset = "this_month" | "last_month" | "this_quarter" | "this_year";
-type Tab = "docs" | "dept" | "activities" | "tickets" | "mentions" | "approvals" | "alerts";
+type Tab = "docs" | "dept" | "activities" | "projects" | "tickets" | "mentions" | "approvals" | "alerts";
 
 function presetRange(preset: Preset): { from: string; to: string } {
   const today = businessToday();
@@ -212,13 +238,15 @@ export default function MyWorkPage() {
           ? "docs"
           : s.activitiesOverdue || s.activitiesToday
             ? "activities"
-            : approvals.length
-              ? "approvals"
-              : s.departmentLate
-                ? "dept"
-                : s.mentionsUnread
-                  ? "mentions"
-                  : "docs"
+            : s.tasksOverdue
+              ? "projects"
+              : approvals.length
+                ? "approvals"
+                : s.departmentLate
+                  ? "dept"
+                  : s.mentionsUnread
+                    ? "mentions"
+                    : "docs"
       : "docs");
 
   if (error) return <LoadFailed message={error} />;
@@ -255,6 +283,16 @@ export default function MyWorkPage() {
       count: s?.activities ?? 0,
       alert: s?.activitiesOverdue ?? 0,
     },
+    ...(work?.projects
+      ? [
+          {
+            key: "projects" as Tab,
+            label: l("Proyek", "Projects"),
+            count: (s?.tasks ?? 0) + (s?.timesheetsToApprove ?? 0),
+            alert: s?.tasksOverdue ?? 0,
+          },
+        ]
+      : []),
     { key: "approvals", label: l("Persetujuan", "Approvals"), count: approvals.length, alert: 0 },
     ...(can(me.permissions, "support.read")
       ? [
@@ -375,6 +413,9 @@ export default function MyWorkPage() {
               ) : (
                 <p className="muted">{l("Tidak ada aktivitas terjadwal.", "No scheduled activities.")}</p>
               ))}
+            {active === "projects" && work.projects && (
+              <ProjectWork data={work.projects} canRead={can(me.permissions, "project.read")} />
+            )}
             {active === "approvals" &&
               (approvals.length ? (
                 <ul className="work-list">
@@ -908,5 +949,91 @@ function MyGoals() {
         ))}
       </ul>
     </section>
+  );
+}
+
+const PRIORITY_LABEL: Record<string, [string, string]> = {
+  low: ["Rendah", "Low"],
+  normal: ["Normal", "Normal"],
+  high: ["Tinggi", "High"],
+  urgent: ["Mendesak", "Urgent"],
+};
+
+/** Bagian proyek: timesheet minggu ini, timesheet menunggu persetujuan, dan tugas saya (urut tenggat). */
+function ProjectWork({ data, canRead }: { data: NonNullable<Work["projects"]>; canRead: boolean }) {
+  const { l, locale } = useI18n();
+  const h = (v: number) =>
+    v.toLocaleString(locale === "id" ? "id-ID" : "en-US", { maximumFractionDigits: 2 });
+  const w = data.week;
+  return (
+    <div className="stack">
+      {w && (
+        <div className="work-week">
+          <div>
+            <strong>{l("Timesheet minggu ini", "This week's timesheet")}</strong>
+            <div className="muted small">
+              {formatDate(w.from, locale)} – {formatDate(w.to, locale)}
+            </div>
+          </div>
+          <span>
+            {l("Total", "Total")} <strong>{h(w.total)}</strong> {l("jam", "h")}
+          </span>
+          <span className="muted small">
+            {l("Draf", "Draft")} {h(w.draft)} · {l("Diajukan", "Submitted")} {h(w.submitted)} ·{" "}
+            {l("Disetujui", "Approved")} {h(w.approved)}
+            {w.rejected > 0 && (
+              <>
+                {" "}
+                ·{" "}
+                <span className="work-rejected">
+                  {l("Ditolak", "Rejected")} {h(w.rejected)}
+                </span>
+              </>
+            )}
+          </span>
+          <Link className="button" href="/me/timesheets">
+            {w.draft > 0 ? l("Isi & ajukan", "Fill & submit") : l("Buka timesheet", "Open timesheet")}
+          </Link>
+        </div>
+      )}
+      {data.toApprove > 0 && (
+        <p>
+          <Link href="/timesheets">
+            {l(
+              `${data.toApprove} timesheet menunggu persetujuan Anda`,
+              `${data.toApprove} timesheets awaiting your approval`,
+            )}
+          </Link>
+        </p>
+      )}
+      <h3>{l("Tugas proyek saya", "My project tasks")}</h3>
+      {data.tasks.length ? (
+        <ul className="work-list">
+          {data.tasks.map((t) => (
+            <li key={t.id} className={t.overdue ? "late" : undefined}>
+              <div>
+                {canRead ? <Link href={t.href}>{t.name}</Link> : <strong>{t.name}</strong>}
+                <div className="muted small">
+                  {t.project}
+                  {t.stage && ` · ${t.stage}`}
+                  {t.priority !== "normal" &&
+                    PRIORITY_LABEL[t.priority] &&
+                    ` · ${l(...PRIORITY_LABEL[t.priority]!)}`}
+                </div>
+              </div>
+              {t.deadline && (
+                <span className={`badge ${t.overdue ? "danger" : ""}`}>
+                  {t.overdue ? l("Lewat", "Overdue") : l("Tenggat", "Due")} {formatDate(t.deadline, locale)}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">
+          {l("Tidak ada tugas proyek terbuka untuk Anda.", "No open project tasks assigned to you.")}
+        </p>
+      )}
+    </div>
   );
 }
