@@ -1525,6 +1525,275 @@ function stockAgingDataset(): Dataset {
   };
 }
 
+const TS_STATE: Record<string, string> = {
+  draft: "Draf",
+  submitted: "Diajukan",
+  approved: "Disetujui",
+  rejected: "Ditolak",
+};
+const PROJECT_STATE: Record<string, string> = {
+  draft: "Draf",
+  active: "Berjalan",
+  on_hold: "Ditunda",
+  done: "Selesai",
+  cancel: "Batal",
+};
+const BILLING: Record<string, string> = {
+  none: "Internal",
+  time_material: "Per jam",
+  fixed: "Nilai tetap",
+  milestone: "Milestone",
+};
+/** Faktur penagih masih berlaku (ada & belum dibalik) — sama dengan penanda tertagih di modul Proyek. */
+const BILLED_SQL = (col: string) =>
+  sql.raw(
+    `(${col} is not null and exists (select 1 from account_moves m where m.id = ${col}) and not exists (select 1 from account_moves r where r.reversed_entry_id = ${col}))`,
+  );
+
+/** Timesheet proyek: jam, status, biaya, nilai tagih; pemilik = akun karyawan (KPI jam & utilisasi). */
+function timesheetsDataset(): Dataset {
+  return {
+    key: "timesheets",
+    label: "Timesheet proyek",
+    description: "Jam kerja karyawan per proyek/tugas: status, billable, tertagih, biaya, dan nilai tagih.",
+    app: "project",
+    read: "project.read",
+    admin: "project.manage",
+    filters: DATE_FILTERS,
+    columns: () => [
+      col("date", "Tanggal", "Waktu"),
+      col("month", "Bulan", "Waktu"),
+      col("employee", "Karyawan", "Orang"),
+      col("project", "Proyek", "Proyek"),
+      col("partner", "Pelanggan", "Proyek"),
+      col("task", "Tugas", "Proyek"),
+      col("state", "Status", "Timesheet"),
+      col("billable", "Billable", "Timesheet"),
+      col("billed", "Tertagih", "Timesheet"),
+      col("hours", "Jam", "Nilai", true),
+      col("cost", "Biaya tenaga kerja", "Nilai", true),
+      col("billValue", "Nilai tagih", "Nilai", true),
+    ],
+    async rows(tx, ctx, q) {
+      const from = q.from && ISO.test(q.from) ? q.from : "0001-01-01";
+      const to = q.to && ISO.test(q.to) ? q.to : "9999-12-31";
+      const rows = await tx.execute<{
+        id: string;
+        project_id: string;
+        date: string;
+        employee: string;
+        user_id: string | null;
+        project: string;
+        partner: string | null;
+        task: string | null;
+        state: string;
+        billable: boolean;
+        billed: boolean;
+        hours: string;
+        cost: string | null;
+        bill_value: string | null;
+      }>(sql`
+        select t.id, t.project_id, t.date::text as date, e.name as employee, e.user_id, p.code || ' ' || p.name as project,
+          pa.name as partner, k.name as task, t.state, t.billable, ${BILLED_SQL("t.invoice_move_id")} as billed, t.hours,
+          t.cost_amount as cost,
+          case when t.billable then t.hours * coalesce(t.bill_rate, p.bill_rate, 0) end as bill_value
+        from timesheets t join employees e on e.id = t.employee_id join projects p on p.id = t.project_id
+        left join partners pa on pa.id = p.partner_id left join project_tasks k on k.id = t.task_id
+        where t.company_id = ${ctx.companyId} and t.date between ${from} and ${to}
+        order by t.date, e.name`);
+      return [...rows].map((r) => ({
+        ...ref("project", r.project_id),
+        _userId: r.user_id ?? "",
+        date: r.date,
+        month: month(r.date),
+        employee: r.employee,
+        project: r.project,
+        partner: r.partner ?? "",
+        task: r.task ?? "",
+        state: TS_STATE[r.state] ?? r.state,
+        billable: r.billable ? "Ya" : "Tidak",
+        billed: r.billed ? "Ya" : "Tidak",
+        hours: n(r.hours),
+        cost: n(r.cost) ?? 0,
+        billValue: n(r.bill_value) ?? 0,
+      }));
+    },
+  };
+}
+
+/** Proyek: anggaran vs aktual, pendapatan & biaya (sama dengan tab Keuangan proyek), margin. */
+function projectsDataset(): Dataset {
+  return {
+    key: "projects",
+    label: "Proyek",
+    description:
+      "Ringkasan per proyek: anggaran, jam & biaya aktual, pendapatan, biaya langsung, margin, belum ditagih.",
+    app: "project",
+    read: "project.read",
+    admin: "project.manage",
+    columns: () => [
+      col("code", "Kode", "Proyek"),
+      col("name", "Nama", "Proyek"),
+      col("partner", "Pelanggan", "Proyek"),
+      col("manager", "Manajer", "Proyek"),
+      col("state", "Status", "Proyek"),
+      col("billing", "Penagihan", "Proyek"),
+      col("dateStart", "Mulai", "Waktu"),
+      col("dateEnd", "Selesai", "Waktu"),
+      col("budgetHours", "Anggaran jam", "Anggaran", true),
+      col("budgetCost", "Anggaran biaya", "Anggaran", true),
+      col("hours", "Jam tercatat", "Aktual", true),
+      col("laborCost", "Biaya tenaga kerja", "Aktual", true),
+      col("directCost", "Biaya langsung", "Aktual", true),
+      col("revenue", "Pendapatan", "Aktual", true),
+      col("margin", "Margin", "Aktual", true),
+      col("wip", "Belum ditagih", "Aktual", true),
+      col("budgetUsed", "Anggaran terpakai %", "Anggaran", true),
+    ],
+    async rows(tx, ctx) {
+      const rows = await tx.execute<{
+        id: string;
+        code: string;
+        name: string;
+        partner: string | null;
+        manager: string | null;
+        state: string;
+        billing_type: string;
+        date_start: string | null;
+        date_end: string | null;
+        budget_hours: string | null;
+        budget_cost: string | null;
+        hours: string;
+        labor: string;
+        wip: string;
+        revenue: string;
+        direct: string;
+      }>(sql`
+        select p.id, p.code, p.name, pa.name as partner, u.name as manager, p.state, p.billing_type,
+          p.date_start::text as date_start, p.date_end::text as date_end, p.budget_hours, p.budget_cost,
+          (select coalesce(sum(t.hours), 0) from timesheets t where t.project_id = p.id and t.state <> 'rejected') as hours,
+          (select coalesce(sum(t.cost_amount), 0) from timesheets t where t.project_id = p.id and t.state = 'approved') as labor,
+          (select coalesce(sum(t.hours * coalesce(t.bill_rate, 0)), 0) from timesheets t
+            where t.project_id = p.id and t.state = 'approved' and t.billable and not ${BILLED_SQL("t.invoice_move_id")}) as wip,
+          (select coalesce(sum(l.credit - l.debit), 0) from account_move_lines l join account_moves m on m.id = l.move_id
+            join accounts a on a.id = l.account_id
+            where l.project_id = p.id and m.state = 'posted' and a.account_type in ('income', 'income_other')) as revenue,
+          (select coalesce(sum(l.debit - l.credit), 0) from account_move_lines l join account_moves m on m.id = l.move_id
+            join accounts a on a.id = l.account_id
+            where l.project_id = p.id and m.state = 'posted'
+              and a.account_type in ('expense', 'expense_direct_cost', 'expense_depreciation', 'expense_other')) as direct
+        from projects p left join partners pa on pa.id = p.partner_id left join users u on u.id = p.manager_id
+        where p.company_id = ${ctx.companyId}
+        order by p.code`);
+      return [...rows].map((r) => {
+        const labor = n(r.labor) ?? 0;
+        const direct = n(r.direct) ?? 0;
+        const revenue = n(r.revenue) ?? 0;
+        const budget = n(r.budget_cost);
+        return {
+          ...ref("project", r.id),
+          code: r.code,
+          name: r.name,
+          partner: r.partner ?? "",
+          manager: r.manager ?? "",
+          state: PROJECT_STATE[r.state] ?? r.state,
+          billing: BILLING[r.billing_type] ?? r.billing_type,
+          dateStart: r.date_start ?? "",
+          dateEnd: r.date_end ?? "",
+          budgetHours: n(r.budget_hours),
+          budgetCost: budget,
+          hours: n(r.hours) ?? 0,
+          laborCost: labor,
+          directCost: direct,
+          revenue,
+          margin: Math.round((revenue - labor - direct) * 100) / 100,
+          wip: n(r.wip) ?? 0,
+          budgetUsed: budget ? Math.round(((labor + direct) / budget) * 1000) / 10 : null,
+        };
+      });
+    },
+  };
+}
+
+/** Tugas proyek: tenggat, estimasi vs jam aktual, selesai tepat waktu; pemilik = penanggung jawab. */
+function projectTasksDataset(): Dataset {
+  return {
+    key: "project_tasks",
+    label: "Tugas proyek",
+    description:
+      "Tugas proyek per tahap: penanggung jawab, tenggat, estimasi vs jam aktual, selesai tepat waktu.",
+    app: "project",
+    read: "project.read",
+    admin: "project.manage",
+    columns: () => [
+      col("project", "Proyek", "Proyek"),
+      col("task", "Tugas", "Tugas"),
+      col("stage", "Tahap", "Tugas"),
+      col("assignee", "Penanggung jawab", "Tugas"),
+      col("priority", "Prioritas", "Tugas"),
+      col("deadline", "Tenggat", "Waktu"),
+      col("doneDate", "Tanggal selesai", "Waktu"),
+      col("done", "Selesai", "Status"),
+      col("onTime", "Tepat waktu", "Status"),
+      col("overdue", "Lewat tenggat", "Status"),
+      col("estimate", "Estimasi jam", "Nilai", true),
+      col("hours", "Jam aktual", "Nilai", true),
+    ],
+    async rows(tx, ctx) {
+      const today = new Date().toISOString().slice(0, 10);
+      const rows = await tx.execute<{
+        id: string;
+        project_id: string;
+        project: string;
+        task: string;
+        stage: string | null;
+        is_done: boolean | null;
+        assignee: string | null;
+        user_id: string | null;
+        priority: string;
+        deadline: string | null;
+        done_date: string | null;
+        estimate: string | null;
+        hours: string;
+      }>(sql`
+        select k.id, k.project_id, p.code || ' ' || p.name as project, k.name as task, s.name as stage, s.is_done,
+          e.name as assignee, e.user_id, k.priority, k.date_deadline::text as deadline,
+          (k.done_at at time zone 'UTC')::date::text as done_date, k.estimate_hours as estimate,
+          (select coalesce(sum(t.hours), 0) from timesheets t where t.task_id = k.id and t.state <> 'rejected') as hours
+        from project_tasks k join projects p on p.id = k.project_id left join project_stages s on s.id = k.stage_id
+        left join employees e on e.id = k.assignee_id
+        where p.company_id = ${ctx.companyId}
+        order by p.code, k.sequence`);
+      const PRIORITY: Record<string, string> = {
+        low: "Rendah",
+        normal: "Normal",
+        high: "Tinggi",
+        urgent: "Mendesak",
+      };
+      return [...rows].map((r) => {
+        const done = !!r.is_done;
+        const onTime = done && r.deadline ? (r.done_date ?? today) <= r.deadline : null;
+        return {
+          ...ref("project", r.project_id),
+          _userId: r.user_id ?? "",
+          project: r.project,
+          task: r.task,
+          stage: r.stage ?? "",
+          assignee: r.assignee ?? "",
+          priority: PRIORITY[r.priority] ?? r.priority,
+          deadline: r.deadline ?? "",
+          doneDate: r.done_date ?? "",
+          done: done ? "Ya" : "Tidak",
+          onTime: onTime === null ? "—" : onTime ? "Ya" : "Tidak",
+          overdue: !done && r.deadline && r.deadline < today ? "Ya" : "Tidak",
+          estimate: n(r.estimate),
+          hours: n(r.hours) ?? 0,
+        };
+      });
+    },
+  };
+}
+
 export function businessDatasets(): Dataset[] {
   return [
     saleOrders(),
@@ -1545,6 +1814,9 @@ export function businessDatasets(): Dataset[] {
     deliveries(),
     supplierPerformance(),
     stockAgingDataset(),
+    timesheetsDataset(),
+    projectsDataset(),
+    projectTasksDataset(),
   ];
 }
 

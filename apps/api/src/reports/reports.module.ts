@@ -156,6 +156,27 @@ export class ReportsService {
     };
   }
 
+  /**
+   * Baris milik user aktif (`_userId`) dari dataset bisnis tanpa hak baca modul — untuk KPI swalayan (mis. jam
+   * timesheet & tugas proyek karyawan). Kolom sensitif tetap disembunyikan.
+   */
+  async loadOwn(tx: Db, datasetKey: string, params: Record<string, string>) {
+    const d = this.registry.unchecked(datasetKey);
+    if (!d) return null;
+    const filters = { ...params };
+    validateFilters(d.filters ?? [], filters);
+    const ctx = await this.registry.ctx(tx, d);
+    const visible = (await d.columns(tx, ctx)).filter((c) => !c.sensitive);
+    const userId = currentContext().userId;
+    const rows = (await d.rows(tx, ctx, filters)).filter((r) => r._userId === userId);
+    return {
+      rows,
+      columns: visible.map((c) => ({ key: c.key, header: c.header, numeric: c.numeric })),
+      title: d.label,
+      restricted: [] as string[],
+    };
+  }
+
   private async compute(
     tx: Db,
     datasetKey: string,

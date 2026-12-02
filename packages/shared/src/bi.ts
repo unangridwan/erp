@@ -1217,6 +1217,50 @@ type BiFilterInput = z.input<typeof biFilterSchema>;
  * % dari total). Ditempatkan di bawah visual bawaan lama.
  */
 const BUILTIN_EXTRAS: Record<string, Omit<BiVisualInput, "layout">[]> = {
+  project: [
+    {
+      id: "x-project-util",
+      type: "kpi",
+      title: "Utilisasi (jam billable %)",
+      dataset: "timesheets",
+      values: [
+        {
+          id: "util",
+          label: "Utilisasi %",
+          formula: "DIVIDE([Jam billable], [Jam disetujui]) * 100",
+          format: "percent",
+        },
+        {
+          id: "bill",
+          label: "Jam billable",
+          column: "hours",
+          fn: "sum",
+          hidden: true,
+          filters: [inFilter("billable", "Ya")],
+        },
+        { id: "all", label: "Jam disetujui", column: "hours", fn: "sum", hidden: true },
+      ],
+      filters: [inFilter("state", "Disetujui")],
+    },
+    {
+      id: "x-project-budget",
+      type: "table",
+      title: "Anggaran vs aktual per proyek",
+      dataset: "projects",
+      axis: [{ column: "name" }],
+      values: [
+        { id: "budget", label: "Anggaran biaya", column: "budgetCost", fn: "sum" },
+        { id: "labor", label: "Biaya tenaga kerja", column: "laborCost", fn: "sum" },
+        { id: "direct", label: "Biaya langsung", column: "directCost", fn: "sum" },
+        { id: "rev", label: "Pendapatan", column: "revenue", fn: "sum" },
+        { id: "margin", label: "Margin", column: "margin", fn: "sum" },
+      ],
+      filters: [notFilter("state", "Batal")],
+      sort: { by: "rev", dir: "desc" },
+      topN: 20,
+      options: { conditional: [{ measure: "margin", kind: "scale" }] },
+    },
+  ],
   money: [
     {
       id: "x-money-flow",

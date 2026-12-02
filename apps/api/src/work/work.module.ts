@@ -250,6 +250,9 @@ export class MyWorkController {
         .orderBy(desc(N.createdAt))
         .limit(30);
 
+      // Proyek: tugas saya, timesheet minggu ini, timesheet menunggu persetujuan saya.
+      const projects = await this.projectWork(tx, ctx.userId, c, today);
+
       return {
         today,
         department: myDept ? { id: myDept, name: emp?.department ?? "" } : null,
@@ -265,6 +268,9 @@ export class MyWorkController {
           ticketsLate: tickets.filter((t) => t.late).length,
           mentionsUnread: mentions.filter((m) => !m.readAt).length,
           alertsUnread: alerts.filter((m) => !m.readAt).length,
+          tasks: projects?.tasks.length ?? 0,
+          tasksOverdue: projects?.tasks.filter((t) => t.overdue).length ?? 0,
+          timesheetsToApprove: projects?.toApprove ?? 0,
         },
         documents: docs.slice(0, 50).map(view),
         departmentQueue: waiting.slice(0, 20).map(view),
@@ -272,8 +278,80 @@ export class MyWorkController {
         tickets,
         mentions,
         alerts,
+        projects,
       };
     });
+  }
+
+  /** Bagian proyek Pekerjaan Saya; null bila saya bukan anggota proyek & tidak punya timesheet untuk disetujui. */
+  private async projectWork(tx: Db, userId: string, companyId: string, today: string) {
+    const [me] = await tx.execute<{ id: string }>(sql`
+      select id from employees where user_id = ${userId} and company_id = ${companyId} and active limit 1`);
+    const manage = hasPermission(currentContext().permissions, "project.manage");
+    const [pending] = await tx.execute<{ n: number }>(sql`
+      select count(*)::int as n from timesheets t join projects p on p.id = t.project_id
+      where t.company_id = ${companyId} and t.state = 'submitted'
+        and (${manage} or p.manager_id = ${userId})
+        and ${me ? sql`t.employee_id <> ${me.id}` : sql`true`}`);
+    const toApprove = pending?.n ?? 0;
+    if (!me) return toApprove ? { tasks: [], week: null, toApprove } : null;
+    const tasks = [
+      ...(await tx.execute<{
+        id: string;
+        name: string;
+        project_id: string;
+        project: string;
+        stage: string | null;
+        priority: string;
+        deadline: string | null;
+      }>(sql`
+        select k.id, k.name, k.project_id, p.code || ' ' || p.name as project, s.name as stage, k.priority,
+          k.date_deadline::text as deadline
+        from project_tasks k join projects p on p.id = k.project_id left join project_stages s on s.id = k.stage_id
+        where k.assignee_id = ${me.id} and p.company_id = ${companyId} and p.state in ('active', 'on_hold')
+          and not coalesce(s.is_done, false)
+        order by k.date_deadline nulls last, k.sequence
+        limit 50`)),
+    ].map((t) => ({
+      id: t.id,
+      name: t.name,
+      projectId: t.project_id,
+      project: t.project,
+      stage: t.stage,
+      priority: t.priority,
+      deadline: t.deadline,
+      overdue: !!t.deadline && t.deadline < today,
+      href: `/projects/${t.project_id}?tab=tasks`,
+    }));
+    const monday = (() => {
+      const d = new Date(`${today}T00:00:00Z`);
+      d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+      return d.toISOString().slice(0, 10);
+    })();
+    const sunday = new Date(Date.parse(`${monday}T00:00:00Z`) + 6 * 86400000).toISOString().slice(0, 10);
+    const hours = [
+      ...(await tx.execute<{ state: string; hours: string }>(sql`
+        select state, coalesce(sum(hours), 0) as hours from timesheets
+        where employee_id = ${me.id} and date between ${monday} and ${sunday} group by state`)),
+    ];
+    const h = (state: string) => Number(hours.find((x) => x.state === state)?.hours ?? 0);
+    const [member] = await tx.execute<{ n: number }>(sql`
+      select count(*)::int as n from project_members pm join projects p on p.id = pm.project_id
+      where pm.employee_id = ${me.id} and p.state = 'active'`);
+    if (!member?.n && !tasks.length && !toApprove && !hours.length) return null;
+    return {
+      tasks,
+      week: {
+        from: monday,
+        to: sunday,
+        draft: h("draft"),
+        submitted: h("submitted"),
+        approved: h("approved"),
+        rejected: h("rejected"),
+        total: h("draft") + h("submitted") + h("approved"),
+      },
+      toApprove,
+    };
   }
 
   /** KPI pribadi otomatis untuk periode (bawaan bulan berjalan): hanya KPI yang relevan dengan pekerjaan saya. */
@@ -416,6 +494,7 @@ export class MyWorkController {
       return await this.reports.load(tx, key, { from, to }, []);
     } catch (e) {
       if (!(e instanceof ForbiddenException)) throw e;
+      if (SELF_SERVICE_DATASETS.has(key)) return this.reports.loadOwn(tx, key, { from, to });
       if (key !== "attendance_punctuality") return null;
       const userId = currentContext().userId;
       const rows = (await this.schedules.punctuality(tx, { from, to }))
@@ -441,6 +520,9 @@ export class MyWorkController {
     }
   }
 }
+
+/** Dataset bisnis yang barisnya boleh dibaca pemiliknya sendiri untuk KPI swalayan. */
+const SELF_SERVICE_DATASETS = new Set(["timesheets", "project_tasks"]);
 
 @Module({
   imports: [FlowModule, ReportsModule, HrModule],

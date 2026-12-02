@@ -202,6 +202,48 @@ export const ALERT_DEFS: AlertDef[] = [
     defaultRecipients: ["role"],
     link: "/flow/money",
   },
+  {
+    key: "project_budget",
+    label: ["Anggaran proyek hampir habis", "Project budget nearly used"],
+    description: [
+      "Proyek berjalan yang biayanya (tenaga kerja dari timesheet disetujui + biaya langsung terposting) mencapai ambang persentase anggaran biaya.",
+      "Running projects whose cost (approved timesheet labour + posted direct cost) reaches the threshold of the cost budget.",
+    ],
+    permission: "project.read",
+    params: [percent("threshold", ["Ambang pemakaian", "Usage threshold"], 90)],
+    rolePermission: "project.manage",
+    recipients: ["owner", "role"],
+    defaultRecipients: ["owner", "role"],
+    link: "/projects",
+  },
+  {
+    key: "project_task_overdue",
+    label: ["Tugas proyek lewat tenggat", "Project tasks overdue"],
+    description: [
+      "Tugas proyek berjalan yang belum sampai tahap selesai padahal tenggatnya sudah lewat.",
+      "Tasks of running projects not yet in a done stage although their deadline has passed.",
+    ],
+    permission: "project.read",
+    params: [days("graceDays", ["Toleransi setelah tenggat", "Grace after deadline"], 0, 90)],
+    rolePermission: "project.manage",
+    recipients: ["owner", "manager", "role"],
+    defaultRecipients: ["owner", "manager"],
+    link: "/projects",
+  },
+  {
+    key: "timesheet_missing",
+    label: ["Timesheet belum diajukan", "Timesheet not submitted"],
+    description: [
+      "Anggota proyek berjalan yang belum mengajukan timesheet minggu lalu (Senin–Minggu).",
+      "Members of running projects who have not submitted last week's timesheet (Monday–Sunday).",
+    ],
+    permission: "project.read",
+    params: [],
+    rolePermission: "project.manage",
+    recipients: ["owner", "manager", "role"],
+    defaultRecipients: ["owner"],
+    link: "/me/timesheets",
+  },
 ];
 
 export const ALERT_BY_KEY = new Map(ALERT_DEFS.map((d) => [d.key, d]));

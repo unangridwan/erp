@@ -9,6 +9,7 @@ export const DATASET_APPS: Record<string, [string, string]> = {
   quality: ["Mutu", "Quality"],
   maintenance: ["Perawatan", "Maintenance"],
   fleet: ["Armada", "Fleet"],
+  project: ["Proyek", "Projects"],
   hr: ["SDM", "Employees"],
   payroll: ["Payroll", "Payroll"],
 };

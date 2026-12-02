@@ -670,6 +670,64 @@ export const BUILTIN_DASHBOARDS: BuiltinDashboard[] = [
       }),
     ],
   },
+  {
+    key: "project",
+    name: ["Proyek", "Projects"],
+    description: [
+      "Jam kerja & utilisasi, margin per proyek, nilai belum ditagih, dan tugas lewat tenggat.",
+      "Hours & utilisation, margin per project, unbilled value, and overdue tasks.",
+    ],
+    period: "this_quarter",
+    widgets: [
+      w(
+        "Jam tercatat",
+        "kpi",
+        "timesheets",
+        { conditions: [nec("state", "Ditolak")], aggregates: [{ column: "hours", fn: "sum" }] },
+        { compare: true },
+      ),
+      w(
+        "Jam billable disetujui",
+        "kpi",
+        "timesheets",
+        {
+          conditions: [eqc("state", "Disetujui"), eqc("billable", "Ya")],
+          aggregates: [{ column: "hours", fn: "sum" }],
+        },
+        { compare: true },
+      ),
+      w(
+        "Margin proyek",
+        "kpi",
+        "projects",
+        { aggregates: [{ column: "margin", fn: "sum" }] },
+        { ignorePeriod: true },
+      ),
+      w(
+        "Belum ditagih (WIP)",
+        "kpi",
+        "projects",
+        { aggregates: [{ column: "wip", fn: "sum" }] },
+        { ignorePeriod: true },
+      ),
+      w("Jam per proyek", "bar", "timesheets", sumBy("project", "hours", "bar", 15), { width: 4 }),
+      w("Margin per proyek", "bar", "projects", sumBy("name", "margin", "bar", 15), { ignorePeriod: true }),
+      w("Timesheet per status", "pie", "timesheets", sumBy("state", "hours", "pie")),
+      w(
+        "Tugas lewat tenggat",
+        "table",
+        "project_tasks",
+        {
+          conditions: [eqc("overdue", "Ya")],
+          groupBy: ["assignee"],
+          aggregates: [{ column: "*", fn: "count" }],
+          sort: { column: "count__*", dir: "desc" },
+          limit: 10,
+        },
+        { ignorePeriod: true },
+      ),
+    ],
+  },
 ];
 
 export const builtinDashboard = (key: string) => BUILTIN_DASHBOARDS.find((d) => d.key === key);

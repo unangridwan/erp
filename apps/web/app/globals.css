@@ -5749,6 +5749,21 @@ mark.mention {
 .work-section {
   margin-bottom: 24px;
 }
+.work-week {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.work-week .button {
+  margin-left: auto;
+}
+.work-rejected {
+  color: var(--danger);
+}
 .work-section h2 {
   margin: 0 0 10px;
 }

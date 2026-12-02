@@ -81,6 +81,7 @@ const MFG: [string, string] = ["Produksi", "Production"];
 const MAINT: [string, string] = ["Pemeliharaan", "Maintenance"];
 const WAREHOUSE: [string, string] = ["Gudang", "Warehouse"];
 const HR: [string, string] = ["SDM", "HR"];
+const PROJECT: [string, string] = ["Proyek", "Projects"];
 
 export const KPI_CATALOG: KpiDef[] = [
   {
@@ -365,6 +366,67 @@ export const KPI_CATALOG: KpiDef[] = [
     unit: "count",
     better: "up",
     measures: [m("v", "count", "*", [f("state", ["Selesai"])])],
+  },
+  {
+    code: "project.hours",
+    label: ["Jam proyek tercatat", "Project hours logged"],
+    description: [
+      "Jumlah jam timesheet proyek Anda (draf, diajukan, dan disetujui; yang ditolak tidak dihitung).",
+      "Total hours on your project timesheets (draft, submitted and approved; rejected excluded).",
+    ],
+    area: PROJECT,
+    permission: "project.read",
+    dataset: "timesheets",
+    date: "date",
+    owner: "_userId",
+    unit: "count",
+    better: "up",
+    selfService: true,
+    measures: [m("v", "sum", "hours", [f("state", ["Ditolak"], "notIn")])],
+  },
+  {
+    code: "project.utilization",
+    label: ["Utilisasi (jam billable)", "Utilisation (billable hours)"],
+    description: [
+      "Persentase jam timesheet disetujui yang dapat ditagih ke pelanggan.",
+      "Share of your approved timesheet hours that are billable to customers.",
+    ],
+    area: PROJECT,
+    permission: "project.read",
+    dataset: "timesheets",
+    date: "date",
+    owner: "_userId",
+    unit: "percent",
+    better: "up",
+    selfService: true,
+    filters: [f("state", ["Disetujui"])],
+    measures: [
+      formula("v", "DIVIDE([bill], [all]) * 100"),
+      helper("bill", "sum", "hours", [f("billable", ["Ya"])]),
+      helper("all", "sum", "hours"),
+    ],
+  },
+  {
+    code: "project.tasks_on_time",
+    label: ["Tugas selesai tepat waktu", "Tasks done on time"],
+    description: [
+      "Persentase tugas proyek bertenggat yang Anda selesaikan paling lambat tanggal tenggatnya.",
+      "Share of your project tasks with a deadline that were completed by the deadline.",
+    ],
+    area: PROJECT,
+    permission: "project.read",
+    dataset: "project_tasks",
+    date: "doneDate",
+    owner: "_userId",
+    unit: "percent",
+    better: "up",
+    selfService: true,
+    filters: [f("onTime", ["Ya", "Tidak"])],
+    measures: [
+      formula("v", "DIVIDE([ok], [all]) * 100"),
+      helper("ok", "count", "*", [f("onTime", ["Ya"])]),
+      helper("all", "count", "*"),
+    ],
   },
 ];
 

@@ -43,6 +43,7 @@ export interface Dataset {
     | "inventory"
     | "mrp"
     | "quality"
+    | "project"
     | "maintenance"
     | "fleet";
   read: Permission;

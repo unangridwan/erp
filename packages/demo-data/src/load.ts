@@ -1725,6 +1725,200 @@ async function main() {
     );
   });
 
+  // Modul Proyek: tiga proyek contoh (per jam, milestone, nilai tetap) di perusahaan pertama yang punya kepala
+  // departemen ber-akun; anggota mencatat timesheet 4 minggu terakhir lewat akunnya sendiri, admin menyetujui,
+  // lalu faktur proyek dibuat. Dilewati bila perusahaan sudah punya proyek.
+  await stage("proyek", async () => {
+    const code = codes.find((x) => rows("Pengguna", x).filter((r) => str(r.employeeNumber)).length >= 2);
+    if (!code) return;
+    const companyId = company[code]!;
+    const a = api.as(companyId);
+    if ((await a.list("/projects")).length) {
+      log(`  ${code}: proyek sudah ada, dilewati`);
+      return;
+    }
+    const c = await refresh(code);
+    const heads = rows("Pengguna", code)
+      .filter((r) => str(r.employeeNumber) && c.employees.get(str(r.employeeNumber)))
+      .slice(0, 4)
+      .map((r) => ({
+        email: str(r.email),
+        password: str(r.password) || DEMO_PASSWORD,
+        employeeId: c.employees.get(str(r.employeeNumber))!,
+      }));
+    const users = await api.list("/users");
+    const managerId = users.find((u) => u.email === heads[0]!.email)?.id ?? null;
+    const partners = await a.list("/partners");
+    const customer = partners.find((p) => p.isCustomer && (!p.companyId || p.companyId === companyId));
+    const service = (await a.list("/products")).find(
+      (p) => p.productType === "service" && (!p.companyId || p.companyId === companyId),
+    );
+    if (!customer || !service) {
+      failures.push(`proyek ${code}: pelanggan/produk jasa tidak ditemukan`);
+      return;
+    }
+    // Empat minggu kerja terakhir s.d. akhir data transaksi (Senin–Jumat).
+    const end = new Date(`${TX_TO}T00:00:00Z`);
+    const lastMonday = new Date(end);
+    lastMonday.setUTCDate(end.getUTCDate() - ((end.getUTCDay() + 6) % 7));
+    const iso = (d: Date) => d.toISOString().slice(0, 10);
+    const weeks = [3, 2, 1, 0].map((back) => {
+      const mon = new Date(lastMonday);
+      mon.setUTCDate(mon.getUTCDate() - back * 7);
+      const days = [0, 1, 2, 3, 4].map((i) => iso(new Date(mon.getTime() + i * 86400000)));
+      return { from: days[0]!, to: iso(new Date(mon.getTime() + 6 * 86400000)), days };
+    });
+    const start = weeks[0]!.from;
+    const members = { members: heads.map((h) => ({ employeeId: h.employeeId })) };
+    const project = async (body: Record<string, unknown>) => {
+      const p = await a.post("/projects", {
+        partnerId: customer.id,
+        managerId,
+        productId: service.id,
+        dateStart: start,
+        ...body,
+      });
+      await a.put(`/projects/${p.id}/members`, members);
+      return p;
+    };
+    const tm = await attempt("proyek per jam", () =>
+      project({
+        name: "Pendampingan Teknis Kebun Mitra",
+        billingType: "time_material",
+        billRate: "600000",
+        budgetHours: "320",
+        budgetCost: "45000000",
+        dateEnd: "2026-12-31",
+        description: "Pendampingan agronomi & pemupukan di kebun mitra, ditagih per jam.",
+      }),
+    );
+    const ms = await attempt("proyek milestone", () =>
+      project({
+        name: "Sertifikasi Benih Musim Tanam 2027",
+        billingType: "milestone",
+        budgetHours: "200",
+        budgetCost: "30000000",
+        dateEnd: "2027-02-28",
+        description: "Sertifikasi benih bertahap: sampel, uji laboratorium, sertifikat.",
+      }),
+    );
+    const fx = await attempt("proyek nilai tetap", () =>
+      project({
+        name: "Pelatihan Petani Mitra 2026",
+        billingType: "fixed",
+        fixedPrice: "48000000",
+        budgetHours: "160",
+        budgetCost: "28000000",
+        dateEnd: "2026-11-30",
+        description: "Paket pelatihan budidaya untuk kelompok tani, nilai kontrak tetap.",
+      }),
+    );
+    const projects = [tm, ms, fx].filter(Boolean) as any[];
+    if (!projects.length) return;
+    const stages = await a.list("/project-stages");
+    const stage = (i: number) => stages[Math.min(i, stages.length - 1)]?.id ?? null;
+    const doneStage = stages.find((x) => x.isDone)?.id ?? stage(3);
+    const plan: [string, number, number][] = [
+      ["Survei & rencana kerja", 3, -20],
+      ["Pelaksanaan tahap 1", 3, -6],
+      ["Pelaksanaan tahap 2", 1, 10],
+      ["Laporan & evaluasi", 2, -2],
+      ["Serah terima ke pelanggan", 0, 25],
+    ];
+    const tasks = new Map<string, any[]>();
+    for (const p of projects) {
+      const list: any[] = [];
+      for (const [i, [name, st, deadline]] of plan.entries())
+        await attempt(`tugas ${p.code} ${name}`, async () => {
+          const due = new Date(end.getTime() + deadline * 86400000);
+          list.push(
+            await a.post("/project-tasks", {
+              projectId: p.id,
+              name,
+              stageId: st >= 3 ? doneStage : stage(st),
+              assigneeId: heads[i % heads.length]!.employeeId,
+              priority: i === 2 ? "high" : "normal",
+              dateDeadline: iso(due),
+              estimateHours: String(16 + i * 8),
+            }),
+          );
+        });
+      tasks.set(p.id, list);
+    }
+    // Timesheet dicatat oleh tiap anggota lewat akunnya sendiri; 3 minggu pertama diajukan & disetujui, minggu
+    // terakhir diajukan dan menunggu persetujuan.
+    for (const [hi, h] of heads.entries()) {
+      const me = new Api(API);
+      const ok = await attempt(`login ${h.email}`, () => me.login(h.email, h.password, SLUG));
+      if (ok === undefined && !me.token) continue;
+      me.company = companyId;
+      for (const [wi, w] of weeks.entries()) {
+        for (const [di, day] of w.days.entries()) {
+          const p = projects[(hi + di) % projects.length]!;
+          const list = tasks.get(p.id) ?? [];
+          const task = list[(wi + di) % Math.max(list.length, 1)];
+          const hours = 2 + ((hi * 3 + di * 2 + wi) % 5);
+          await attempt(`timesheet ${h.email} ${day}`, () =>
+            me.post("/me/timesheets", {
+              projectId: p.id,
+              taskId: task?.id ?? null,
+              date: day,
+              hours,
+              description: task ? `Mengerjakan ${task.name.toLowerCase()}` : "Pekerjaan proyek",
+              billable: di !== 4,
+            }),
+          );
+        }
+        await attempt(`ajukan timesheet ${h.email} ${w.from}`, () =>
+          me.post("/me/timesheets/submit", { from: w.from, to: w.to }),
+        );
+      }
+    }
+    const lastWeek = weeks[3]!.from;
+    for (const p of projects) {
+      const ids = ((await a.get(`/timesheets?projectId=${p.id}`)) as any[])
+        .filter((t) => t.state === "submitted" && t.date < lastWeek)
+        .map((t) => t.id);
+      if (ids.length)
+        await attempt(`setujui timesheet ${p.code}`, () => a.post("/timesheets/approve", { ids }));
+    }
+    // Faktur: per jam (terposting), milestone tercapai (draf), termin 40% nilai tetap (terposting).
+    if (tm)
+      await attempt("faktur proyek per jam", async () => {
+        const inv = await a.post(`/projects/${tm.id}/invoice`, { to: weeks[1]!.to, date: TX_TO });
+        await a.post(`/moves/${inv.moveId}/post`);
+      });
+    if (ms)
+      await attempt("milestone proyek", async () => {
+        const list = [
+          await a.post(`/projects/${ms.id}/milestones`, {
+            name: "Pengambilan sampel",
+            amount: "15000000",
+            sequence: 10,
+          }),
+          await a.post(`/projects/${ms.id}/milestones`, {
+            name: "Uji laboratorium",
+            amount: "20000000",
+            sequence: 20,
+          }),
+          await a.post(`/projects/${ms.id}/milestones`, {
+            name: "Sertifikat terbit",
+            amount: "25000000",
+            sequence: 30,
+            dateDeadline: "2027-02-15",
+          }),
+        ];
+        await a.post(`/project-milestones/${list[0].id}/reach`, { date: weeks[1]!.days[2] });
+        await a.post(`/projects/${ms.id}/invoice`, { date: TX_TO });
+      });
+    if (fx)
+      await attempt("faktur termin nilai tetap", async () => {
+        const inv = await a.post(`/projects/${fx.id}/invoice`, { percent: 40, date: TX_TO });
+        await a.post(`/moves/${inv.moveId}/post`);
+      });
+    log(`  ${code}: ${projects.length} proyek, ${heads.length} anggota, timesheet 4 minggu`);
+  });
+
   await stage("konsolidasi", async () => {
     const root = company[codes[0]!]!;
     api.company = root;
