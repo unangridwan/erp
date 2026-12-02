@@ -1096,13 +1096,18 @@ export class PayrollService {
     const add = (
       accountId: string,
       amount: Decimal,
-      dims: { branchId: string | null; businessUnitId: string | null; costCenterId?: string | null } = {
+      dims: {
+        branchId: string | null;
+        businessUnitId: string | null;
+        costCenterId?: string | null;
+        projectId?: string | null;
+      } = {
         branchId: null,
         businessUnitId: null,
       },
       program = "",
     ) => {
-      const key = `${accountId}|${dims.branchId ?? ""}|${dims.businessUnitId ?? ""}|${program}|${dims.costCenterId ?? ""}`;
+      const key = `${accountId}|${dims.branchId ?? ""}|${dims.businessUnitId ?? ""}|${program}|${dims.costCenterId ?? ""}|${dims.projectId ?? ""}`;
       entries.set(key, (entries.get(key) ?? d(0)).plus(amount));
     };
     const bpjsAccounts = (code: string) =>
@@ -1181,7 +1186,8 @@ export class PayrollService {
             .map((l) => l.line.expenseClaimId!),
         ),
       ];
-      for (const x of await this.expenses.accountTotals(tx, claimIds)) add(x.accountId, d(x.amount), dims);
+      for (const x of await this.expenses.accountTotals(tx, claimIds))
+        add(x.accountId, d(x.amount), { ...dims, projectId: x.projectId });
       add(s.salaryPayableAccountId, d(slip.net).negated());
     }
     // Klaim yang dibayar lewat slip harus masih disetujui & belum dibayar (mis. tidak dibatalkan setelah dihitung).
@@ -1207,7 +1213,8 @@ export class PayrollService {
     const journalLines = [...entries.entries()]
       .filter(([, v]) => !v.isZero())
       .map(([key, v]) => {
-        const [accountId, branchId, businessUnitId, program, costCenterId] = key.split("|") as [
+        const [accountId, branchId, businessUnitId, program, costCenterId, projectId] = key.split("|") as [
+          string,
           string,
           string,
           string,
@@ -1227,6 +1234,7 @@ export class PayrollService {
           branchId: branchId || null,
           businessUnitId: businessUnitId || null,
           costCenterId: costCenterId || null,
+          projectId: projectId || null,
         };
       });
     if (!journalLines.length) throw new BadRequestException("Slip gaji masih kosong; isi selisih koreksinya");

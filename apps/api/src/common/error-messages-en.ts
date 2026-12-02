@@ -1554,4 +1554,13 @@ export const MESSAGES_EN: Record<string, string> = {
   "Isi nilai kontrak proyek": "Enter the project contract value",
   "Anggota ganda": "Duplicate member",
   "Maksimal 24 jam": "At most 24 hours",
+  "Proyek tidak ditemukan atau sudah dibatalkan": "Project not found or cancelled",
+  "Proyek ini tidak ditagih ke pelanggan": "This project is not billed to a customer",
+  "Tidak ada yang bisa ditagih untuk proyek ini": "Nothing to invoice for this project",
+  "Milestone sudah ditagih": "The milestone has already been invoiced",
+  "Hanya manajer proyek yang bisa menagih proyek ini": "Only the project manager can invoice this project",
+  "Butuh hak tulis akuntansi untuk membuat faktur": "Accounting write access is required to create invoices",
+  "Milestone tidak ditemukan": "Milestone not found",
+  "Isi produk jasa di data proyek untuk membuat faktur":
+    "Set a service product on the project to create invoices",
 };

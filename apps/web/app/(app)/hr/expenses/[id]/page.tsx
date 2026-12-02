@@ -35,6 +35,7 @@ interface Claim {
     amount: string;
     note: string | null;
     attachmentName: string | null;
+    projectId?: string | null;
   }[];
   approval: {
     step: number;
@@ -163,6 +164,7 @@ export default function ExpenseClaimPage() {
               amount: String(Number(x.amount)),
               note: x.note ?? "",
               attachmentName: x.attachmentName,
+              projectId: x.projectId ?? "",
             })),
           }}
           onSaved={() => {

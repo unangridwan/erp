@@ -247,8 +247,8 @@ _Sudah dibuat dari daftar ini:_
 _Belum:_
 
 - POS.
-- Project & Timesheet: 🟡 sedang dibangun (D1a: proyek, tugas, timesheet — migrasi 0097; D1b penagihan &
-  profitabilitas; D1c BI/KPI/demo).
+- Project & Timesheet: 🟡 sedang dibangun (✅ D1a proyek, tugas, timesheet — 0097; ✅ D1b biaya, penagihan &
+  profitabilitas — 0098; D1c BI/KPI/demo).
 - Website/e-commerce.
 - Document management.
 - Aplikasi mobile.
@@ -742,6 +742,11 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   biaya, cara penagihan), anggota dengan tarif biaya/tagih, kanban tugas (tahap per perusahaan), timesheet mingguan di
   portal (anggota saja, maks. 24 jam/hari), pengajuan → persetujuan manajer proyek (bukan milik sendiri) dengan biaya
   per jam dibekukan (tarif anggota atau upah ÷ 173/÷ 7), ringkasan proyek; hak `project.*` & peran Manajer Proyek.
+
+- [x] Modul Proyek D1b (migrasi 0098): dimensi proyek pada baris jurnal, SO, PO, dan klaim biaya (faktur/tagihan
+  mewarisi; klaim tunai, payroll, dan kasbon membebani proyek); milestone; draf faktur pelanggan per jam / milestone /
+  termin % (penanda per faktur, aman terhadap draf diubah, dihapus, atau dibalik); profitabilitas per proyek & laporan
+  semua proyek (pendapatan, biaya tenaga kerja & langsung, margin, WIP).
 
 ## Rekomendasi berikutnya — SDM & Payroll
 

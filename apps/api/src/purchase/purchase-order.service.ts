@@ -691,6 +691,7 @@ export class PurchaseOrderService implements OnModuleInit {
           taxIds: l.taxIds,
           businessUnitId: order.businessUnitId,
           costCenterId: order.costCenterId,
+          projectId: order.projectId,
           branchId: order.branchId,
           uomId: l.uomId,
         })),
@@ -937,6 +938,7 @@ export class PurchaseOrderService implements OnModuleInit {
           taxIds: l.taxIds,
           businessUnitId: order.businessUnitId,
           costCenterId: order.costCenterId,
+          projectId: order.projectId,
           branchId: order.branchId,
           uomId: l.uomId,
         })),
@@ -1094,7 +1096,12 @@ export class PurchaseOrderService implements OnModuleInit {
     const warehouseId = input.warehouseId ?? (await this.stock.defaultWarehouse(tx, companyId)).id;
     await this.stock.warehouse(tx, warehouseId, companyId);
     await assertDimensions(tx, companyId, [
-      { businessUnitId: input.businessUnitId, branchId: input.branchId, costCenterId: input.costCenterId },
+      {
+        businessUnitId: input.businessUnitId,
+        branchId: input.branchId,
+        costCenterId: input.costCenterId,
+        projectId: input.projectId,
+      },
     ]);
     const found = await resolveContract(tx, {
       companyId,
@@ -1236,6 +1243,7 @@ export class PurchaseOrderService implements OnModuleInit {
         branchId: input.branchId ?? null,
         businessUnitId: input.businessUnitId ?? null,
         costCenterId: input.costCenterId ?? null,
+        projectId: input.projectId ?? null,
         contractId: found && (found.explicit || usedContract) ? found.contract.id : null,
         amountUntaxed: d(result.amountUntaxed).toFixed(2),
         amountTax: d(result.amountTax).toFixed(2),

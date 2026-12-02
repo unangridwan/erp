@@ -341,6 +341,7 @@ export const scheduledActivities = pgTable("scheduled_activities", {
 export const saleOrders = pgTable("sale_orders", {
   custom: jsonb("custom").$type<Record<string, unknown>>().notNull().default({}),
   id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id"),
   tenantId: tenantId(),
   companyId: uuid("company_id").notNull(),
   name: text("name").notNull(),

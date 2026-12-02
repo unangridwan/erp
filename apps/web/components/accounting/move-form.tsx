@@ -42,6 +42,7 @@ interface MoveLine {
   businessUnitId: string | null;
   costCenterId: string | null;
   profitCenterId: string | null;
+  projectId?: string | null;
   deferralStart: string | null;
   deferralEnd: string | null;
   deferralAccountId: string | null;
@@ -86,6 +87,7 @@ interface InvoiceLine {
   businessUnitId: string;
   costCenterId: string;
   profitCenterId: string;
+  projectId: string;
   deferralStart: string;
   deferralEnd: string;
 }
@@ -99,6 +101,7 @@ interface EntryLine {
   businessUnitId: string;
   costCenterId: string;
   profitCenterId: string;
+  projectId: string;
 }
 
 const emptyInvoiceLine = (): InvoiceLine => ({
@@ -113,6 +116,7 @@ const emptyInvoiceLine = (): InvoiceLine => ({
   businessUnitId: "",
   costCenterId: "",
   profitCenterId: "",
+  projectId: "",
   deferralStart: "",
   deferralEnd: "",
 });
@@ -126,6 +130,7 @@ const emptyEntryLine = (): EntryLine => ({
   businessUnitId: "",
   costCenterId: "",
   profitCenterId: "",
+  projectId: "",
 });
 const orNull = (v: string) => (v === "" ? null : v);
 
@@ -147,6 +152,10 @@ export function MoveForm({ id, newType }: { id: string; newType: string }) {
   const branches = useOptions<{ id: string; name: string; companyId: string }>("/branches");
   const costCenters = useOptions<{ id: string; code: string; name: string }>("/cost-centers");
   const profitCenters = useOptions<{ id: string; code: string; name: string }>("/profit-centers");
+  /** Proyek aktif (kosong bila tidak punya hak proyek): biaya/pendapatan baris dibebankan ke proyek. */
+  const projects = useOptions<{ id: string; code: string; name: string; state: string }>(
+    "/projects?state=all",
+  ).filter((p) => p.state !== "cancel");
 
   const [header, setHeader] = useState({
     partnerId: "",
@@ -194,6 +203,7 @@ export function MoveForm({ id, newType }: { id: string; newType: string }) {
               businessUnitId: x.businessUnitId ?? "",
               costCenterId: x.costCenterId ?? "",
               profitCenterId: x.profitCenterId ?? "",
+              projectId: x.projectId ?? "",
             })),
           );
         } else {
@@ -215,6 +225,7 @@ export function MoveForm({ id, newType }: { id: string; newType: string }) {
                 businessUnitId: x.businessUnitId ?? "",
                 costCenterId: x.costCenterId ?? "",
                 profitCenterId: x.profitCenterId ?? "",
+                projectId: x.projectId ?? "",
                 deferralStart: x.deferralStart ?? "",
                 deferralEnd: x.deferralEnd ?? "",
               })),
@@ -278,6 +289,7 @@ export function MoveForm({ id, newType }: { id: string; newType: string }) {
             businessUnitId: orNull(x.businessUnitId),
             costCenterId: orNull(x.costCenterId),
             profitCenterId: orNull(x.profitCenterId),
+            projectId: orNull(x.projectId),
           })),
       };
     }
@@ -304,6 +316,7 @@ export function MoveForm({ id, newType }: { id: string; newType: string }) {
         businessUnitId: orNull(x.businessUnitId),
         costCenterId: orNull(x.costCenterId),
         profitCenterId: orNull(x.profitCenterId),
+        projectId: orNull(x.projectId),
         deferralStart: orNull(x.deferralStart),
         deferralEnd: orNull(x.deferralEnd),
       })),
@@ -587,6 +600,23 @@ export function MoveForm({ id, newType }: { id: string; newType: string }) {
                           </select>
                           {err(`lines.${i}.accountId`)}
                           {err(`lines.${i}`)}
+                          {projects.length > 0 && (
+                            <select
+                              className="line-center"
+                              disabled={!editable}
+                              aria-label={l("Proyek", "Project")}
+                              value={x.projectId}
+                              onChange={(e) => setEnt(i, { projectId: e.target.value })}
+                            >
+                              <option value="">{l("Proyek: —", "Project: —")}</option>
+                              {projects.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.code} {p.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          {err(`lines.${i}.projectId`)}
                         </td>
                         <td>
                           <input
@@ -831,8 +861,25 @@ export function MoveForm({ id, newType }: { id: string; newType: string }) {
                                   ))}
                                 </select>
                               )}
+                          {projects.length > 0 && (
+                            <select
+                              className="line-center"
+                              disabled={!editable}
+                              aria-label={l("Proyek", "Project")}
+                              value={x.projectId}
+                              onChange={(e) => setInv(i, { projectId: e.target.value })}
+                            >
+                              <option value="">{l("Proyek: —", "Project: —")}</option>
+                              {projects.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.code} {p.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
                           {err(`lines.${i}.costCenterId`)}
                           {err(`lines.${i}.profitCenterId`)}
+                          {err(`lines.${i}.projectId`)}
                         </td>
                         <td>
                           <input

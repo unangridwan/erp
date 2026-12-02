@@ -51,6 +51,7 @@ interface Order {
   custom?: CustomValues;
   businessUnitId?: string | null;
   profitCenterId?: string | null;
+  projectId?: string | null;
   name: string;
   state: "draft" | "sent" | "sale" | "cancel";
   partnerId: string;
@@ -152,6 +153,7 @@ export function OrderForm(props: { id: string; leadId?: string; partnerId?: stri
     clientOrderRef: "",
     note: "",
     branchId: "",
+    projectId: "",
     warehouseId: "",
   });
   // Field yang belum diubah user pada penawaran baru mengikuti bawaan pelanggan.
@@ -176,6 +178,9 @@ export function OrderForm(props: { id: string; leadId?: string; partnerId?: stri
   const users = useOptions<{ id: string; name: string }>("/users/options");
   const teams = useOptions<{ id: string; name: string }>("/sales-teams");
   const branches = useOptions<{ id: string; name: string }>("/branches");
+  const projects = useOptions<{ id: string; code: string; name: string; state: string }>(
+    "/projects?state=all",
+  ).filter((p) => p.state !== "cancel");
   const warehouses = useOptions<{ id: string; code: string; name: string }>("/warehouses");
   const saleTaxes = taxes.filter((t) => t.typeTaxUse === "sale");
 
@@ -196,6 +201,7 @@ export function OrderForm(props: { id: string; leadId?: string; partnerId?: stri
           clientOrderRef: o.clientOrderRef ?? "",
           note: o.note ?? "",
           branchId: o.branchId ?? "",
+          projectId: o.projectId ?? "",
           warehouseId: o.warehouseId ?? "",
         });
         setLines(
@@ -235,6 +241,7 @@ export function OrderForm(props: { id: string; leadId?: string; partnerId?: stri
       clientOrderRef: orNull(header.clientOrderRef),
       note: orNull(header.note),
       branchId: orNull(header.branchId),
+      projectId: orNull(header.projectId),
       // Tidak diedit di form ini, tetapi wajib dikirim ulang: server mengganti nilai yang tidak dikirim dengan kosong.
       ...(order
         ? { businessUnitId: order.businessUnitId ?? null, profitCenterId: order.profitCenterId ?? null }
@@ -667,6 +674,23 @@ export function OrderForm(props: { id: string; leadId?: string; partnerId?: stri
               </select>
               {err("branchId")}
             </label>
+            {projects.length > 0 && (
+              <label className="field">
+                <span>{l("Proyek", "Project")}</span>
+                <select
+                  value={header.projectId}
+                  onChange={(e) => setHeader((h) => ({ ...h, projectId: e.target.value }))}
+                >
+                  <option value="">—</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.code} {p.name}
+                    </option>
+                  ))}
+                </select>
+                {err("lines.0.projectId")}
+              </label>
+            )}
             <label className="field">
               <span>{l("Dikirim dari gudang", "Ship from warehouse")}</span>
               <select

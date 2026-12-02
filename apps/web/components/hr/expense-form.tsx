@@ -12,6 +12,8 @@ export interface ClaimLineForm {
   date: string;
   amount: string;
   note: string;
+  /** Proyek yang dibebani (kosong = tanpa proyek). */
+  projectId?: string;
   attachmentName?: string | null;
   attachment?: { name: string; type: string; data: string } | null;
 }
@@ -80,6 +82,14 @@ export function ExpenseClaimForm(props: {
       () => setAdvances([]),
     );
   }, [props.chooseEmployee, form.employeeId, form.advanceId]);
+  // Proyek yang bisa dibebani: proyek berjalan tempat karyawan menjadi anggota (portal), atau semua proyek aktif (HR).
+  const [projects, setProjects] = useState<{ id: string; code: string; name: string }[]>([]);
+  useEffect(() => {
+    const load = props.chooseEmployee
+      ? api<{ id: string; code: string; name: string; state: string }[]>("/projects?state=active")
+      : api<{ id: string; code: string; name: string; state: string }[]>("/me/timesheet-projects");
+    load.then(setProjects, () => setProjects([]));
+  }, [props.chooseEmployee]);
   const setLine = (i: number, patch: Partial<ClaimLineForm>) =>
     setForm((f) => ({ ...f, lines: f.lines.map((x, j) => (j === i ? { ...x, ...patch } : x)) }));
 
@@ -100,6 +110,7 @@ export function ExpenseClaimForm(props: {
           date: x.date,
           amount: x.amount,
           note: x.note || null,
+          projectId: x.projectId || null,
           ...(x.attachment ? { attachment: x.attachment } : {}),
         })),
       };
@@ -191,6 +202,7 @@ export function ExpenseClaimForm(props: {
               <th>{l("Tanggal", "Date")}</th>
               <th className="num">{l("Jumlah", "Amount")}</th>
               <th>{l("Catatan", "Note")}</th>
+              {projects.length > 0 && <th>{l("Proyek", "Project")}</th>}
               <th>{l("Bukti", "Receipt")}</th>
               <th />
             </tr>
@@ -239,6 +251,22 @@ export function ExpenseClaimForm(props: {
                     onChange={(e) => setLine(i, { note: e.target.value })}
                   />
                 </td>
+                {projects.length > 0 && (
+                  <td>
+                    <select
+                      aria-label={l("Proyek", "Project")}
+                      value={x.projectId ?? ""}
+                      onChange={(e) => setLine(i, { projectId: e.target.value })}
+                    >
+                      <option value="">—</option>
+                      {projects.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.code} {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                )}
                 <td>
                   <input
                     type="file"

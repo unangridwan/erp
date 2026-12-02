@@ -483,7 +483,21 @@ status, biaya vs anggaran, progres tugas, serta jam per anggota & per tugas.
 | `GET /timesheets`, `GET /timesheets/to-approve`, `POST /timesheets/{approve,reject}`                                | Semua timesheet & persetujuan manajer proyek            |
 
 Hak akses: `project.read` (lihat), `project.write` (kelola proyek & tugas), `project.manage` (tahap, semua persetujuan);
-peran bawaan **Manajer Proyek**. Penagihan & profitabilitas proyek menyusul (PR D1b).
+peran bawaan **Manajer Proyek**.
+
+**Biaya, penagihan & profitabilitas (migrasi 0098).** Proyek menjadi dimensi akuntansi (`project_id`) pada baris jurnal,
+SO, PO, dan baris klaim biaya: faktur dari SO dan tagihan dari PO mewarisi proyeknya; klaim biaya (dibayar tunai, lewat
+slip gaji, atau penyelesaian kasbon) membebani proyek per baris. Tab **Keuangan** proyek menampilkan pendapatan & biaya
+langsung (jurnal terposting bertanda proyek), biaya tenaga kerja (timesheet disetujui), margin, dan WIP, serta membuat
+**draf faktur pelanggan**: per jam (timesheet disetujui & belum ditagih × tarif), per **milestone** tercapai, atau
+**termin %** nilai kontrak. Timesheet/milestone ditandai dengan fakturnya — tidak ditagih dua kali; bila faktur
+dihapus atau dibalik, bisa ditagih lagi. Laporan **Profitabilitas Proyek** merangkum semua proyek.
+
+| Endpoint                                                                                                          | Keterangan                                             |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `GET/POST /projects/:id/milestones`, `PATCH/DELETE /project-milestones/:id`, `POST /project-milestones/:id/reach` | Milestone penagihan                                    |
+| `GET /projects/:id/billable?to=&percent=`, `POST /projects/:id/invoice`                                           | Pratinjau & draf faktur (manajer + `accounting.write`) |
+| `GET /projects/:id/profitability?from=&to=`, `GET /project-profitability?from=&to=&state=`                        | Profitabilitas per proyek & laporan semua proyek       |
 
 ### CRM & Penjualan (Fase 2)
 

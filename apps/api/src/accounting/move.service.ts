@@ -398,6 +398,7 @@ export class MoveService {
           branchId: line.branchId,
           costCenterId: line.costCenterId,
           profitCenterId: line.profitCenterId,
+          projectId: line.projectId,
           icCompanyId: line.icCompanyId,
         };
         // Akun asal menerima saldo yang sama dengan baris faktur; akun penangguhan dikurangi.
@@ -615,6 +616,7 @@ export class MoveService {
         branchId: l.branchId ?? null,
         costCenterId: l.costCenterId ?? null,
         profitCenterId: l.profitCenterId ?? null,
+        projectId: l.projectId ?? null,
         icCompanyId: partner?.icCompanyId ?? null,
       });
     }
@@ -744,6 +746,7 @@ export class MoveService {
           branchId: l.branchId ?? null,
           costCenterId: l.costCenterId ?? null,
           profitCenterId: l.profitCenterId ?? null,
+          projectId: l.projectId ?? null,
           deferralStart: l.deferralStart ?? null,
           deferralEnd: l.deferralEnd ?? null,
         },

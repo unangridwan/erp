@@ -193,3 +193,23 @@ export const timesheetIdsSchema = z.object({
   ids: z.array(z.string().uuid()).min(1).max(1000),
   reason: z.string().trim().max(500).nullish(),
 });
+
+const amount = z
+  .union([z.string(), z.number()])
+  .transform((v) => (typeof v === "number" ? v.toFixed(2) : v.trim()))
+  .refine((v) => /^\d+(\.\d{1,2})?$/.test(v), "Angka tidak valid (maks. 2 desimal, tidak negatif)");
+
+export const projectMilestoneSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  amount,
+  dateDeadline: z.string().date().nullish(),
+  sequence: z.coerce.number().int().min(0).max(100000).default(10),
+});
+
+/** Buat faktur proyek: T&M sampai tanggal `to`, milestone terpilih, atau termin % nilai kontrak. */
+export const projectInvoiceSchema = z.object({
+  to: z.string().date().nullish(),
+  date: z.string().date().nullish(),
+  milestoneIds: z.array(z.string().uuid()).max(200).optional(),
+  percent: z.coerce.number().positive().max(100).nullish(),
+});

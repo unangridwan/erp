@@ -1037,6 +1037,7 @@ export const expenseClaims = pgTable("expense_claims", {
 
 export const expenseClaimLines = pgTable("expense_claim_lines", {
   id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id"),
   tenantId: tenantId(),
   claimId: uuid("claim_id").notNull(),
   categoryId: uuid("category_id").notNull(),

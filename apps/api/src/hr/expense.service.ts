@@ -17,7 +17,7 @@ import {
 import { Decimal } from "decimal.js";
 import type { z } from "zod";
 import { ActivityService } from "../activity/activity.service.js";
-import { assertCompanyJournal, fieldError } from "../accounting/context.js";
+import { assertCompanyJournal, assertDimensions, fieldError } from "../accounting/context.js";
 import { MoveService } from "../accounting/move.service.js";
 import { currentContext } from "../common/request-context.js";
 import { SequenceService } from "../sequences/sequence.service.js";
@@ -277,6 +277,7 @@ export class ExpenseService {
             branchId: employee!.branchId,
             businessUnitId: employee!.businessUnitId,
             costCenterId: costCenter,
+            projectId: x.projectId,
           })),
           {
             accountId: journal.defaultAccountId,
@@ -303,12 +304,13 @@ export class ExpenseService {
       .select({
         claimId: CL.claimId,
         accountId: schema.expenseCategories.accountId,
+        projectId: CL.projectId,
         amount: sql<string>`sum(${CL.amount})::text`,
       })
       .from(CL)
       .innerJoin(schema.expenseCategories, eq(schema.expenseCategories.id, CL.categoryId))
       .where(inArray(CL.claimId, claimIds))
-      .groupBy(CL.claimId, schema.expenseCategories.accountId);
+      .groupBy(CL.claimId, schema.expenseCategories.accountId, CL.projectId);
   }
 
   async attachment(tx: Db, id: string, lineId: string) {
@@ -408,6 +410,11 @@ export class ExpenseService {
         );
       if (!category?.active) throw fieldError(`lines.${i}.categoryId`, "Kategori klaim tidak ditemukan");
     }
+    await assertDimensions(
+      tx,
+      claim.companyId,
+      lines.map((l) => ({ projectId: l.projectId })),
+    );
     const old = await tx.select().from(CL).where(eq(CL.claimId, claimId));
     await tx.delete(CL).where(eq(CL.claimId, claimId));
     await tx.insert(CL).values(
@@ -419,6 +426,7 @@ export class ExpenseService {
           date: l.date,
           amount: l.amount,
           note: l.note ?? null,
+          projectId: l.projectId ?? null,
           attachment: l.attachment ? Buffer.from(l.attachment.data, "base64") : (kept?.attachment ?? null),
           attachmentName: l.attachment?.name ?? kept?.attachmentName ?? null,
           attachmentType: l.attachment?.type ?? kept?.attachmentType ?? null,
