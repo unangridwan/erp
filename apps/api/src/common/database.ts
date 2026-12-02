@@ -10,6 +10,7 @@ import {
 import { createDb, withTenant, type Db } from "@erp/db";
 import { pendingMigrations } from "@erp/db/migrate";
 import { CONFIG, loadConfig, type AppConfig } from "../config.js";
+import { metrics } from "./observability.js";
 import { currentContext } from "./request-context.js";
 
 /** Koneksi pemilik schema. Hanya untuk operasi lintas tenant (signup, login lookup). */
@@ -61,7 +62,20 @@ class DbLifecycle implements OnApplicationBootstrap, OnApplicationShutdown {
     {
       provide: "PG_HANDLE",
       inject: [CONFIG],
-      useFactory: (config: AppConfig) => createDb(config.databaseUrl, { onnotice: () => {} }),
+      useFactory: (config: AppConfig) => {
+        metrics.setGauge("db_pool_max_connections", config.db.poolMax);
+        metrics.setGauge("db_statement_timeout_ms", config.db.statementTimeoutMs);
+        return createDb(config.databaseUrl, {
+          onnotice: () => {},
+          max: config.db.poolMax,
+          idle_timeout: config.db.idleTimeoutSec,
+          connect_timeout: config.db.connectTimeoutSec,
+          // Kueri yang macet dihentikan server agar tidak menahan koneksi pool (0 = tanpa batas).
+          ...(config.db.statementTimeoutMs
+            ? { connection: { statement_timeout: config.db.statementTimeoutMs } }
+            : {}),
+        });
+      },
     },
     { provide: OWNER_DB, inject: ["PG_HANDLE"], useFactory: (h: ReturnType<typeof createDb>) => h.db },
     { provide: "PG_CLIENT", inject: ["PG_HANDLE"], useFactory: (h: ReturnType<typeof createDb>) => h.client },

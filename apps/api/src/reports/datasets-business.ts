@@ -1801,7 +1801,7 @@ const POS_KIND: Record<string, string> = {
   card: "Kartu kredit",
   transfer: "Transfer",
 };
-const POS_DATE_SQL = (tz: string, col: string) => sql.raw(`(${col} at time zone '${tz.replace(/'/g, "")}')`);
+const POS_DATE_SQL = (tz: string, col: string) => sql`(${sql.raw(col)} at time zone ${tz})`;
 
 /** Struk kasir: satu baris per transaksi (retur bernilai negatif); pemilik = kasir yang melayani. */
 function posOrdersDataset(): Dataset {

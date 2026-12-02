@@ -15,7 +15,7 @@ import { and, asc, desc, eq, isNull, schema, sql, type Db } from "@erp/db";
 import { employeeInviteSchema, inviteSchema, userCreateSchema } from "@erp/shared";
 import { ActivityService } from "../activity/activity.service.js";
 import { RequirePermission } from "../auth/decorators.js";
-import { hashPassword } from "../auth/password.js";
+import { assertPasswordContext, hashPassword } from "../auth/password.js";
 import { assertUserLimit } from "../billing/limits.js";
 import { assertRefsVisible } from "../common/crud.js";
 import { issueTenantToken } from "../common/crypto.js";
@@ -100,6 +100,7 @@ export class UsersController {
   @RequirePermission("user.write")
   async create(@Body() body: unknown) {
     const input = parse(userCreateSchema, body);
+    assertPasswordContext(input.password, { email: input.email });
     const passwordHash = await hashPassword(input.password);
     return this.tenantDb.run(async (tx) => {
       await this.assertGrantable(tx, input.roleIds, input.companyIds);

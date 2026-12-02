@@ -76,6 +76,11 @@ export class RedisRateStore implements RateStore {
   }
 }
 
+/** URL Redis yang dipakai aplikasi; kosong = Redis tidak dikonfigurasi (hitungan di memori proses). */
+export function redisUrl(env: NodeJS.ProcessEnv = process.env) {
+  return env.RATE_LIMIT_REDIS_URL || (env.NODE_ENV === "production" ? env.REDIS_URL : undefined) || undefined;
+}
+
 /** Satu koneksi Redis per URL untuk seluruh proses (RateLimiter bisa diinstansiasi beberapa modul). */
 const shared = new Map<string, { store: RedisRateStore; users: number }>();
 
@@ -106,10 +111,7 @@ export class RateLimiter implements OnApplicationShutdown {
   private warnedAt = 0;
 
   constructor(@Optional() @Inject(RATE_STORE) store?: RateStore) {
-    this.url =
-      process.env.RATE_LIMIT_REDIS_URL ||
-      (process.env.NODE_ENV === "production" ? process.env.REDIS_URL : undefined) ||
-      undefined;
+    this.url = redisUrl();
     this.store = store ?? (this.url ? redisStore(this.url) : this.fallback);
   }
 

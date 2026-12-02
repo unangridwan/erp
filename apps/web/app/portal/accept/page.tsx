@@ -45,8 +45,8 @@ export default function PortalAcceptPage() {
         {token && (
           <>
             <label className="field">
-              <span>{l("Buat password (min. 8 karakter)", "Create a password (min. 8 characters)")}</span>
-              <input name="password" type="password" minLength={8} required autoComplete="new-password" />
+              <span>{l("Buat password (min. 10 karakter)", "Create a password (min. 10 characters)")}</span>
+              <input name="password" type="password" minLength={10} required autoComplete="new-password" />
             </label>
             <button className="primary" disabled={busy}>
               {busy ? l("Memproses…", "Processing…") : l("Aktifkan & masuk", "Activate & sign in")}

@@ -766,6 +766,12 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   procure-to-pay, kasir, dokumen + tautan berbagi publik, payroll, tampilan ponsel; job CI `e2e` dengan artefak trace
   saat gagal.
 
+- [x] Kesiapan produksi G2 (migrasi 0101) — indeks untuk kolom relasi `/links` & pencarian umum (dijaga test audit
+  indeks), pool Postgres yang bisa diatur + `statement_timeout` (503 & metrik), `/health/ready` memeriksa migrasi
+  tertunda & Redis, layanan Redis di compose produksi, kebijakan kata sandi (≥ 10 karakter, bukan sandi umum, tanpa
+  email/tenant), validasi zona waktu & parameter SQL, test audit rute (`@Public`, rate limit, `@RequirePermission`);
+  CSP nonce didokumentasikan (belum dipakai karena memaksa render dinamis).
+
 - [x] Modul baru F1a — Dokumen/DMS (migrasi 0100): folder bertingkat dengan hak akses terbatas (pengguna/peran/
   departemen, diwariskan), unggah mentah tarik & lepas dengan cek tipe isi (magic bytes) & dedupe sha256, dokumen
   bernomor dengan jenis/tag/masa berlaku, versi (unduh/pulihkan), pratinjau PDF/gambar, pencarian & Ctrl K, tempat

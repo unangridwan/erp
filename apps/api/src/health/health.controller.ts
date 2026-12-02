@@ -1,4 +1,5 @@
 import {
+  type OnApplicationShutdown,
   Controller,
   Get,
   Headers,
@@ -9,14 +10,23 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { sql, type Db } from "@erp/db";
+import { migrationFiles } from "@erp/db/migrate";
 import type { Response } from "express";
+import { Redis } from "ioredis";
 import { Public } from "../auth/decorators.js";
 import { OWNER_DB } from "../common/database.js";
 import { metrics } from "../common/observability.js";
+import { redisUrl } from "../common/rate-limiter.js";
 import { CONFIG, type AppConfig } from "../config.js";
 
+type Check = "ok" | "unreachable" | "skipped";
+
 @Controller()
-export class HealthController {
+export class HealthController implements OnApplicationShutdown {
+  private files?: string[];
+  private redis?: Redis;
+  private redisFor?: string;
+
   constructor(
     @Inject(OWNER_DB) private readonly db: Db,
     @Inject(CONFIG) private readonly config: AppConfig,
@@ -29,18 +39,70 @@ export class HealthController {
     return { status: "ok", service: "erp-api", time: new Date().toISOString() };
   }
 
-  /** Readiness: database terjangkau dan migrasi terpasang (untuk load balancer / orkestrator). */
+  /**
+   * Readiness untuk load balancer / orkestrator: database terjangkau, semua migrasi build ini sudah diterapkan, dan
+   * Redis (bila dikonfigurasi) menjawab. Gagal salah satu → 503 dengan rincian per pemeriksaan.
+   */
   @Public()
   @Get("health/ready")
   async ready() {
+    const [db, redis] = await Promise.all([this.checkDb(), this.checkRedis()]);
+    const ok = db.database === "ok" && db.pending.length === 0 && redis !== "unreachable";
+    const body = {
+      status: ok ? "ok" : "error",
+      database: db.database,
+      migrations: db.migrations,
+      pendingMigrations: db.pending,
+      redis,
+    };
+    if (!ok) throw new ServiceUnavailableException(body);
+    return body;
+  }
+
+  private async checkDb(): Promise<{ database: Check; migrations: number; pending: string[] }> {
     try {
-      const [row] = await this.db.execute<{ migrations: number }>(
-        sql`select count(*)::int as migrations from _migrations`,
+      const applied = new Set(
+        [...(await this.db.execute<{ name: string }>(sql`select name from _migrations`))].map((r) => r.name),
       );
-      return { status: "ok", database: "ok", migrations: row?.migrations ?? 0 };
+      this.files ??= await migrationFiles().catch(() => []);
+      return { database: "ok", migrations: applied.size, pending: this.files.filter((f) => !applied.has(f)) };
     } catch {
-      throw new ServiceUnavailableException({ status: "error", database: "unreachable" });
+      return { database: "unreachable", migrations: 0, pending: [] };
     }
+  }
+
+  private async checkRedis(): Promise<Check> {
+    const url = redisUrl();
+    if (!url) return "skipped";
+    if (this.redis && this.redisFor !== url) {
+      this.redis.disconnect();
+      this.redis = undefined;
+    }
+    this.redisFor = url;
+    this.redis ??= new Redis(url, {
+      lazyConnect: true,
+      maxRetriesPerRequest: 0,
+      enableOfflineQueue: false,
+      connectTimeout: 2000,
+      retryStrategy: () => null,
+    }).on("error", () => undefined);
+    try {
+      if (this.redis.status !== "ready") {
+        this.redis.disconnect();
+        await this.redis.connect();
+      }
+      const pong = await Promise.race([
+        this.redis.ping(),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 2000).unref()),
+      ]);
+      return pong === "PONG" ? "ok" : "unreachable";
+    } catch {
+      return "unreachable";
+    }
+  }
+
+  async onApplicationShutdown() {
+    this.redis?.disconnect();
   }
 
   /** Metrik Prometheus; aktif bila METRICS_TOKEN di-set (Authorization: Bearer <token>). */

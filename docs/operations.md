@@ -36,6 +36,8 @@ docker compose -f infra/docker-compose.prod.yml --env-file .env.prod up -d --bui
 | `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL_DAYS`                                                                                                                                                             |       | Umur access token (bawaan `15m`) dan refresh token (bawaan 30 hari)                                                                                                                                                                                                                                                                                                          |
 | `BILLING_SCHEDULER`, `HR_REMINDER_SCHEDULER`, `WEBHOOK_SCHEDULER`, `REPORT_SCHEDULER`, `NOTIFY_EMAIL_SCHEDULER`, `AUTOMATION_SCHEDULER`, `MAINTENANCE_SCHEDULER`, `SUPPORT_SCHEDULER`, `ALERT_SCHEDULER` |       | `off` mematikan penjadwal dalam proses API: tagihan, pengingat SDM (juga akrual cuti, auto-checkout absensi, pengingat armada), pengiriman webhook, laporan terjadwal, email notifikasi (tiap menit), aturan otomatis (tiap 30 detik), rencana perawatan (tiap jam), SLA & tutup otomatis tiket layanan (tiap 5 menit), peringatan dini (tiap jam, sekali sehari per aturan) |
 | `REDIS_URL` / `RATE_LIMIT_REDIS_URL`                                                                                                                                                                     |       | Rate limit bersama antar-instance (produksi memakai `REDIS_URL` bila ada)                                                                                                                                                                                                                                                                                                    |
+| `DB_POOL_MAX`, `DB_IDLE_TIMEOUT`, `DB_CONNECT_TIMEOUT`, `DB_STATEMENT_TIMEOUT_MS`                                                                                                                        |       | Pool Postgres per instance API: maksimal 20 koneksi, tutup koneksi menganggur 30 dtk, batas sambung 10 dtk, kueri dihentikan setelah 60 000 ms (`0` = tanpa batas; respons 503). Jumlah instance × `DB_POOL_MAX` harus di bawah `max_connections` Postgres                                                                                                                   |
+| `SIGNUP_RATE_LIMIT`                                                                                                                                                                                      |       | Batas pendaftaran tenant per IP per jam (bawaan 10); naikkan hanya untuk lingkungan uji                                                                                                                                                                                                                                                                                      |
 | `FX_FRANKFURTER_URL`, `FX_SCHEDULER`                                                                                                                                                                     |       | Sumber kurs otomatis (bawaan `https://api.frankfurter.app`); `off` mematikan jadwal                                                                                                                                                                                                                                                                                          |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`                                                                                                                                                       |       | Tracing OpenTelemetry (OTLP/HTTP, mis. `http://otel-collector:4318`); nama bawaan `erp-api`                                                                                                                                                                                                                                                                                  |
 | `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG`                                                                                                                                                         |       | Sampling, mis. `parentbased_traceidratio` + `0.1` (bawaan semua trace)                                                                                                                                                                                                                                                                                                       |
@@ -89,11 +91,17 @@ terakhir yang terarsip. Server hasil pemulihan menonaktifkan `archive_mode` samp
 
 ## 4. Monitoring
 
-- `GET /health` (liveness) dan `GET /health/ready` (database & jumlah migrasi; 503 bila DB tidak terjangkau) untuk
-  load balancer/orkestrator.
+- `GET /health` (liveness) dan `GET /health/ready` untuk load balancer/orkestrator. Readiness memeriksa database,
+  **migrasi tertunda** (file migrasi di image yang belum diterapkan — deploy tanpa `migrate`), dan **Redis** bila
+  `REDIS_URL`/`RATE_LIMIT_REDIS_URL` dipakai. Gagal salah satu → 503 dengan rincian `database`, `pendingMigrations`,
+  `redis`. Compose produksi memakainya sebagai healthcheck API.
 - `GET /metrics` (Prometheus, `Authorization: Bearer $METRICS_TOKEN`): `http_requests_total`,
-  `http_request_duration_seconds` per route, memori & uptime proses. Peringatan yang disarankan: rasio 5xx > 1%,
-  p95 latensi > 2 dtk, readiness gagal, backup terakhir > 26 jam.
+  `http_request_duration_seconds` per route, `db_errors_total{code}` (SQLSTATE Postgres),
+  `db_statement_timeouts_total`, `db_pool_max_connections`, `db_statement_timeout_ms`, memori & uptime proses.
+  Peringatan yang disarankan: rasio 5xx > 1%, p95 latensi > 2 dtk, statement timeout naik terus, `db_errors_total`
+  kode `53300` (koneksi habis), readiness gagal, backup terakhir > 26 jam.
+- **Indeks**: setiap kolom relasi yang dipakai panel "Dokumen terkait" (`/links`) wajib berindeks; test
+  `db-indexes.test.ts` gagal bila relasi baru ditambahkan tanpa indeks.
 - Log JSON satu baris per request (`reqId`, `method`, `route`, `status`, `ms`, `tenantId`, `userId`, `ip`; body tidak
   pernah dicatat). Header `X-Request-Id` dikembalikan ke klien untuk korelasi laporan error. Kirim stdout ke
   Loki/ELK/CloudWatch.
@@ -132,11 +140,22 @@ terakhir yang terarsip. Server hasil pemulihan menonaktifkan `archive_mode` samp
   absensi terkunci 15 menit setelah 5 percobaan salah; endpoint publik verifikasi kontrak & push mesin absensi dibatasi
   per IP.
 - Web mengirim `Content-Security-Policy` (skrip & koneksi hanya ke asal sendiri + `NEXT_PUBLIC_API_URL`) dan HSTS di
-  produksi. Bila API dipindah domain, build ulang web dengan `NEXT_PUBLIC_API_URL` yang baru.
+  produksi. Bila API dipindah domain, build ulang web dengan `NEXT_PUBLIC_API_URL` yang baru. `script-src` masih
+  memuat `'unsafe-inline'`: Next.js menyisipkan skrip inline (payload RSC), dan nonce per request memaksa semua halaman
+  dirender dinamis sehingga cache halaman PWA/offline tidak berlaku. Risiko XSS ditekan dengan tidak memakai HTML mentah
+  dari pengguna (React meng-escape semua teks) dan `connect-src` yang sempit; nonce dipertimbangkan ulang bila Next
+  mendukung nonce untuk halaman statis.
+- **Kata sandi**: akun baru (signup, undangan, pembuatan user, portal pelanggan) minimal 10 karakter, bukan kata sandi
+  umum/pola mudah (urutan angka/keyboard, karakter berulang), dan tidak memuat bagian email, slug tenant, atau nama
+  perusahaan. Akun lama tidak dipaksa ganti.
+- **Audit rute** (`security-audit.test.ts`): rute `@Public` harus sama dengan daftar yang sudah ditinjau; rute publik
+  wajib memakai pembatas percobaan (`RateLimiter`), guard sendiri, atau alasan pengecualian tertulis; rute non-publik
+  wajib `@RequirePermission` kecuali controller yang ditandai cukup-login (data milik sendiri / cek per catatan).
 - Dependensi: `pnpm audit --prod` dijalankan di CI (saat ini tanpa kerentanan yang diketahui; zod 4, NestJS 11 /
   Express 5).
 - Rate limit login/refresh/undangan/SSO disimpan di Redis bila `REDIS_URL` di-set (berlaku lintas instance); tanpa
-  Redis berbasis memori per instance (pakai sticky session bila menjalankan lebih dari satu instance).
+  Redis berbasis memori per instance (pakai sticky session bila menjalankan lebih dari satu instance). Compose produksi
+  sudah menyertakan layanan `redis` (AOF, tanpa port publik) dan mengisi `REDIS_URL` untuk API.
 - Pengguna dapat melihat & mencabut sesi login di **Pengaturan → Keamanan**.
 - Kepatuhan UU PDP: data pribadi karyawan tersamar tanpa `hr.manage`; ekspor XML/CSV yang memuat NIK/NPWP butuh
   `tax.manage`/`payroll.manage`; hosting di region Indonesia disarankan.

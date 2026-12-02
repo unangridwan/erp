@@ -63,6 +63,18 @@ class Metrics {
   private readonly requests = new Map<string, number>();
   private readonly durations = new Map<string, { buckets: number[]; sum: number; count: number }>();
   private readonly started = Date.now();
+  private readonly dbErrors = new Map<string, number>();
+  private readonly gauges = new Map<string, number>();
+
+  /** Hitung error Postgres per kode SQLSTATE (mis. 57014 = statement timeout, 53300 = koneksi habis). */
+  dbError(code: string) {
+    this.dbErrors.set(code, (this.dbErrors.get(code) ?? 0) + 1);
+  }
+
+  /** Nilai konfigurasi/keadaan statis (mis. ukuran pool) untuk dibandingkan dengan beban. */
+  setGauge(name: string, value: number) {
+    this.gauges.set(name, value);
+  }
 
   observe(method: string, route: string, status: number, seconds: number) {
     const key = `method="${method}",route="${route}",status="${status}"`;
@@ -92,6 +104,13 @@ class Metrics {
         `http_request_duration_seconds_sum{${k}} ${d.sum.toFixed(6)}`,
         `http_request_duration_seconds_count{${k}} ${d.count}`,
       ]),
+      "# HELP db_errors_total Error Postgres per kode SQLSTATE (57014 = statement timeout).",
+      "# TYPE db_errors_total counter",
+      ...[...this.dbErrors].map(([code, v]) => `db_errors_total{code="${code}"} ${v}`),
+      "# HELP db_statement_timeouts_total Kueri yang dihentikan statement_timeout.",
+      "# TYPE db_statement_timeouts_total counter",
+      `db_statement_timeouts_total ${this.dbErrors.get("57014") ?? 0}`,
+      ...[...this.gauges].flatMap(([name, v]) => [`# TYPE ${name} gauge`, `${name} ${v}`]),
       "# TYPE process_resident_memory_bytes gauge",
       `process_resident_memory_bytes ${mem.rss}`,
       "# TYPE nodejs_heap_used_bytes gauge",

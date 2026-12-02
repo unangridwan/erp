@@ -1,3 +1,14 @@
+import { passwordSchema } from "./password-policy.js";
+
+/** Zona waktu IANA yang dikenal runtime (mis. Asia/Jakarta); mencegah nilai sembarang masuk ke SQL/perhitungan tanggal. */
+export function isValidTimeZone(tz: string) {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/.test(tz);
+  } catch {
+    return false;
+  }
+}
 import { z } from "zod";
 import { customValuesInput } from "./custom-fields.js";
 import { contractTypeCode } from "./contract-types.js";
@@ -34,7 +45,7 @@ export const signupSchema = z.object({
   companyName: z.string().trim().min(2).max(200),
   name: z.string().trim().min(2).max(200),
   email: z.string().trim().toLowerCase().email(),
-  password: z.string().min(8).max(200),
+  password: passwordSchema,
 });
 export type SignupInput = z.infer<typeof signupSchema>;
 
@@ -63,7 +74,7 @@ export const inviteSchema = z.object({
 
 export const acceptInviteSchema = z.object({
   token: z.string().min(20),
-  password: z.string().min(8).max(200),
+  password: passwordSchema,
 });
 
 // ---- Portal pelanggan ----
@@ -290,7 +301,7 @@ export const generateVariantsSchema = z.object({
 export const userCreateSchema = z.object({
   name: z.string().trim().min(2).max(200),
   email: z.string().trim().toLowerCase().email(),
-  password: z.string().min(8).max(200),
+  password: passwordSchema,
   roleIds: z.array(z.string().uuid()).default([]),
   companyIds: z.array(z.string().uuid()).min(1, "Pilih minimal satu perusahaan"),
 });
@@ -1472,7 +1483,13 @@ export const payrollSettingsSchema = z.object({
   bpjsKesPayableAccountId: z.string().uuid(),
   bpjsTkPayableAccountId: z.string().uuid(),
   journalId: z.string().uuid(),
-  timezone: z.string().trim().min(3).max(64).optional(),
+  timezone: z
+    .string()
+    .trim()
+    .min(3)
+    .max(64)
+    .refine(isValidTimeZone, "Zona waktu tidak dikenal (contoh: Asia/Jakarta)")
+    .optional(),
   employeeLoanAccountId: z.string().uuid().nullish(),
   /** Akun pendapatan bunga pinjaman karyawan. */
   loanInterestAccountId: z.string().uuid().nullish(),

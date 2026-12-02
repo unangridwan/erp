@@ -18,7 +18,7 @@ import { Decimal } from "decimal.js";
 import { jwtVerify, SignJWT } from "jose";
 import type { z } from "zod";
 import { ActivityService } from "../activity/activity.service.js";
-import { hashPassword, verifyPassword } from "../auth/password.js";
+import { assertPasswordContext, hashPassword, verifyPassword } from "../auth/password.js";
 import { issueTenantToken, parseTenantToken } from "../common/crypto.js";
 import { OWNER_DB, TenantDb } from "../common/database.js";
 import { Mailer } from "../common/mailer.js";
@@ -176,6 +176,7 @@ export class PortalService {
         )
         .for("update");
       if (!user) throw invalid;
+      assertPasswordContext(input.password, { email: user.email });
       const [updated] = await tx
         .update(schema.portalUsers)
         .set({

@@ -107,6 +107,9 @@ const dmsOf = (model: RecordModel) =>
     ["Dokumen", "Documents"],
   );
 
+/** Kolom yang dicari per dokumen oleh relasi `byColumn` (diperiksa test audit indeks). */
+export const LINK_LOOKUP_COLUMNS: { table: string; column: string }[] = [];
+
 const byColumn = (
   key: string,
   model: RecordModel,
@@ -115,8 +118,9 @@ const byColumn = (
   column: string,
   extra: { date?: string; amount?: string; state?: string } = {},
   label?: [string, string],
-) =>
-  rel(
+) => {
+  LINK_LOOKUP_COLUMNS.push({ table, column });
+  return rel(
     key,
     model,
     direction,
@@ -126,6 +130,7 @@ const byColumn = (
       from ${sql.raw(table)} t where ${sql.raw(`t.${column}`)} = ${id}`,
     label,
   );
+};
 
 /** Dokumen yang ditunjuk kolom FK pada dokumen ini (`select <col> from <table> where id = $id`). */
 const parent = (key: string, model: RecordModel, table: string, column: string, label?: [string, string]) =>

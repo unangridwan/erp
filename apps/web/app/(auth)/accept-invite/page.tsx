@@ -56,7 +56,7 @@ export default function AcceptInvitePage() {
             </p>
             <label className="field">
               <span>{t("invite.setPassword")}</span>
-              <input name="password" type="password" minLength={8} required autoComplete="new-password" />
+              <input name="password" type="password" minLength={10} required autoComplete="new-password" />
             </label>
             <button className="primary" disabled={busy}>
               {busy ? t("auth.processing") : t("invite.title")}

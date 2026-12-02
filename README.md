@@ -1356,3 +1356,13 @@ E2E_API=http://localhost:3001 E2E_WEB=http://localhost:3000 pnpm e2e
 
 - Di CI, job `e2e` berjalan paralel dengan `ci`. Laporan HTML & trace diunggah sebagai artefak bila gagal.
 - `SIGNUP_RATE_LIMIT` (bawaan 10 per IP per jam) dinaikkan hanya di lingkungan uji.
+
+### Test audit (kesiapan produksi)
+
+- `apps/api/test/security-audit.test.ts`: rute `@Public` harus sama dengan daftar yang sudah ditinjau; rute publik
+  wajib dibatasi percobaan (`RateLimiter`) atau punya guard/alasan; rute lain wajib `@RequirePermission` kecuali
+  controller yang ditandai cukup-login.
+- `apps/api/test/db-indexes.test.ts`: kolom relasi `/links` & pencarian umum wajib berindeks.
+- Kata sandi baru minimal 10 karakter, bukan sandi umum, dan tidak memuat email/tenant/nama perusahaan.
+- Pool Postgres: `DB_POOL_MAX`, `DB_IDLE_TIMEOUT`, `DB_CONNECT_TIMEOUT`, `DB_STATEMENT_TIMEOUT_MS` (lihat
+  `docs/operations.md`). `/health/ready` memeriksa database, migrasi tertunda, dan Redis.
