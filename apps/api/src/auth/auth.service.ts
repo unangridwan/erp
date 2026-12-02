@@ -29,6 +29,9 @@ import { UsersService } from "../users/users.service.js";
 import { hashPassword, verifyPassword } from "./password.js";
 import { generateSecret, otpauthUrl, verifyTotp } from "./totp.js";
 
+/** Batas pendaftaran tenant per IP per jam (bawaan 10). */
+const signupLimit = () => Math.max(1, Number(process.env.SIGNUP_RATE_LIMIT) || 10);
+
 export interface TokenClaims {
   sub: string;
   tid: string;
@@ -86,7 +89,8 @@ export class AuthService {
 
   /** Daftarkan tenant baru beserta perusahaan holding dan user admin pertama. */
   async signup(input: SignupInput, meta: ClientMeta): Promise<Session> {
-    await this.limiter.consume(`signup:${meta.ip}`, 10, 60 * MINUTE);
+    // Batas pendaftaran per IP per jam; `SIGNUP_RATE_LIMIT` hanya dinaikkan untuk lingkungan uji (E2E).
+    await this.limiter.consume(`signup:${meta.ip}`, signupLimit(), 60 * MINUTE);
     const passwordHash = await hashPassword(input.password);
     const { tenantId, userId } = await this.ownerDb.transaction(async (tx) => {
       const [tenant] = await tx

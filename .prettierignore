@@ -5,3 +5,5 @@ pnpm-lock.yaml
 docs/PLAN.md
 docs/PRD *.md
 demo/
+**/playwright-report
+**/test-results

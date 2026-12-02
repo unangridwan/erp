@@ -1331,3 +1331,28 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 ```
 
 Test RLS di `packages/db` berjalan bila `DATABASE_URL` di-set (dilewati jika tidak).
+
+## Uji end-to-end (Playwright)
+
+Paket `apps/e2e` berisi uji browser atas **build produksi** (API `dist` + `next start`):
+
+- login;
+- order-to-cash, procure-to-pay;
+- kasir;
+- dokumen (termasuk tautan berbagi tanpa login);
+- payroll;
+- tampilan ponsel.
+
+Tiap spesifikasi mendaftarkan tenant baru lewat API, sehingga aman dijalankan berulang di database yang sama. Tes gagal
+bila halaman melempar galat JavaScript atau API membalas ≥ 500.
+
+```bash
+pnpm build && pnpm db:migrate
+pnpm --filter @erp/e2e exec playwright install chromium   # sekali
+pnpm e2e                                                    # menyalakan API & web sendiri
+# atau terhadap server yang sudah berjalan (mis. pnpm dev):
+E2E_API=http://localhost:3001 E2E_WEB=http://localhost:3000 pnpm e2e
+```
+
+- Di CI, job `e2e` berjalan paralel dengan `ci`. Laporan HTML & trace diunggah sebagai artefak bila gagal.
+- `SIGNUP_RATE_LIMIT` (bawaan 10 per IP per jam) dinaikkan hanya di lingkungan uji.

@@ -762,6 +762,10 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   sinkron otomatis idempoten), retur dari struk (stok kembali, dana & jurnal sesi dibalik), dataset BI & dashboard
   Kasir, KPI kasir swalayan, peringatan selisih kas & sesi lupa ditutup, data demo outlet.
 
+- [x] Kesiapan produksi G1 — suite E2E Playwright (`apps/e2e`) atas build produksi: login, order-to-cash,
+  procure-to-pay, kasir, dokumen + tautan berbagi publik, payroll, tampilan ponsel; job CI `e2e` dengan artefak trace
+  saat gagal.
+
 - [x] Modul baru F1a — Dokumen/DMS (migrasi 0100): folder bertingkat dengan hak akses terbatas (pengguna/peran/
   departemen, diwariskan), unggah mentah tarik & lepas dengan cek tipe isi (magic bytes) & dedupe sha256, dokumen
   bernomor dengan jenis/tag/masa berlaku, versi (unduh/pulihkan), pratinjau PDF/gambar, pencarian & Ctrl K, tempat
