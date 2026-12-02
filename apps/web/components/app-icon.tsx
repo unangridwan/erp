@@ -112,6 +112,16 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M48 38v6l4 3" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" />
     </>
   ),
+  project: (
+    <>
+      <rect x="8" y="12" width="14" height="40" rx="3" fill="#875a7b" />
+      <rect x="25" y="12" width="14" height="28" rx="3" fill="#1ab7a6" />
+      <rect x="42" y="12" width="14" height="18" rx="3" fill="#f0a033" />
+      <rect x="11" y="17" width="8" height="5" rx="1.5" fill="#e8e1f0" />
+      <rect x="28" y="17" width="8" height="5" rx="1.5" fill="#e8e1f0" />
+      <rect x="45" y="17" width="8" height="5" rx="1.5" fill="#e8e1f0" />
+    </>
+  ),
   quality: (
     <>
       <rect x="12" y="8" width="34" height="44" rx="5" fill="#e8e1f0" />

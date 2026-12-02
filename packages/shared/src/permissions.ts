@@ -60,6 +60,11 @@ export const PERMISSIONS = [
   "support.write",
   /** Antrean, kebijakan SLA, basis pengetahuan, pengaturan email masuk. */
   "support.manage",
+  "project.read",
+  /** Mengelola proyek, tugas, dan anggota; menyetujui timesheet proyek yang dipimpin. */
+  "project.write",
+  /** Semua proyek: tahap kanban, persetujuan timesheet semua proyek, penagihan. */
+  "project.manage",
   "quality.read",
   /** Mengisi hasil pemeriksaan mutu, memutuskan terima/retur/scrap, menangani NCR. */
   "quality.write",

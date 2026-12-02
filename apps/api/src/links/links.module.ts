@@ -56,6 +56,7 @@ export const TABLES: Record<RecordModel, { table: string; name: string }> = {
   employee: { table: "employees", name: "t.name" },
   crm_lead: { table: "crm_leads", name: "t.name" },
   support_ticket: { table: "support_tickets", name: "t.number || ' ' || t.subject" },
+  project: { table: "projects", name: "t.code || ' ' || t.name" },
 };
 
 type Direction = "upstream" | "downstream";
