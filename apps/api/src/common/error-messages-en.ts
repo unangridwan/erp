@@ -1603,4 +1603,12 @@ export const MESSAGES_EN: Record<string, string> = {
   "Nominal tidak boleh nol": "Amount cannot be zero",
   "Gudang tidak ditemukan di perusahaan ini": "Warehouse not found in this company",
   "Daftar harga tidak ditemukan": "Pricelist not found",
+  "Isi nominal tiap metode pengembalian dana": "Enter the amount for each refund method",
+  "Pilih barang yang diretur": "Choose the items to return",
+  "Pilih metode pengembalian dana": "Choose a refund method",
+  "Transaksi retur tidak bisa diretur lagi": "A return cannot be returned again",
+  "Transaksi berfaktur diretur lewat nota kredit fakturnya":
+    "Invoiced sales are returned through a credit note on the invoice",
+  "Baris tidak ada di struk ini": "The line is not on this receipt",
+  "Melebihi jumlah yang bisa diretur ({})": "Exceeds the returnable quantity ({0})",
 };

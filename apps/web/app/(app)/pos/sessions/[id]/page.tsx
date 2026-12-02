@@ -7,6 +7,7 @@ import { errorText, type SessionSummary } from "../../../../../components/pos/co
 import { RelatedDocuments } from "../../../../../components/related-documents";
 import { useMe } from "../../../../../components/me-context";
 import { api } from "../../../../../lib/api";
+import { queued } from "../../../../../lib/pos-store";
 import { money } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
 
@@ -20,6 +21,10 @@ export default function SessionPage() {
   const [counted, setCounted] = useState("");
   const [move, setMove] = useState({ kind: "out", amount: "", reason: "" });
   const m = (v: string | number | null) => money(v ?? 0, locale, 0);
+  const [pending, setPending] = useState(0);
+  useEffect(() => {
+    void queued(id).then((q) => setPending(q.length));
+  }, [id]);
   const load = useCallback(
     () => api<SessionSummary>(`/pos/sessions/${id}`).then(setS, (e) => setError(errorText(e))),
     [id],
@@ -211,8 +216,18 @@ export default function SessionPage() {
                   : l(`Selisih ${m(diff)} akan dijurnal.`, `A difference of ${m(diff)} will be posted.`)}
               </p>
             )}
+            {pending > 0 && (
+              <p className="error">
+                {l(
+                  `${pending} transaksi offline di perangkat ini belum terkirim. Buka layar kasir saat online untuk mengirimnya sebelum menutup.`,
+                  `${pending} offline sales on this device are not synced yet. Open the register while online to sync them before closing.`,
+                )}
+              </p>
+            )}
             <div className="form-actions">
-              <button className="primary">{l("Tutup & buat jurnal", "Close & post entry")}</button>
+              <button className="primary" disabled={pending > 0}>
+                {l("Tutup & buat jurnal", "Close & post entry")}
+              </button>
             </div>
           </form>
         </section>

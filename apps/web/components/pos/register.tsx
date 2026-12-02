@@ -4,12 +4,14 @@ import { posChange, posTotals, quickCash, type PosPaymentKind } from "@erp/share
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api } from "../../lib/api";
+import { cacheGet, cacheSet, enqueue, flush, queued, type QueuedOrder } from "../../lib/pos-store";
 import { money } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { Modal, toast } from "../feedback";
 import { RefSelect } from "../ref-select";
 import {
   errorText,
+  isNetworkError,
   newClientUid,
   type Catalog,
   type CatalogProduct,
@@ -48,18 +50,67 @@ export function Register({ sessionId }: { sessionId: string }) {
   const search = useRef<HTMLInputElement>(null);
   const m = (v: string | number) => money(v, locale, 0);
 
+  const [offline, setOffline] = useState(false);
+  const [queue, setQueue] = useState<QueuedOrder[]>([]);
+  const refreshQueue = useCallback(async () => setQueue(await queued(sessionId)), [sessionId]);
+
   const load = useCallback(async () => {
     try {
       const s = await api<SessionSummary>(`/pos/sessions/${sessionId}`);
       setSession(s);
-      if (s.state === "open") setCatalog(await api<Catalog>(`/pos/configs/${s.config.id}/catalog`));
+      await cacheSet(`session:${sessionId}`, s);
+      if (s.state === "open") {
+        const cat = await api<Catalog>(`/pos/configs/${s.config.id}/catalog`);
+        setCatalog(cat);
+        await cacheSet(`catalog:${s.config.id}`, cat);
+      }
+      setOffline(false);
     } catch (e) {
-      setError(errorText(e));
+      // Offline: pakai sesi & katalog terakhir yang tersimpan di perangkat ini.
+      const s = isNetworkError(e) ? await cacheGet<SessionSummary>(`session:${sessionId}`) : null;
+      const cat = s ? await cacheGet<Catalog>(`catalog:${s.config.id}`) : null;
+      if (s && cat) {
+        setSession(s);
+        setCatalog(cat);
+        setOffline(true);
+      } else setError(errorText(e));
     }
   }, [sessionId]);
   useEffect(() => {
     void load();
-  }, [load]);
+    void refreshQueue();
+  }, [load, refreshQueue]);
+
+  // Kirim antrean offline saat online kembali, dan berkala.
+  const sync = useCallback(async () => {
+    if ((await queued(sessionId)).length === 0) return;
+    const r = await flush(
+      (path, body) => api(path, { method: "POST", body }),
+      isNetworkError,
+      errorText,
+      sessionId,
+    );
+    setOffline(r.offline);
+    await refreshQueue();
+    if (r.sent) toast.success(l(`${r.sent} transaksi offline terkirim`, `${r.sent} offline sales synced`));
+    if (r.failed)
+      toast.error(l(`${r.failed} transaksi ditolak server`, `${r.failed} sales rejected by the server`));
+  }, [sessionId, refreshQueue, l]);
+  useEffect(() => {
+    const onOnline = () => {
+      setOffline(false);
+      void sync();
+    };
+    const onOffline = () => setOffline(true);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    const t = setInterval(() => void sync(), 15000);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      clearInterval(t);
+    };
+  }, [sync]);
   useEffect(() => {
     if (!paying && !receipt) search.current?.focus();
   }, [paying, receipt, cart.length]);
@@ -187,6 +238,23 @@ export function Register({ sessionId }: { sessionId: string }) {
             {session.name} · {l("Tutup kasir", "Close register")}
           </Link>
         </div>
+        {(offline || queue.length > 0) && (
+          <div className={`pos-sync${queue.some((q) => q.error) ? " failed" : ""}`} role="status">
+            {offline && <strong>{l("Offline", "Offline")}</strong>}
+            {queue.length > 0 && (
+              <span>
+                {l(`${queue.length} transaksi menunggu dikirim`, `${queue.length} sales waiting to sync`)}
+                {queue.some((q) => q.error) &&
+                  ` · ${l("ditolak", "rejected")}: ${queue.find((q) => q.error)!.error}`}
+              </span>
+            )}
+            {queue.length > 0 && !offline && (
+              <button type="button" className="link" onClick={() => void sync()}>
+                {l("Kirim sekarang", "Sync now")}
+              </button>
+            )}
+          </div>
+        )}
         {categories.length > 0 && (
           <div className="pos-cats" role="tablist">
             <button type="button" className={!category ? "active" : ""} onClick={() => setCategory(null)}>
@@ -308,22 +376,38 @@ export function Register({ sessionId }: { sessionId: string }) {
           invoiceTotal={invoiceTotal}
           onClose={() => setPaying(false)}
           onSubmit={async (payments, partnerId, invoice) => {
-            const order = await api<PosOrder>("/pos/orders", {
-              method: "POST",
-              body: {
+            const body = {
+              sessionId,
+              clientUid: newClientUid(),
+              orderedAt: new Date().toISOString(),
+              partnerId: partnerId || null,
+              invoice,
+              lines: cart.map((c) => ({
+                productId: c.product.id,
+                lotId: c.lot?.id ?? null,
+                quantity: c.quantity,
+                discount: c.discount,
+              })),
+              payments: payments.map((p) => ({ methodId: p.methodId, amount: Number(p.amount) })),
+            };
+            let order: PosOrder;
+            try {
+              order = await api<PosOrder>("/pos/orders", { method: "POST", body });
+            } catch (e) {
+              if (!isNetworkError(e)) throw e;
+              // Offline: simpan di antrean perangkat, struk dicetak dari data lokal.
+              order = offlineReceipt(body, cart, payments, catalog, totals!, session.name);
+              await enqueue({
+                clientUid: body.clientUid,
                 sessionId,
-                clientUid: newClientUid(),
-                partnerId: partnerId || null,
-                invoice,
-                lines: cart.map((c) => ({
-                  productId: c.product.id,
-                  lotId: c.lot?.id ?? null,
-                  quantity: c.quantity,
-                  discount: c.discount,
-                })),
-                payments: payments.map((p) => ({ methodId: p.methodId, amount: Number(p.amount) })),
-              },
-            });
+                path: "/pos/orders",
+                body,
+                createdAt: body.orderedAt,
+                total: Number(order.amountTotal),
+              });
+              setOffline(true);
+              await refreshQueue();
+            }
             setPaying(false);
             setCart([]);
             setReceipt(order);
@@ -536,4 +620,63 @@ function PayDialog({
       </form>
     </Modal>
   );
+}
+
+/** Struk dari data lokal untuk transaksi offline (nomor sementara; nomor resmi dibuat saat terkirim). */
+function offlineReceipt(
+  body: { clientUid: string; orderedAt: string; lines: { quantity: number; discount: number }[] },
+  cart: CartLine[],
+  payments: PayLine[],
+  catalog: Catalog,
+  totals: ReturnType<typeof posTotals>,
+  sessionName: string,
+): PosOrder {
+  const check = posChange(
+    totals.amountTotal,
+    payments.map((p) => ({
+      amount: Number(p.amount),
+      cash: catalog.methods.find((x) => x.id === p.methodId)?.kind === "cash",
+    })),
+  );
+  return {
+    id: body.clientUid,
+    name: `OFFLINE-${body.clientUid.slice(0, 8).toUpperCase()}`,
+    orderedAt: body.orderedAt,
+    state: "paid",
+    session: sessionName,
+    sessionId: "",
+    partner: null,
+    amountUntaxed: totals.amountUntaxed,
+    amountTax: totals.amountTax,
+    amountTotal: totals.amountTotal,
+    amountPaid: check.paid,
+    amountChange: check.change,
+    pickingId: null,
+    invoiceMoveId: null,
+    pending: true,
+    lines: cart.map((c, i) => ({
+      id: c.key,
+      name: c.product.name,
+      quantity: String(c.quantity),
+      priceUnit: String(c.product.price),
+      discount: String(c.discount),
+      priceSubtotal: totals.lines[i]!.subtotal,
+      priceTax: totals.lines[i]!.tax,
+      priceTotal: totals.lines[i]!.total,
+      lot: c.lot?.name ?? null,
+    })),
+    payments: payments.map((p, i) => ({
+      id: String(i),
+      name: catalog.methods.find((x) => x.id === p.methodId)?.name ?? "",
+      kind: catalog.methods.find((x) => x.id === p.methodId)?.kind ?? "",
+      amount: p.amount,
+    })),
+    receipt: {
+      company: catalog.company,
+      configName: catalog.config.name,
+      header: catalog.config.receiptHeader,
+      footer: catalog.config.receiptFooter,
+      pricesIncludeTax: catalog.config.pricesIncludeTax,
+    },
+  };
 }

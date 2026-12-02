@@ -522,7 +522,7 @@ export class MyWorkController {
 }
 
 /** Dataset bisnis yang barisnya boleh dibaca pemiliknya sendiri untuk KPI swalayan. */
-const SELF_SERVICE_DATASETS = new Set(["timesheets", "project_tasks"]);
+const SELF_SERVICE_DATASETS = new Set(["timesheets", "project_tasks", "pos_orders"]);
 
 @Module({
   imports: [FlowModule, ReportsModule, HrModule],

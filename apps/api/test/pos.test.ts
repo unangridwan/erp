@@ -289,4 +289,156 @@ describe.skipIf(!hasDb)("Kasir (POS)", { timeout: 60_000 }, () => {
     const links = (await a.get(`/links/pos_order/${firstOrder}`).expect(200)).body;
     expect(JSON.stringify(links)).toContain("stock_picking");
   });
+
+  it("retur dari struk: barang kembali ke gudang, uang dikembalikan, jurnal sesi membalik pendapatan & PPN", async () => {
+    const s2 = (await kasir.post("/pos/sessions", { configId: config, openingCash: 100000 }).expect(201)).body
+      .id;
+    const orig = (await kasir.get(`/pos/orders/${firstOrder}`).expect(200)).body;
+    const line = orig.lines.find((l: { productId: string }) => l.productId === pupuk);
+    expect(orig.refundable[line.id]).toBe(2);
+    const before = (await kasir.get(`/pos/configs/${config}/catalog`).expect(200)).body.products.find(
+      (p: { id: string }) => p.id === pupuk,
+    ).stock;
+    const body = {
+      sessionId: s2,
+      clientUid: uid(),
+      reason: "Kemasan rusak",
+      lines: [{ lineId: line.id, quantity: 1 }],
+      payments: [{ methodId: cash, amount: 11100 }],
+    };
+    const r = (await kasir.post(`/pos/orders/${firstOrder}/refund`, body).expect(201)).body;
+    expect(r).toMatchObject({ amountTotal: "-11100.00", amountTax: "-1100.00", refundOf: orig.name });
+    expect((await kasir.post(`/pos/orders/${firstOrder}/refund`, body).expect(201)).body.id).toBe(r.id);
+    expect((await a.get(`/pickings/${r.pickingId}`).expect(200)).body).toMatchObject({
+      state: "done",
+      pickingType: "incoming",
+    });
+    const after = (await kasir.get(`/pos/configs/${config}/catalog`).expect(200)).body.products.find(
+      (p: { id: string }) => p.id === pupuk,
+    ).stock;
+    expect(after).toBe(before + 1);
+    expect((await kasir.get(`/pos/orders/${firstOrder}`).expect(200)).body.refundable[line.id]).toBe(1);
+    // Melebihi sisa, nilai pengembalian salah, retur atas retur ditolak.
+    await kasir
+      .post(`/pos/orders/${firstOrder}/refund`, {
+        ...body,
+        clientUid: uid(),
+        lines: [{ lineId: line.id, quantity: 2 }],
+        payments: [{ methodId: cash, amount: 22200 }],
+      })
+      .expect(400);
+    await kasir
+      .post(`/pos/orders/${firstOrder}/refund`, {
+        ...body,
+        clientUid: uid(),
+        payments: [{ methodId: cash, amount: 5000 }],
+      })
+      .expect(400);
+    await kasir.post(`/pos/orders/${r.id}/refund`, { ...body, clientUid: uid() }).expect(400);
+
+    const closed = (await kasir.post(`/pos/sessions/${s2}/close`, { countedCash: 88900 }).expect(201)).body;
+    expect(closed).toMatchObject({ expectedCash: 88900, difference: "0.00" });
+    const move = (await a.get(`/moves/${closed.moveId}`).expect(200)).body;
+    const codeOf = (id: string) => Object.entries(acc).find(([, v]) => v === id)?.[0] ?? id;
+    const net: Record<string, number> = {};
+    for (const l of move.lines as Line[])
+      net[codeOf(l.accountId)] = (net[codeOf(l.accountId)] ?? 0) + Number(l.debit) - Number(l.credit);
+    expect(net).toEqual({ "1-1100": -11100, "4-1000": 10000, "2-1200": 1100 });
+  });
+
+  it("BI, dashboard Kasir, KPI kasir (swalayan) & peringatan selisih kas", async () => {
+    const layout = { x: 0, y: 0, w: 6, h: 4 };
+    const [orders, lines, pays] = (
+      await a
+        .post("/bi/query", {
+          from: today,
+          to: today,
+          visuals: [
+            {
+              id: "o",
+              type: "table",
+              dataset: "pos_orders",
+              layout,
+              axis: [{ column: "kind" }],
+              values: [
+                { id: "t", column: "total", fn: "sum" },
+                { id: "n", column: "*", fn: "count" },
+              ],
+            },
+            {
+              id: "l",
+              type: "table",
+              dataset: "pos_order_lines",
+              layout,
+              axis: [{ column: "product" }],
+              values: [{ id: "q", column: "quantity", fn: "sum" }],
+            },
+            {
+              id: "p",
+              type: "table",
+              dataset: "pos_payments",
+              layout,
+              axis: [{ column: "method" }],
+              values: [{ id: "a", column: "amount", fn: "sum" }],
+            },
+          ],
+        })
+        .expect(200)
+    ).body.visuals as { rows: Record<string, unknown>[] }[];
+    expect(orders!.rows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: "Penjualan", t: 49400, n: 3 }),
+        expect.objectContaining({ kind: "Retur", t: -11100, n: 1 }),
+      ]),
+    );
+    expect(lines!.rows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ product: "Pupuk 1 kg", q: 3 }),
+        expect.objectContaining({ product: "Jasa antar", q: 1 }),
+      ]),
+    );
+    // Bersih kembalian: tunai 33.300 − 11.100 retur; QRIS 16.100 (termasuk struk berfaktur).
+    expect(pays!.rows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ method: "Tunai", a: 22200 }),
+        expect.objectContaining({ method: "QRIS", a: 16100 }),
+      ]),
+    );
+    const list = (await a.get("/dashboards").expect(200)).body.builtin as { key: string }[];
+    expect(list.map((d) => d.key)).toContain("pos");
+    await a.post("/bi/query", { builtin: "pos", from: today, to: today }).expect(200);
+    // Kasir tanpa hak kelola: dashboard tidak tampil, KPI miliknya sendiri tetap ada.
+    expect(
+      ((await kasir.get("/dashboards").expect(200)).body.builtin as { key: string }[]).map((d) => d.key),
+    ).not.toContain("pos");
+    const kpis = Object.fromEntries(
+      (
+        (await kasir.get(`/me/kpis?from=${today}&to=${today}`).expect(200)).body.items as {
+          code: string;
+          value: number;
+        }[]
+      ).map((k) => [k.code, k.value]),
+    );
+    expect(kpis).toMatchObject({ "pos.revenue": 38300, "pos.orders": 3 });
+    expect(kpis["pos.basket"]).toBeCloseTo(16466.67, 1);
+
+    await a
+      .put("/alerts/rules/pos_cash_difference", {
+        active: true,
+        params: { minAmount: 100 },
+        recipients: ["owner", "role"],
+      })
+      .expect(200);
+    const run = (
+      (await a.post("/alerts/run", { keys: ["pos_cash_difference", "pos_session_open"] }).expect(200))
+        .body as {
+        key: string;
+        matches: number;
+        notified: number;
+      }[]
+    ).find((r) => r.key === "pos_cash_difference");
+    expect(run).toMatchObject({ matches: 1, notified: 2 });
+    const notes = (await kasir.get("/me/alerts").expect(200)).body as { body: string }[];
+    expect(notes[0]!.body).toContain("kas kurang");
+  });
 });

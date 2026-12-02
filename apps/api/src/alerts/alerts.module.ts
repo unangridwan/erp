@@ -392,6 +392,31 @@ export class AlertEngine {
           item: `${r.name}: timesheet ${r.week_from} s/d ${r.week_to} belum diajukan${num(r.draft) > 0 ? ` (draf ${num(r.draft)} jam)` : ""}`,
         }));
       }
+      case "pos_cash_difference": {
+        const rows = await tx.execute<{ name: string; register: string; user_id: string; diff: string }>(sql`
+          select s.name, c.name as register, s.user_id, s.difference as diff
+          from pos_sessions s join pos_configs c on c.id = s.config_id
+          where s.company_id = ${c} and s.state = 'closed' and s.closed_at > now() - interval '24 hours'
+            and abs(coalesce(s.difference, 0)) >= ${params.minAmount!}
+          order by abs(s.difference) desc`);
+        return [...rows].map((r) => ({
+          owner: r.user_id,
+          item: `${r.register} ${r.name}: kas ${num(r.diff) < 0 ? "kurang" : "lebih"} ${money(Math.abs(num(r.diff)))}`,
+        }));
+      }
+      case "pos_session_open": {
+        const rows = await tx.execute<{ name: string; register: string; user_id: string; hours: number }>(sql`
+          select s.name, c.name as register, s.user_id,
+            floor(extract(epoch from now() - s.opened_at) / 3600)::int as hours
+          from pos_sessions s join pos_configs c on c.id = s.config_id
+          where s.company_id = ${c} and s.state = 'open'
+            and s.opened_at < now() - make_interval(hours => ${params.hours!})
+          order by s.opened_at`);
+        return [...rows].map((r) => ({
+          owner: r.user_id,
+          item: `${r.register} ${r.name}: terbuka ${r.hours} jam`,
+        }));
+      }
       default:
         return [];
     }

@@ -542,6 +542,20 @@ Aplikasi **Kasir** untuk toko/outlet: penjualan eceran tanpa membuat SO → peng
   - Cr pendapatan & PPN Keluaran (transaksi berfaktur tidak ikut);
   - kas masuk/keluar (lawan: akun bank);
   - selisih kas.
+- **Offline**: katalog & sesi disimpan di perangkat (IndexedDB). Saat koneksi putus, transaksi tetap dicatat dengan
+  struk sementara dan masuk antrean. Antrean dikirim otomatis saat online (aman dikirim ulang karena idempoten per
+  `clientUid`); transaksi yang ditolak server (mis. stok kurang) ditandai untuk ditindaklanjuti. Sesi tidak bisa
+  ditutup dari perangkat yang masih punya antrean.
+- **Retur dari struk**: pilih barang & jumlah (maks. sisa yang belum diretur), dana dikembalikan lewat metode bayar
+  sesi berjalan, barang masuk kembali ke gudang (retur pengiriman), dan pendapatan & PPN dibalik di jurnal ringkasan
+  sesi. Transaksi berfaktur diretur lewat nota kredit fakturnya.
+- **BI & pemantauan**:
+  - dataset `pos_orders`, `pos_order_lines`, `pos_payments` dan dashboard bawaan **Kasir** (penjualan per hari/jam,
+    produk terlaris, metode bayar, rata-rata belanja, retur, per petugas);
+  - KPI pribadi (swalayan untuk kasir): penjualan kasir, jumlah transaksi, rata-rata belanja;
+  - peringatan dini: selisih kas tutup sesi ≥ nominal, dan sesi kasir terbuka lebih dari N jam.
+- **Data demo** (`pnpm demo:load`, tahap `kasir`): satu outlet di anak perusahaan pertama dengan dua sesi tertutup
+  (tunai/QRIS/debit, kas keluar, satu retur, selisih kas kecil).
 - Hak `pos.read` / `pos.write` (kasir) / `pos.manage` (pengaturan, semua sesi, ubah harga); peran bawaan **Kasir Toko**
   & **Kepala Toko**. Dokumen terkait: transaksi ↔ pengiriman, faktur, sesi; sesi ↔ jurnal ringkasan.
 

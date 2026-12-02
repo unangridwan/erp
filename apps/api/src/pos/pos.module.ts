@@ -21,6 +21,7 @@ import {
   posOpenSessionSchema,
   posOrderSchema,
   posPaymentMethodSchema,
+  posRefundSchema,
 } from "@erp/shared";
 import { z } from "zod";
 import { AccountingModule } from "../accounting/accounting.module.js";
@@ -259,6 +260,7 @@ class PosController {
           user: schema.users.name,
           invoiceMoveId: O.invoiceMoveId,
           pickingId: O.pickingId,
+          refundOfId: O.refundOfId,
         })
         .from(O)
         .innerJoin(S, eq(S.id, O.sessionId))
@@ -285,6 +287,13 @@ class PosController {
   create(@Body() body: unknown) {
     const input = parse(posOrderSchema, body);
     return this.tenantDb.run((tx) => this.pos.createOrder(tx, input));
+  }
+
+  @Post("orders/:id/refund")
+  @RequirePermission("pos.write")
+  refund(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
+    const input = parse(posRefundSchema, body);
+    return this.tenantDb.run((tx) => this.pos.refund(tx, id, input));
   }
 
   @Get("orders/:id")
