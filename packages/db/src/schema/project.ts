@@ -91,9 +91,26 @@ export const timesheets = pgTable("timesheets", {
   costAmount: numeric("cost_amount", { precision: 20, scale: 2 }),
   billRate: numeric("bill_rate", { precision: 20, scale: 2 }),
   invoiceLineId: uuid("invoice_line_id"),
+  /** Faktur pelanggan yang menagih timesheet ini (tertagih selama faktur ada & belum dibalik). */
+  invoiceMoveId: uuid("invoice_move_id"),
   rejectReason: text("reject_reason"),
   approvedBy: uuid("approved_by"),
   approvedAt: timestamp("approved_at", { withTimezone: true }),
   createdBy: uuid("created_by"),
+  ...audit,
+});
+
+/** Milestone penagihan proyek (nilai tetap per tahap pekerjaan). */
+export const projectMilestones = pgTable("project_milestones", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  projectId: uuid("project_id").notNull(),
+  name: text("name").notNull(),
+  amount: numeric("amount", { precision: 20, scale: 2 }).notNull(),
+  dateDeadline: date("date_deadline"),
+  reachedAt: date("reached_at"),
+  sequence: integer("sequence").notNull().default(10),
+  invoiceLineId: uuid("invoice_line_id"),
+  invoiceMoveId: uuid("invoice_move_id"),
   ...audit,
 });

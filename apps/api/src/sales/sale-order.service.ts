@@ -672,6 +672,7 @@ export class SaleOrderService implements OnModuleInit {
           taxIds: l.taxIds,
           businessUnitId: order.businessUnitId,
           profitCenterId: order.profitCenterId,
+          projectId: order.projectId,
           branchId: order.branchId,
           uomId: l.uomId ?? null,
         })),
@@ -737,6 +738,7 @@ export class SaleOrderService implements OnModuleInit {
           taxIds: l.taxIds,
           businessUnitId: order.businessUnitId,
           profitCenterId: order.profitCenterId,
+          projectId: order.projectId,
           branchId: order.branchId,
           uomId: l.uomId,
         })),
@@ -1011,6 +1013,7 @@ export class SaleOrderService implements OnModuleInit {
         businessUnitId: input.businessUnitId,
         branchId: input.branchId,
         profitCenterId: input.profitCenterId,
+        projectId: input.projectId,
       },
     ]);
     const warehouseId = input.warehouseId ?? (await this.stock.defaultWarehouse(tx, companyId)).id;
@@ -1111,6 +1114,7 @@ export class SaleOrderService implements OnModuleInit {
         branchId: input.branchId ?? null,
         businessUnitId: input.businessUnitId ?? null,
         profitCenterId: input.profitCenterId ?? null,
+        projectId: input.projectId ?? null,
         amountUntaxed: dec(result.amountUntaxed).toFixed(2),
         amountTax: dec(result.amountTax).toFixed(2),
         amountTotal: dec(result.amountTotal).toFixed(2),

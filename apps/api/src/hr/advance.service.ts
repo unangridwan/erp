@@ -310,6 +310,7 @@ export class AdvanceService implements OnModuleInit {
         debit: d(x.amount).toFixed(2),
         credit: "0",
         ...dims,
+        projectId: x.projectId,
       })),
       ...(d(s.used).gt(0) ? [{ accountId: account, name: label, debit: "0", credit: s.used }] : []),
       ...(d(s.payOut).gt(0) ? [{ accountId: cash!.account, name: label, debit: "0", credit: s.payOut }] : []),

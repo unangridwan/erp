@@ -282,7 +282,12 @@ export class ProjectService {
     const [billed] = await tx
       .select({ hours: sql<string>`coalesce(sum(${TS.hours}), 0)` })
       .from(TS)
-      .where(and(eq(TS.projectId, project.id), sql`${TS.invoiceLineId} is not null`));
+      .where(
+        and(
+          eq(TS.projectId, project.id),
+          sql`${TS.invoiceMoveId} is not null and exists (select 1 from ${schema.accountMoves} m where m.id = ${TS.invoiceMoveId}) and not exists (select 1 from ${schema.accountMoves} r where r.reversed_entry_id = ${TS.invoiceMoveId})`,
+        ),
+      );
     const stages = await this.stages(tx, project.companyId);
     const doneStages = new Set(stages.filter((s) => s.isDone).map((s) => s.id));
     const tasks = await tx

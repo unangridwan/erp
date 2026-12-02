@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { STATE_CLASS, errorText, type Project } from "../../../../components/project/common";
 import { ProjectForm } from "../../../../components/project/project-form";
+import { ProjectFinance } from "../../../../components/project/project-finance";
 import {
   ProjectMembers,
   ProjectSummary,
@@ -18,7 +19,7 @@ import { api } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
 
-type Tab = "summary" | "tasks" | "members" | "timesheets" | "details";
+type Tab = "summary" | "tasks" | "members" | "timesheets" | "finance" | "details";
 
 /** Proyek: ringkasan, kanban tugas, anggota, timesheet, dan data proyek. */
 export default function ProjectPage() {
@@ -52,6 +53,7 @@ export default function ProjectPage() {
     ["tasks", l("Tugas", "Tasks")],
     ["members", l("Anggota", "Members")],
     ["timesheets", l("Timesheet", "Timesheets")],
+    ["finance", l("Keuangan", "Finance")],
     ["details", l("Data proyek", "Details")],
   ];
   return (
@@ -89,6 +91,12 @@ export default function ProjectPage() {
         {tab === "tasks" && <TaskBoard projectId={project.id} writable={writable} />}
         {tab === "members" && <ProjectMembers project={project} writable={writable} onSaved={setProject} />}
         {tab === "timesheets" && <TimesheetTable query={`projectId=${project.id}`} />}
+        {tab === "finance" && (
+          <ProjectFinance
+            project={project}
+            canBill={!!project.canManage && can(me.permissions, "accounting.write")}
+          />
+        )}
         {tab === "details" && (
           <ProjectForm
             project={project}

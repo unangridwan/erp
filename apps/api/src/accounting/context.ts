@@ -1,5 +1,5 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
-import { and, eq, inArray, schema, type Db } from "@erp/db";
+import { and, eq, inArray, ne, schema, type Db } from "@erp/db";
 
 export type Settings = typeof schema.accountingSettings.$inferSelect;
 
@@ -100,9 +100,30 @@ export async function assertDimensions(
     branchId?: string | null;
     costCenterId?: string | null;
     profitCenterId?: string | null;
+    projectId?: string | null;
   }[],
 ) {
   await assertCenters(tx, companyId, lines);
+  // Proyek: milik perusahaan ini dan tidak dibatalkan.
+  const projects = [...new Set(lines.map((l) => l.projectId).filter((v): v is string => !!v))];
+  if (projects.length) {
+    const ok = new Set(
+      (
+        await tx
+          .select({ id: schema.projects.id })
+          .from(schema.projects)
+          .where(
+            and(
+              inArray(schema.projects.id, projects),
+              eq(schema.projects.companyId, companyId),
+              ne(schema.projects.state, "cancel"),
+            ),
+          )
+      ).map((r) => r.id),
+    );
+    const bad = lines.findIndex((l) => l.projectId && !ok.has(l.projectId));
+    if (bad >= 0) throw fieldError(`lines.${bad}.projectId`, "Proyek tidak ditemukan atau sudah dibatalkan");
+  }
   for (const [i, line] of lines.entries()) {
     if (line.businessUnitId) {
       const [bu] = await tx

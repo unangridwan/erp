@@ -206,6 +206,8 @@ export const accountMoveLines = pgTable("account_move_lines", {
   branchId: uuid("branch_id"),
   costCenterId: uuid("cost_center_id"),
   profitCenterId: uuid("profit_center_id"),
+  /** Dimensi proyek (biaya & pendapatan proyek). */
+  projectId: uuid("project_id"),
   icCompanyId: uuid("ic_company_id"),
   saleLineId: uuid("sale_line_id"),
   purchaseLineId: uuid("purchase_line_id"),

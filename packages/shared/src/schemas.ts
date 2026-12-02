@@ -313,6 +313,7 @@ const dimensions = {
   branchId: z.string().uuid().nullish(),
   costCenterId: z.string().uuid().nullish(),
   profitCenterId: z.string().uuid().nullish(),
+  projectId: z.string().uuid().nullish(),
 };
 
 export const ACCOUNT_TYPE_VALUES = [
@@ -446,6 +447,7 @@ export const invoiceSchema = z.object({
         branchId: z.string().uuid().nullish(),
         costCenterId: z.string().uuid().nullish(),
         profitCenterId: z.string().uuid().nullish(),
+        projectId: z.string().uuid().nullish(),
         uomId: z.string().uuid().nullish(),
         /** Periode penangguhan: pendapatan/biaya diakui prorata per bulan dari tanggal mulai s.d. akhir. */
         deferralStart: z.string().date().nullish(),
@@ -745,6 +747,8 @@ export const saleOrderSchema = z.object({
   branchId: z.string().uuid().nullish(),
   businessUnitId: z.string().uuid().nullish(),
   profitCenterId: z.string().uuid().nullish(),
+  /** Proyek: faktur dari pesanan ini menjadi pendapatan proyek. */
+  projectId: z.string().uuid().nullish(),
   lines: z
     .array(
       z.object({
@@ -920,6 +924,8 @@ export const purchaseOrderSchema = z.object({
   branchId: z.string().uuid().nullish(),
   businessUnitId: z.string().uuid().nullish(),
   costCenterId: z.string().uuid().nullish(),
+  /** Proyek: tagihan dari pesanan ini menjadi biaya proyek. */
+  projectId: z.string().uuid().nullish(),
   /** Kontrak pembelian (blanket order) yang dirujuk; harga kosong diisi harga kontrak. */
   contractId: z.string().uuid().nullish(),
   lines: z
@@ -1543,6 +1549,8 @@ export const expenseClaimSchema = z.object({
         date: z.string().date(),
         amount: nonNegative(2).refine((v) => Number(v) > 0, "Harus lebih dari 0"),
         note: z.string().trim().max(500).nullish(),
+        /** Proyek yang dibebani biaya ini. */
+        projectId: z.string().uuid().nullish(),
         /** Baris lama (bukti lama dipertahankan bila `attachment` tidak dikirim; `null` menghapusnya). */
         id: z.string().uuid().optional(),
         attachment: claimAttachmentSchema.nullish(),

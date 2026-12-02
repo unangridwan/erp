@@ -62,6 +62,7 @@ interface Order {
   currencyCode: string;
   userId: string | null;
   warehouseId: string | null;
+  projectId?: string | null;
   note: string | null;
   amountUntaxed: string;
   amountTax: string;
@@ -155,6 +156,7 @@ export function PurchaseForm({ id }: { id: string }) {
     paymentTermId: "",
     currencyCode: "",
     warehouseId: "",
+    projectId: "",
     note: "",
     contractId: "",
   });
@@ -173,6 +175,9 @@ export function PurchaseForm({ id }: { id: string }) {
   const terms = useOptions<{ id: string; name: string }>("/payment-terms");
   const currencies = useOptions<CurrencyOption>("/currencies");
   const warehouses = useOptions<{ id: string; code: string; name: string }>("/warehouses");
+  const projects = useOptions<{ id: string; code: string; name: string; state: string }>(
+    "/projects?state=all",
+  ).filter((p) => p.state !== "cancel");
 
   useEffect(() => {
     if (isNew) return;
@@ -188,6 +193,7 @@ export function PurchaseForm({ id }: { id: string }) {
           paymentTermId: o.paymentTermId ?? "",
           currencyCode: o.currencyCode,
           warehouseId: o.warehouseId ?? "",
+          projectId: o.projectId ?? "",
           note: o.note ?? "",
           contractId: o.contractId ?? "",
         });
@@ -220,6 +226,7 @@ export function PurchaseForm({ id }: { id: string }) {
     paymentTermId: isNew && !header.paymentTermId ? undefined : orNull(header.paymentTermId),
     currencyCode: header.currencyCode || undefined,
     warehouseId: orNull(header.warehouseId),
+    projectId: orNull(header.projectId),
     note: orNull(header.note),
     contractId: orNull(header.contractId),
     ...(customDefs.length ? { custom: customPayload(customDefs, custom) } : {}),
@@ -606,6 +613,23 @@ export function PurchaseForm({ id }: { id: string }) {
                 ))}
               </select>
             </label>
+            {projects.length > 0 && (
+              <label className="field">
+                <span>{l("Proyek", "Project")}</span>
+                <select
+                  value={header.projectId}
+                  onChange={(e) => setHeader((h) => ({ ...h, projectId: e.target.value }))}
+                >
+                  <option value="">—</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.code} {p.name}
+                    </option>
+                  ))}
+                </select>
+                {err("lines.0.projectId")}
+              </label>
+            )}
           </fieldset>
           <CustomFieldsSection
             bare

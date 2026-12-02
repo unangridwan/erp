@@ -37,6 +37,8 @@ import { currentContext } from "../common/request-context.js";
 import { parse } from "../common/zod.js";
 import { SequenceService } from "../sequences/sequence.service.js";
 import { ProjectService, type Project } from "./project.service.js";
+import { ProjectBillingController, ProjectBillingService } from "./project-billing.js";
+import { AccountingModule } from "../accounting/accounting.module.js";
 
 const P = schema.projects;
 const PM = schema.projectMembers;
@@ -805,14 +807,16 @@ class MyTimesheetsController {
 }
 
 @Module({
+  imports: [AccountingModule],
   controllers: [
     StagesController,
     ProjectsController,
     TasksController,
     TimesheetsController,
     MyTimesheetsController,
+    ProjectBillingController,
   ],
-  providers: [ProjectService, SequenceService, ActivityService],
+  providers: [ProjectService, ProjectBillingService, SequenceService, ActivityService],
   exports: [ProjectService],
 })
 export class ProjectModule {}
