@@ -243,6 +243,7 @@ _Sudah dibuat dari daftar ini:_
 - BI dashboard: Laporan & Dashboard, lalu editor ala Power BI (§3.11).
 - Public REST API (akun layanan `client_credentials`) + webhook + login OIDC untuk aplikasi partner.
 - Payment gateway Xendit, untuk tagihan langganan SaaS saja.
+- Dokumen/DMS ✅ (F1a inti — 0100; F1b persetujuan, tautan berbagi, pengingat, BI, data demo).
 - Kasir/POS ✅ (E1a kasir inti — 0099; E1b offline, retur, BI/KPI, peringatan, data demo).
 - Project & Timesheet ✅ (D1a proyek, tugas, timesheet — 0097; D1b biaya, penagihan & profitabilitas — 0098; D1c BI,
   KPI, peringatan, Pekerjaan Saya & data demo).
@@ -250,7 +251,6 @@ _Sudah dibuat dari daftar ini:_
 _Belum:_
 
 - Website/e-commerce.
-- Document management: 🟡 sedang dibangun (✅ F1a inti — 0100; F1b persetujuan, berbagi, pengingat, BI, demo).
 - Aplikasi mobile.
 - Integrasi marketplace.
 - Payment gateway untuk transaksi pelanggan.
@@ -766,6 +766,10 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   departemen, diwariskan), unggah mentah tarik & lepas dengan cek tipe isi (magic bytes) & dedupe sha256, dokumen
   bernomor dengan jenis/tag/masa berlaku, versi (unduh/pulihkan), pratinjau PDF/gambar, pencarian & Ctrl K, tempat
   sampah, tautan ke dokumen bisnis + panel Dokumen di kontak/proyek/kendaraan/peralatan, diskusi mengikuti hak folder.
+
+- [x] Modul Dokumen F1b (tanpa migrasi) — modul Dokumen selesai: persetujuan dokumen (kategori DOKUMEN, terkunci
+  saat menunggu, versi disetujui), tautan berbagi publik (kedaluwarsa, kata sandi, batas unduhan, cabut, tercatat),
+  pengingat masa berlaku & tinjauan + peringatan `dms_expiring`, kartu ringkasan & dataset BI, data demo.
 
 ## Rekomendasi berikutnya — SDM & Payroll
 

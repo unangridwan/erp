@@ -2023,6 +2023,107 @@ function posPaymentsDataset(): Dataset {
   };
 }
 
+/** Dokumen (DMS): satu baris per dokumen; hanya pengelola dokumen (dataset tidak mengenal hak akses folder). */
+function dmsDocumentsDataset(): Dataset {
+  const KIND: Record<string, string> = {
+    sop: "SOP / prosedur",
+    contract: "Kontrak / perjanjian",
+    permit: "Izin usaha",
+    certificate: "Sertifikat",
+    legal: "Legalitas / akta",
+    minutes: "Notulen",
+    policy: "Kebijakan",
+    form: "Formulir",
+    report: "Laporan",
+    other: "Lainnya",
+  };
+  const STATE: Record<string, string> = {
+    draft: "Draf",
+    in_approval: "Menunggu persetujuan",
+    active: "Berlaku",
+    archived: "Diarsipkan",
+  };
+  return {
+    key: "dms_documents",
+    label: "Dokumen",
+    description:
+      "Dokumen perusahaan: folder, jenis, status, pemilik, masa berlaku, hari menuju kedaluwarsa, versi, ukuran.",
+    app: "dms",
+    read: "dms.manage",
+    admin: "dms.manage",
+    columns: () => [
+      col("number", "Nomor", "Dokumen"),
+      col("title", "Judul", "Dokumen"),
+      col("folder", "Folder", "Dokumen"),
+      col("kind", "Jenis", "Dokumen"),
+      col("state", "Status", "Dokumen"),
+      col("owner", "Pemilik", "Dokumen"),
+      col("expiry", "Kedaluwarsa", "Masa berlaku"),
+      col("issuedDate", "Terbit", "Waktu"),
+      col("validUntil", "Berlaku s.d.", "Waktu"),
+      col("reviewDate", "Tinjau", "Waktu"),
+      col("created", "Dibuat", "Waktu"),
+      col("daysLeft", "Hari menuju kedaluwarsa", "Masa berlaku", true),
+      col("versions", "Jumlah versi", "Nilai", true),
+      col("sizeMb", "Ukuran (MB)", "Nilai", true),
+    ],
+    async rows(tx, ctx) {
+      const rows = await tx.execute<{
+        id: string;
+        number: string;
+        title: string;
+        folder: string;
+        kind: string;
+        state: string;
+        owner: string | null;
+        owner_id: string | null;
+        issued_date: string | null;
+        valid_until: string | null;
+        review_date: string | null;
+        created: string;
+        days_left: number | null;
+        versions: number;
+        size: string | null;
+      }>(sql`
+        select d.id, d.number, d.title, f.name as folder, d.kind, d.state, u.name as owner, d.owner_id,
+          d.issued_date::text as issued_date, d.valid_until::text as valid_until, d.review_date::text as review_date,
+          d.created_at::date::text as created, (d.valid_until - current_date)::int as days_left,
+          (select count(*)::int from dms_versions v where v.document_id = d.id) as versions,
+          (select b.size from dms_versions v join dms_blobs b on b.id = v.blob_id where v.id = d.current_version_id) as size
+        from dms_documents d join dms_folders f on f.id = d.folder_id left join users u on u.id = d.owner_id
+        where d.company_id = ${ctx.companyId} and d.deleted_at is null
+        order by d.number`);
+      return [...rows].map((r) => ({
+        ...ref("dms_document", r.id),
+        _userId: r.owner_id ?? "",
+        number: r.number,
+        title: r.title,
+        folder: r.folder,
+        kind: KIND[r.kind] ?? r.kind,
+        state: STATE[r.state] ?? r.state,
+        owner: r.owner ?? "",
+        expiry:
+          r.days_left === null
+            ? "Tanpa masa berlaku"
+            : r.days_left < 0
+              ? "1. Sudah kedaluwarsa"
+              : r.days_left <= 30
+                ? "2. ≤ 30 hari"
+                : r.days_left <= 90
+                  ? "3. 31–90 hari"
+                  : "4. > 90 hari",
+        issuedDate: r.issued_date ?? "",
+        validUntil: r.valid_until ?? "",
+        reviewDate: r.review_date ?? "",
+        created: r.created,
+        daysLeft: r.days_left,
+        versions: r.versions,
+        sizeMb: r.size ? Math.round((Number(r.size) / 1024 / 1024) * 100) / 100 : 0,
+      }));
+    },
+  };
+}
+
 export function businessDatasets(): Dataset[] {
   return [
     saleOrders(),
@@ -2049,6 +2150,7 @@ export function businessDatasets(): Dataset[] {
     posOrdersDataset(),
     posLinesDataset(),
     posPaymentsDataset(),
+    dmsDocumentsDataset(),
   ];
 }
 

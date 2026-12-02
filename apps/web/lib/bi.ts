@@ -11,6 +11,7 @@ export const DATASET_APPS: Record<string, [string, string]> = {
   fleet: ["Armada", "Fleet"],
   project: ["Proyek", "Projects"],
   pos: ["Kasir", "Point of Sale"],
+  dms: ["Dokumen", "Documents"],
   hr: ["SDM", "Employees"],
   payroll: ["Payroll", "Payroll"],
 };

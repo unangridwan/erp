@@ -444,6 +444,7 @@ export class DmsService {
         reviewDate: input.reviewDate ?? null,
         resModel: input.resModel ?? null,
         resId: input.resId ?? null,
+        state: input.state ?? "active",
         createdBy: ctx.userId,
       })
       .returning();
@@ -469,6 +470,7 @@ export class DmsService {
 
   async update(tx: Db, id: string, input: z.infer<typeof dmsDocumentSchema>) {
     const { doc } = await this.find(tx, id, "write");
+    if (doc.state === "in_approval") throw new BadRequestException("Dokumen sedang menunggu persetujuan");
     if (input.folderId !== doc.folderId) await this.folderLevel(tx, input.folderId, "write");
     await this.assertRecord(tx, input.resModel, input.resId);
     const changes: Record<string, { from: unknown; to: unknown }> = {};
@@ -484,6 +486,7 @@ export class DmsService {
       reviewDate: input.reviewDate ?? null,
       resModel: input.resModel ?? null,
       resId: input.resId ?? null,
+      state: input.state ?? doc.state,
     };
     for (const [k, v] of Object.entries(next)) {
       const before = (doc as Record<string, unknown>)[k];

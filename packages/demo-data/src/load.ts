@@ -2017,6 +2017,145 @@ async function main() {
     log(`  ${code}: kasir ${config.name}, 2 sesi, ${orders} transaksi`);
   });
 
+  // Dokumen (DMS): folder legal (terbatas), SOP, kontrak, sertifikat di perusahaan induk dengan PDF contoh, versi kedua,
+  // masa berlaku (satu segera habis), tautan ke pemasok, dan satu SOP yang menunggu persetujuan. Dilewati bila sudah ada.
+  await stage("dokumen", async () => {
+    const code = codes[0]!;
+    const companyId = company[code]!;
+    const a = api.as(companyId);
+    if ((await a.list("/dms/folders")).length) {
+      log(`  ${code}: folder dokumen sudah ada, dilewati`);
+      return;
+    }
+    const pdf = (title: string, lines: string[]) => {
+      const esc = (t: string) => t.replace(/[\\()]/g, (c) => `\\${c}`);
+      const body = [
+        `BT /F1 16 Tf 40 760 Td (${esc(title)}) Tj ET`,
+        ...lines.map((t, i) => `BT /F1 11 Tf 40 ${720 - i * 18} Td (${esc(t)}) Tj ET`),
+      ].join("\n");
+      const objs = [
+        "<</Type/Catalog/Pages 2 0 R>>",
+        "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+        "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+        `<</Length ${Buffer.byteLength(body)}>>\nstream\n${body}\nendstream`,
+        "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+      ];
+      let out = "%PDF-1.4\n";
+      const offsets: number[] = [];
+      objs.forEach((o, i) => {
+        offsets.push(Buffer.byteLength(out));
+        out += `${i + 1} 0 obj${o}endobj\n`;
+      });
+      const xref = Buffer.byteLength(out);
+      out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`;
+      out += `trailer<</Size ${objs.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`;
+      return Buffer.from(out, "latin1");
+    };
+    const upload = (name: string, title: string, lines: string[]) =>
+      api.upload(`/dms/upload?name=${encodeURIComponent(name)}`, pdf(title, lines), companyId);
+    const folder = async (name: string) => (await a.post("/dms/folders", { name })).id as string;
+    const legal = await folder("Legal & Perizinan");
+    const sop = await folder("SOP");
+    const contracts = await folder("Kontrak");
+    const certs = await folder("Sertifikat");
+    const shift = (days: number) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
+    const supplier = (await a.list("/partners")).find(
+      (p) => p.isSupplier && (!p.companyId || p.companyId === companyId),
+    );
+    const docs: [string, string, string, Record<string, unknown>][] = [
+      [
+        legal,
+        "NIB PT Didin Putra Agro.pdf",
+        "Nomor Induk Berusaha (NIB)",
+        { kind: "permit", tags: ["nib", "oss"], issuedDate: "2021-03-15" },
+      ],
+      [legal, "NPWP Perusahaan.pdf", "NPWP Badan", { kind: "legal", tags: ["pajak"] }],
+      [
+        legal,
+        "Izin Lingkungan.pdf",
+        "Izin Lingkungan (UKL-UPL)",
+        {
+          kind: "permit",
+          tags: ["lingkungan"],
+          issuedDate: "2024-01-10",
+          validUntil: shift(45),
+          reviewDate: shift(15),
+        },
+      ],
+      [legal, "Akta Pendirian.pdf", "Akta Pendirian & Perubahan Terakhir", { kind: "legal", tags: ["akta"] }],
+      [
+        certs,
+        "Sertifikat ISO 9001.pdf",
+        "Sertifikat ISO 9001:2015",
+        { kind: "certificate", tags: ["iso", "mutu"], issuedDate: "2024-06-01", validUntil: shift(540) },
+      ],
+      [
+        certs,
+        "Sertifikat Halal.pdf",
+        "Sertifikat Halal Produk Olahan",
+        { kind: "certificate", tags: ["halal"], issuedDate: "2023-09-01", validUntil: shift(20) },
+      ],
+      [
+        sop,
+        "SOP Penerimaan Barang.pdf",
+        "SOP Penerimaan Barang Gudang",
+        { kind: "sop", tags: ["gudang"], reviewDate: shift(180) },
+      ],
+      [
+        sop,
+        "SOP Pengadaan.pdf",
+        "SOP Pengadaan Barang & Jasa",
+        { kind: "sop", tags: ["pembelian"], state: "draft" },
+      ],
+      [
+        contracts,
+        "Kontrak Pasokan Pupuk.pdf",
+        "Kontrak Pasokan Pupuk 2026",
+        {
+          kind: "contract",
+          tags: ["pemasok"],
+          issuedDate: "2026-01-02",
+          validUntil: "2026-12-31",
+          ...(supplier ? { resModel: "partner", resId: supplier.id } : {}),
+        },
+      ],
+    ];
+    const ids: Record<string, string> = {};
+    for (const [folderId, file, title, extra] of docs)
+      await attempt(`dokumen ${title}`, async () => {
+        const up = await upload(file, title, [
+          `${title}`,
+          "Dokumen contoh data simulasi.",
+          `Dibuat ${new Date().toISOString().slice(0, 10)}`,
+        ]);
+        ids[title] = (await a.post("/dms/documents", { folderId, title, ...up, ...extra })).id;
+      });
+    // Versi kedua SOP penerimaan & pengajuan persetujuan SOP pengadaan.
+    if (ids["SOP Penerimaan Barang Gudang"])
+      await attempt("versi SOP", async () => {
+        const up = await upload("SOP Penerimaan Barang rev1.pdf", "SOP Penerimaan Barang Gudang (rev. 1)", [
+          "Revisi 1: tambah pemeriksaan mutu.",
+        ]);
+        await a.post(`/dms/documents/${ids["SOP Penerimaan Barang Gudang"]}/versions`, {
+          ...up,
+          note: "Tambah pemeriksaan mutu saat penerimaan",
+        });
+      });
+    if (ids["SOP Pengadaan Barang & Jasa"])
+      await attempt("ajukan SOP", () =>
+        a.post(`/dms/documents/${ids["SOP Pengadaan Barang & Jasa"]}/submit`, {}),
+      );
+    // Legal hanya untuk pengelola dokumen + peran direksi/keuangan.
+    await attempt("akses folder legal", async () => {
+      const roles = await api.list("/roles");
+      const rules = roles
+        .filter((r) => ["user", "accountant"].includes(r.code))
+        .map((r) => ({ roleId: r.id, level: r.code === "accountant" ? "write" : "read" }));
+      await a.put(`/dms/folders/${legal}/access`, { access: "restricted", rules });
+    });
+    log(`  ${code}: 4 folder, ${Object.keys(ids).length} dokumen`);
+  });
+
   await stage("konsolidasi", async () => {
     const root = company[codes[0]!]!;
     api.company = root;

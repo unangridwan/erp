@@ -239,6 +239,8 @@ export const dmsDocumentSchema = z
     resModel: z.string().trim().max(60).nullish(),
     resId: optionalUuid,
     ownerId: optionalUuid,
+    /** Draf (belum berlaku, mis. menunggu persetujuan), berlaku, atau diarsipkan. */
+    state: z.enum(["draft", "active", "archived"]).optional(),
   })
   .superRefine((d, ctx) => {
     if (d.issuedDate && d.validUntil && d.validUntil < d.issuedDate)
@@ -256,3 +258,15 @@ export const dmsMoveSchema = z.object({
   ids: z.array(z.string().uuid()).min(1).max(500),
   folderId: z.string().uuid(),
 });
+
+export const dmsShareSchema = z.object({
+  expiresInDays: z.coerce.number().int().min(1).max(365).default(7),
+  password: z
+    .string()
+    .max(100)
+    .nullish()
+    .transform((v) => v || null)
+    .refine((v) => !v || v.length >= 6, "Kata sandi minimal 6 karakter"),
+  maxDownloads: z.coerce.number().int().min(1).max(10000).nullish(),
+});
+export const dmsShareDownloadSchema = z.object({ password: z.string().max(100).nullish() });

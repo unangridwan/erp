@@ -45,6 +45,7 @@ export interface Dataset {
     | "quality"
     | "project"
     | "pos"
+    | "dms"
     | "maintenance"
     | "fleet";
   read: Permission;

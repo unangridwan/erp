@@ -417,6 +417,23 @@ export class AlertEngine {
           item: `${r.register} ${r.name}: terbuka ${r.hours} jam`,
         }));
       }
+      case "dms_expiring": {
+        const rows = await tx.execute<{
+          number: string;
+          title: string;
+          owner: string | null;
+          valid_until: string;
+        }>(sql`
+          select d.number, d.title, coalesce(d.owner_id, d.created_by) as owner, d.valid_until::text as valid_until
+          from dms_documents d
+          where d.company_id = ${c} and d.deleted_at is null and d.state = 'active'
+            and d.valid_until <= ${today}::date + ${params.days!}::int
+          order by d.valid_until`);
+        return [...rows].map((r) => ({
+          owner: r.owner,
+          item: `${r.number} ${r.title}: ${r.valid_until < today ? "kedaluwarsa" : "berlaku s.d."} ${r.valid_until}`,
+        }));
+      }
       default:
         return [];
     }
