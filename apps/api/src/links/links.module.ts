@@ -59,6 +59,7 @@ export const TABLES: Record<RecordModel, { table: string; name: string }> = {
   project: { table: "projects", name: "t.code || ' ' || t.name" },
   pos_session: { table: "pos_sessions", name: "t.name" },
   pos_order: { table: "pos_orders", name: "t.name" },
+  dms_document: { table: "dms_documents", name: "t.number || ' ' || t.title" },
 };
 
 type Direction = "upstream" | "downstream";
@@ -92,6 +93,18 @@ export const journalsOf = (model: RecordModel) =>
       select distinct ${MOVE_COLS} from account_move_sources s join account_moves m on m.id = s.move_id
       where s.source_model = ${model} and s.source_id = ${id}`,
     model === "account_move" ? ["Jurnal turunan", "Derived entries"] : ["Entri jurnal", "Journal entries"],
+  );
+
+/** Dokumen (DMS) yang ditautkan ke catatan ini. */
+const dmsOf = (model: RecordModel) =>
+  rel(
+    "dms",
+    "dms_document",
+    "downstream",
+    (id) => sql`
+      select d.id, d.issued_date as date, null::numeric as amount, d.state
+      from dms_documents d where d.res_model = ${model} and d.res_id = ${id} and d.deleted_at is null`,
+    ["Dokumen", "Documents"],
   );
 
 const byColumn = (
@@ -378,7 +391,11 @@ export class LinksService {
         if (g) groups.push(g);
       }
     }
-    const relations = [...(RELATIONS[model] ?? []), journalsOf(model)];
+    const relations = [
+      ...(RELATIONS[model] ?? []),
+      journalsOf(model),
+      ...(model === "dms_document" ? [] : [dmsOf(model)]),
+    ];
     for (const r of relations) {
       const rows = await tx.execute<{
         id: string;

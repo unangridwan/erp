@@ -30,6 +30,7 @@ import {
 } from "./hr/profile-panels";
 import { useMe } from "./me-context";
 import { ask } from "./feedback";
+import { RecordDocuments } from "./dms/record-documents";
 import { RelatedDocuments } from "./related-documents";
 
 interface Attribute {
@@ -632,11 +633,18 @@ export function FormExtras({ path, id }: { path: string; id: string }) {
         <CreditPanel id={id} />
         <BankAccountsPanel id={id} />
         <PortalAccessPanel id={id} />
+        <RecordDocuments model="partner" id={id} />
         <RelatedDocuments model="partner" id={id} />
       </>
     );
   if (path === "employees") return <EmployeeExtras id={id} />;
-  if (path === "fleet-vehicles") return <VehicleExtras id={id} />;
+  if (path === "fleet-vehicles")
+    return (
+      <>
+        <VehicleExtras id={id} />
+        <RecordDocuments model="fleet_vehicle" id={id} />
+      </>
+    );
   if (path === "fleet-contracts") return <ContractActions id={id} />;
   if (path === "fleet-services")
     return (
@@ -645,7 +653,13 @@ export function FormExtras({ path, id }: { path: string; id: string }) {
         <RelatedDocuments model="fleet_service" id={id} />
       </>
     );
-  if (path === "equipment") return <EquipmentPanel id={id} />;
+  if (path === "equipment")
+    return (
+      <>
+        <EquipmentPanel id={id} />
+        <RecordDocuments model="equipment" id={id} />
+      </>
+    );
   if (path === "maintenance-plans") return <PlanTasksPanel id={id} />;
   if (path === "maintenance-teams") return <TeamMembersPanel id={id} />;
   if (path === "expense-categories") return <ExpenseLimitsPanel id={id} />;

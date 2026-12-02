@@ -250,7 +250,7 @@ _Sudah dibuat dari daftar ini:_
 _Belum:_
 
 - Website/e-commerce.
-- Document management.
+- Document management: 🟡 sedang dibangun (✅ F1a inti — 0100; F1b persetujuan, berbagi, pengingat, BI, demo).
 - Aplikasi mobile.
 - Integrasi marketplace.
 - Payment gateway untuk transaksi pelanggan.
@@ -761,6 +761,11 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
 - [x] Modul Kasir E1b (tanpa migrasi) — modul Kasir selesai: mode offline (katalog & antrean transaksi di IndexedDB,
   sinkron otomatis idempoten), retur dari struk (stok kembali, dana & jurnal sesi dibalik), dataset BI & dashboard
   Kasir, KPI kasir swalayan, peringatan selisih kas & sesi lupa ditutup, data demo outlet.
+
+- [x] Modul baru F1a — Dokumen/DMS (migrasi 0100): folder bertingkat dengan hak akses terbatas (pengguna/peran/
+  departemen, diwariskan), unggah mentah tarik & lepas dengan cek tipe isi (magic bytes) & dedupe sha256, dokumen
+  bernomor dengan jenis/tag/masa berlaku, versi (unduh/pulihkan), pratinjau PDF/gambar, pencarian & Ctrl K, tempat
+  sampah, tautan ke dokumen bisnis + panel Dokumen di kontak/proyek/kendaraan/peralatan, diskusi mengikuti hak folder.
 
 ## Rekomendasi berikutnya — SDM & Payroll
 

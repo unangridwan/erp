@@ -27,6 +27,14 @@ const RECORD_SOURCES: {
   hint?: (r: Record<string, unknown>) => string | undefined;
 }[] = [
   {
+    path: "/dms/documents",
+    permission: "dms.read",
+    label: ["Dokumen", "Documents"],
+    href: (r) => `/dms/documents/${r.id}`,
+    title: (r) => String(r.title ?? ""),
+    hint: (r) => String(r.number ?? ""),
+  },
+  {
     path: "/employees",
     permission: "hr.read",
     label: ["Karyawan", "Employees"],

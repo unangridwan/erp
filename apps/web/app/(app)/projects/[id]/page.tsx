@@ -14,6 +14,7 @@ import {
 } from "../../../../components/project/project-panels";
 import { TaskBoard } from "../../../../components/project/task-board";
 import { useMe } from "../../../../components/me-context";
+import { RecordDocuments } from "../../../../components/dms/record-documents";
 import { Chatter } from "../../../../components/chatter";
 import { api } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
@@ -111,6 +112,7 @@ export default function ProjectPage() {
           />
         )}
       </section>
+      <RecordDocuments model="project" id={project.id} />
       <Chatter model="project" id={project.id} version={0} labels={{}} />
     </>
   );

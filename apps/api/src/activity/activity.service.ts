@@ -66,6 +66,7 @@ export function registerActivityModel(model: string, read: Permission) {
  * bisa dikomentari tanpa pemeriksaan keberadaan khusus (dibatasi hak baca modelnya).
  */
 const DISCUSS_DOCS: Record<string, { table: string; name: string; owner: string | null }> = {
+  dms_document: { table: "dms_documents", name: "number || ' ' || title", owner: "owner_id" },
   sale_order: { table: "sale_orders", name: "name", owner: "user_id" },
   purchase_order: { table: "purchase_orders", name: "name", owner: "user_id" },
   account_move: { table: "account_moves", name: "coalesce(name, '(draft)')", owner: "created_by" },
@@ -114,6 +115,18 @@ export async function docNames(tx: Db, model: string, ids: string[]) {
   for (const r of rows) out.set(r.id, r.name ?? "");
   return out;
 }
+
+/**
+ * Pemeriksaan akses per catatan tambahan (mis. dokumen di folder terbatas): dipanggil sebelum riwayat & komentar
+ * dibaca/ditulis; melempar 404/403 bila pemanggil tidak boleh melihat catatan itu.
+ */
+const RECORD_GUARDS = new Map<string, (tx: Db, id: string) => Promise<unknown>>();
+export function registerActivityGuard(model: string, guard: (tx: Db, id: string) => Promise<unknown>) {
+  RECORD_GUARDS.set(model, guard);
+}
+const guardRecord = async (tx: Db, model: string, id: string) => {
+  await RECORD_GUARDS.get(model)?.(tx, id);
+};
 
 /** Hak baca model log aktivitas; 403 bila pemanggil tidak berhak. */
 export function activityReadPermission(model: string): Permission {
@@ -257,14 +270,18 @@ export class ActivityController {
   comment(@Param("model") model: string, @Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
     const required = activityReadPermission(model);
     const input = parse(commentSchema, body);
-    return this.tenantDb.run((tx) => postComment(tx, this.notifications, { model, id, required, ...input }));
+    return this.tenantDb.run(async (tx) => {
+      await guardRecord(tx, model, id);
+      return postComment(tx, this.notifications, { model, id, required, ...input });
+    });
   }
 
   @Get(":model/:id")
   list(@Param("model") model: string, @Param("id", ParseUUIDPipe) id: string) {
     activityReadPermission(model);
-    return this.tenantDb.run((tx) =>
-      tx
+    return this.tenantDb.run(async (tx) => {
+      await guardRecord(tx, model, id);
+      return tx
         .select({
           id: schema.activityLogs.id,
           action: schema.activityLogs.action,
@@ -278,7 +295,7 @@ export class ActivityController {
         .leftJoin(schema.users, eq(schema.users.id, schema.activityLogs.userId))
         .where(and(eq(schema.activityLogs.resModel, model), eq(schema.activityLogs.resId, id)))
         .orderBy(desc(schema.activityLogs.createdAt))
-        .limit(100),
-    );
+        .limit(100);
+    });
   }
 }
