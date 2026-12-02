@@ -247,7 +247,8 @@ _Sudah dibuat dari daftar ini:_
 _Belum:_
 
 - POS.
-- Project & Timesheet: sinkron dari aplikasi proyek pernah dibuat lalu dihapus.
+- Project & Timesheet: 🟡 sedang dibangun (D1a: proyek, tugas, timesheet — migrasi 0097; D1b penagihan &
+  profitabilitas; D1c BI/KPI/demo).
 - Website/e-commerce.
 - Document management.
 - Aplikasi mobile.
@@ -736,6 +737,11 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   per perusahaan (pengangkatan, SK mutasi/promosi, keterangan kerja) dengan placeholder, pratinjau & PDF; mutasi antar
   perusahaan grup (rekaman lama diakhiri `group_transfer` — bukan turnover, rekaman baru + NPP baru + draf kontrak,
   akun login ikut pindah). Daftar rekomendasi SDM selesai.
+
+- [x] Modul baru D1a — Proyek & Timesheet (migrasi 0097): proyek (kode otomatis, pelanggan, manajer, anggaran jam &
+  biaya, cara penagihan), anggota dengan tarif biaya/tagih, kanban tugas (tahap per perusahaan), timesheet mingguan di
+  portal (anggota saja, maks. 24 jam/hari), pengajuan → persetujuan manajer proyek (bukan milik sendiri) dengan biaya
+  per jam dibekukan (tarif anggota atau upah ÷ 173/÷ 7), ringkasan proyek; hak `project.*` & peran Manajer Proyek.
 
 ## Rekomendasi berikutnya — SDM & Payroll
 

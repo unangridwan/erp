@@ -6402,3 +6402,60 @@ input.num.inline {
 .placeholder-list {
   columns: 2 18em;
 }
+
+/* Proyek: meter anggaran di kartu ringkasan, judul kartu tugas, isian minggu timesheet. */
+.card .meter {
+  display: block;
+  min-width: 0;
+  margin-top: 6px;
+}
+.meter.warn > span {
+  background: #d97706;
+}
+.meter.bad > span {
+  background: var(--danger);
+}
+.kanban-card .task-title {
+  text-align: left;
+  font-weight: 600;
+  padding: 0;
+}
+.kanban-card .task-title:disabled {
+  color: inherit;
+  opacity: 1;
+}
+.kanban-card .task-move {
+  font-size: 12px;
+  padding: 2px 4px;
+}
+@media (min-width: 801px) {
+  .kanban-card .task-move {
+    display: none;
+  }
+}
+.week-grid input.num {
+  width: 4.2em;
+  min-width: 0;
+  max-width: 4.2em;
+  padding: 6px;
+}
+.week-grid th.num,
+.week-grid td {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.week-grid td,
+.week-grid th {
+  white-space: nowrap;
+}
+.week-grid td:first-child select {
+  max-width: 260px;
+}
+.week-grid .weekend {
+  background: var(--hover);
+}
+/* Kanban di dalam .stack (align-items: flex-start) tetap selebar wadah dan digulir horizontal. */
+.stack > .kanban {
+  align-self: stretch;
+  min-width: 0;
+}

@@ -528,6 +528,16 @@ export const PERMISSION_CATALOG: readonly ModuleDef[] = [
     specials: [],
   },
   {
+    key: "project",
+    label: ["Proyek", "Projects"],
+    features: [
+      f("projects", "Proyek & tugas", "Projects & tasks", ["/projects", "/project-tasks"], ["/projects"]),
+      f("timesheets", "Timesheet", "Timesheets", ["/timesheets"], ["/timesheets"]),
+      f("config", "Tahap & pengaturan", "Stages & settings", ["/project-stages"], ["/projects/stages"]),
+    ],
+    specials: [],
+  },
+  {
     key: "quality",
     label: ["Mutu", "Quality"],
     features: [
@@ -900,6 +910,15 @@ export const ROLE_TEMPLATES: readonly {
     name: ["Manajer Layanan", "Service manager"],
     description: ["Antrean, SLA, basis pengetahuan, dan tiket", "Queues, SLA, knowledge base and tickets"],
     permissions: ["support.manage", "partner.read", "crm.read", "company.read"],
+  },
+  {
+    code: "project_manager",
+    name: ["Manajer Proyek", "Project manager"],
+    description: [
+      "Proyek, tugas, anggota, dan persetujuan timesheet",
+      "Projects, tasks, members and timesheet approval",
+    ],
+    permissions: ["project.manage", "partner.read", "hr.read", "product.read", "company.read"],
   },
   {
     code: "quality_inspector",

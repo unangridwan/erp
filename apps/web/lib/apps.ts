@@ -568,6 +568,18 @@ export const APPS: App[] = [
     ],
   },
   {
+    id: "project",
+    name: L("Proyek", "Projects"),
+    home: "/projects",
+    prefixes: ["/projects", "/timesheets"],
+    menu: [
+      link("Proyek", "Projects", "/projects", "project.read"),
+      link("Timesheet Saya", "My Timesheet", "/me/timesheets", ""),
+      link("Timesheet & Persetujuan", "Timesheets & Approval", "/timesheets", "project.read"),
+      link("Tahap Tugas", "Task Stages", "/projects/stages", "project.read"),
+    ],
+  },
+  {
     id: "me",
     name: L("Portal Saya", "My Portal"),
     home: "/me",
@@ -576,6 +588,7 @@ export const APPS: App[] = [
       link("Pekerjaan Saya", "My Work", "/me/work", ""),
       link("Portal Saya", "My Portal", "/me", ""),
       link("Kalender Perusahaan", "Company Calendar", "/me/calendar", ""),
+      link("Timesheet Saya", "My Timesheet", "/me/timesheets", ""),
       link("Persetujuan", "Approvals", "/hr/approvals", ""),
       link("Permintaan Saya", "My Requests", "/hr/approval-requests", ""),
       link("Delegasi", "Delegations", "/hr/approval-delegations", ""),

@@ -133,6 +133,7 @@ export const RECORD_MODELS = {
   employee: def(["Karyawan", "Employee"], "/employees/", "hr.read", "/employees"),
   crm_lead: def(["Peluang", "Opportunity"], "/crm/leads/", "crm.read", "/leads"),
   support_ticket: def(["Tiket", "Ticket"], "/support/tickets/", "support.read", "/tickets"),
+  project: def(["Proyek", "Project"], "/projects/", "project.read", "/projects"),
 } as const satisfies Record<string, RecordModelDef>;
 
 export type RecordModel = keyof typeof RECORD_MODELS;

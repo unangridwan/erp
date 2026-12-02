@@ -463,6 +463,28 @@ waktu respons/penyelesaian, kepatuhan SLA, kepuasan per agen/antrean/kategori; t
 | `GET/PUT /support/settings`, `POST /support/settings/inbound-key`, `GET /support/reports`    | Pengaturan, kunci webhook email masuk, laporan      |
 | `GET/POST /portal/tickets`, `POST /portal/tickets/:id/{messages,rating}`, `/portal/articles` | Portal pelanggan: tiket & bantuan                   |
 
+### Proyek & Timesheet (migrasi 0097)
+
+Aplikasi **Proyek**: proyek dengan kode otomatis (`PRJ/…`), pelanggan, manajer, periode, anggaran jam & biaya, dan cara
+penagihan (internal, per jam, nilai tetap, milestone). Tugas dikelola di **kanban** (seret antar tahap; di ponsel lewat
+pilihan tahap) dengan penanggung jawab, prioritas, tenggat, dan estimasi jam; tahap bawaan Baru → Dikerjakan →
+Ditinjau → Selesai. Hanya **anggota** proyek yang bisa mengisi timesheet; karyawan mengisi **Timesheet Saya** per minggu
+(baris proyek/tugas × hari, maks. 24 jam/hari), lalu mengajukan. **Manajer proyek** (atau `project.manage`) menyetujui
+atau menolak dengan alasan — tidak bisa menyetujui miliknya sendiri. Saat disetujui, biaya per jam dibekukan: tarif
+anggota bila diisi, selain itu upah kontrak ÷ 173 (bulanan) atau ÷ 7 (harian). Ringkasan proyek menampilkan jam per
+status, biaya vs anggaran, progres tugas, serta jam per anggota & per tugas.
+
+| Endpoint                                                                                                            | Keterangan                                              |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `GET/POST /projects`, `GET/PUT/DELETE /projects/:id`, `PUT /projects/:id/members`, `GET /projects/:id/summary`      | Proyek, anggota (tarif biaya/tagih opsional), ringkasan |
+| `GET /projects/:id/tasks`, `POST /project-tasks`, `PATCH/DELETE /project-tasks/:id`, `POST /project-tasks/:id/move` | Kanban tugas                                            |
+| `/project-stages`                                                                                                   | Tahap kanban (`project.manage`)                         |
+| `GET /me/timesheet-projects`, `GET/POST /me/timesheets`, `PUT /me/timesheets/week`, `POST /me/timesheets/submit`    | Timesheet saya (portal karyawan)                        |
+| `GET /timesheets`, `GET /timesheets/to-approve`, `POST /timesheets/{approve,reject}`                                | Semua timesheet & persetujuan manajer proyek            |
+
+Hak akses: `project.read` (lihat), `project.write` (kelola proyek & tugas), `project.manage` (tahap, semua persetujuan);
+peran bawaan **Manajer Proyek**. Penagihan & profitabilitas proyek menyusul (PR D1b).
+
 ### CRM & Penjualan (Fase 2)
 
 CRM memisahkan **Lead** (status baru → dihubungi → terkualifikasi/tidak layak) dari **Peluang**. Konversi lead membuat
