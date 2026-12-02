@@ -590,6 +590,7 @@ export const APPS: App[] = [
       link("Kasir", "Registers", "/pos", "pos.read"),
       link("Sesi Kasir", "Sessions", "/pos/sessions", "pos.read"),
       link("Transaksi", "Sales", "/pos/orders", "pos.read"),
+      link("Dashboard Kasir", "Register Dashboard", "/bi/dashboards/pos", "pos.manage"),
       link("Pengaturan Kasir", "Register Settings", "/pos/configs", "pos.manage"),
     ],
   },

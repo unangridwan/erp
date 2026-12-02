@@ -18,6 +18,7 @@ interface Row {
   session: string;
   partner: string | null;
   user: string | null;
+  refundOfId: string | null;
 }
 
 /** Transaksi kasir (struk), bisa disaring per sesi. */
@@ -61,6 +62,7 @@ export default function OrdersPage() {
                   <td>
                     <Link href={`/pos/orders/${r.id}`}>{r.name}</Link>
                     {r.state === "invoiced" && <span className="badge"> {l("Faktur", "Invoiced")}</span>}
+                    {r.refundOfId && <span className="badge warn"> {l("Retur", "Return")}</span>}
                   </td>
                   <td>
                     {new Date(r.orderedAt).toLocaleString(locale === "id" ? "id-ID" : "en-GB", {

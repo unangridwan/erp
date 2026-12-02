@@ -244,6 +244,52 @@ export const ALERT_DEFS: AlertDef[] = [
     defaultRecipients: ["owner"],
     link: "/me/timesheets",
   },
+  {
+    key: "pos_cash_difference",
+    label: ["Selisih kas kasir", "Register cash difference"],
+    description: [
+      "Sesi kasir yang ditutup dalam 24 jam terakhir dengan selisih kas (kurang atau lebih) minimal nominal tertentu.",
+      "Register sessions closed in the last 24 hours with a cash difference (short or over) of at least the amount.",
+    ],
+    permission: "pos.read",
+    params: [
+      {
+        key: "minAmount",
+        label: ["Selisih minimal", "Minimum difference"],
+        min: 0,
+        max: 1e12,
+        default: 10000,
+        unit: ["Rp", "IDR"],
+      },
+    ],
+    rolePermission: "pos.manage",
+    recipients: ["owner", "role"],
+    defaultRecipients: ["role"],
+    link: "/pos/sessions",
+  },
+  {
+    key: "pos_session_open",
+    label: ["Sesi kasir belum ditutup", "Register session left open"],
+    description: [
+      "Sesi kasir yang masih terbuka lebih dari sekian jam (lupa tutup kasir, kas belum disetor).",
+      "Register sessions still open after the given number of hours (register not closed, cash not counted).",
+    ],
+    permission: "pos.read",
+    params: [
+      {
+        key: "hours",
+        label: ["Terbuka lebih dari", "Open longer than"],
+        min: 1,
+        max: 720,
+        default: 16,
+        unit: ["jam", "hours"],
+      },
+    ],
+    rolePermission: "pos.manage",
+    recipients: ["owner", "role"],
+    defaultRecipients: ["owner", "role"],
+    link: "/pos/sessions",
+  },
 ];
 
 export const ALERT_BY_KEY = new Map(ALERT_DEFS.map((d) => [d.key, d]));

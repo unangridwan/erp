@@ -291,3 +291,26 @@ export const posOrderSchema = z
       ctx.addIssue({ code: "custom", message: "Pilih pelanggan untuk faktur", path: ["partnerId"] });
   });
 export type PosOrderInput = z.infer<typeof posOrderSchema>;
+
+/** Retur dari struk: baris asal & jumlah yang dikembalikan; pengembalian dana per metode (nilai positif). */
+export const posRefundSchema = z.object({
+  sessionId: uuid,
+  clientUid: z.string().trim().min(8).max(64),
+  orderedAt: z.string().datetime({ offset: true }).nullish(),
+  reason: text(300),
+  lines: z
+    .array(z.object({ lineId: uuid, quantity: z.coerce.number().finite().positive().max(1e7) }))
+    .min(1, "Pilih barang yang diretur")
+    .max(500),
+  payments: z
+    .array(
+      z.object({
+        methodId: uuid,
+        /** Kosong (satu metode saja) = seluruh nilai retur. */
+        amount: z.coerce.number().finite().positive().optional(),
+      }),
+    )
+    .min(1, "Pilih metode pengembalian dana")
+    .max(10),
+});
+export type PosRefundInput = z.infer<typeof posRefundSchema>;

@@ -243,12 +243,12 @@ _Sudah dibuat dari daftar ini:_
 - BI dashboard: Laporan & Dashboard, lalu editor ala Power BI (§3.11).
 - Public REST API (akun layanan `client_credentials`) + webhook + login OIDC untuk aplikasi partner.
 - Payment gateway Xendit, untuk tagihan langganan SaaS saja.
+- Kasir/POS ✅ (E1a kasir inti — 0099; E1b offline, retur, BI/KPI, peringatan, data demo).
 - Project & Timesheet ✅ (D1a proyek, tugas, timesheet — 0097; D1b biaya, penagihan & profitabilitas — 0098; D1c BI,
   KPI, peringatan, Pekerjaan Saya & data demo).
 
 _Belum:_
 
-- POS: 🟡 sedang dibangun (✅ E1a kasir inti — 0099; E1b offline, retur, BI/KPI, demo).
 - Website/e-commerce.
 - Document management.
 - Aplikasi mobile.
@@ -757,6 +757,10 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   masuk/keluar, tutup dengan kas dihitung), layar kasir (cari/pindai, kategori, keranjang, bayar multi-metode,
   kembalian, struk 58/80 mm), harga termasuk PPN, stok keluar per transaksi, faktur opsional, jurnal ringkasan per
   sesi (kas/bank, pendapatan, PPN, selisih kas); hak `pos.*` & peran Kasir Toko/Kepala Toko.
+
+- [x] Modul Kasir E1b (tanpa migrasi) — modul Kasir selesai: mode offline (katalog & antrean transaksi di IndexedDB,
+  sinkron otomatis idempoten), retur dari struk (stok kembali, dana & jurnal sesi dibalik), dataset BI & dashboard
+  Kasir, KPI kasir swalayan, peringatan selisih kas & sesi lupa ditutup, data demo outlet.
 
 ## Rekomendasi berikutnya — SDM & Payroll
 

@@ -44,6 +44,7 @@ export interface Dataset {
     | "mrp"
     | "quality"
     | "project"
+    | "pos"
     | "maintenance"
     | "fleet";
   read: Permission;

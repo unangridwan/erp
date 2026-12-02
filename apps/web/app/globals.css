@@ -6509,6 +6509,20 @@ input.num.inline {
   font-size: 1.1rem;
   padding: 10px 12px;
 }
+.pos-sync {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.pos-sync.failed {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
 .pos-cats {
   display: flex;
   gap: 6px;

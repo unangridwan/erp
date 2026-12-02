@@ -14,6 +14,7 @@ import {
   posPriceExcluded,
   posTotals,
   type PosOrderInput,
+  type PosRefundInput,
   type posCashMoveSchema,
   type posCloseSessionSchema,
   type posOpenSessionSchema,
@@ -243,7 +244,17 @@ export class PosService {
         taxIds,
         stock: p.productType === "storable" ? (stock.get(p.id) ?? 0) : null,
       });
+    const [company] = await tx
+      .select({
+        name: schema.companies.name,
+        npwp: schema.companies.npwp,
+        street: schema.companies.street,
+        city: schema.companies.city,
+      })
+      .from(schema.companies)
+      .where(eq(schema.companies.id, config.companyId));
     return {
+      company,
       config: {
         id: config.id,
         name: config.name,
@@ -677,9 +688,208 @@ export class PosService {
     return this.order(tx, order!.id);
   }
 
+  /**
+   * Retur dari struk: transaksi bernilai negatif yang menunjuk baris asal (maks. sisa yang belum diretur), barang masuk
+   * kembali ke gudang lewat retur pengiriman, pengembalian dana ikut jurnal ringkasan sesi berjalan.
+   */
+  async refund(tx: Db, originalId: string, input: PosRefundInput) {
+    const [dup] = await tx.select({ id: O.id }).from(O).where(eq(O.clientUid, input.clientUid));
+    if (dup) return this.order(tx, dup.id);
+    const session = await this.lockOpen(tx, input.sessionId);
+    const [orig] = await tx
+      .select()
+      .from(O)
+      .where(and(eq(O.id, originalId), eq(O.companyId, session.companyId)))
+      .for("update");
+    if (!orig) throw new NotFoundException("Transaksi kasir tidak ditemukan");
+    if (orig.refundOfId) throw new BadRequestException("Transaksi retur tidak bisa diretur lagi");
+    if (orig.state === "invoiced")
+      throw new BadRequestException("Transaksi berfaktur diretur lewat nota kredit fakturnya");
+    const [origSession] = await tx.select().from(S).where(eq(S.id, orig.sessionId));
+    const origConfig = await this.config(tx, origSession!.configId);
+    const books = await loadBooks(tx, session.companyId);
+    const origLines = await tx.select().from(L).where(eq(L.orderId, orig.id));
+    const refunded = new Map(
+      (
+        await tx
+          .select({ id: L.refundLineId, qty: sql<string>`coalesce(sum(-${L.quantity}), 0)` })
+          .from(L)
+          .where(
+            inArray(
+              L.refundLineId,
+              origLines.map((l) => l.id),
+            ),
+          )
+          .groupBy(L.refundLineId)
+      ).map((r) => [r.id!, d(r.qty)]),
+    );
+    const picked: { line: (typeof origLines)[number]; quantity: Decimal }[] = [];
+    for (const [i, r] of input.lines.entries()) {
+      const line = origLines.find((l) => l.id === r.lineId);
+      if (!line) throw fieldError(`lines.${i}.lineId`, "Baris tidak ada di struk ini");
+      const left = d(line.quantity).minus(refunded.get(line.id) ?? 0);
+      if (d(r.quantity).gt(left))
+        throw fieldError(`lines.${i}.quantity`, `Melebihi jumlah yang bisa diretur (${left.toFixed()})`);
+      picked.push({ line, quantity: d(r.quantity) });
+    }
+    const taxes = await this.taxRules(
+      tx,
+      picked.flatMap((p) => p.line.taxIds),
+    );
+    const totals = posTotals(
+      picked.map((p) => ({
+        quantity: p.quantity.neg(),
+        priceUnit: p.line.priceUnit,
+        discount: p.line.discount,
+        taxIds: p.line.taxIds,
+      })),
+      taxes,
+      { includeTax: origConfig.pricesIncludeTax, decimals: books.decimals },
+    );
+    const methods = await this.methods(tx, session.configId);
+    for (const [i, p] of input.payments.entries())
+      if (!methods.some((m) => m.id === p.methodId))
+        throw fieldError(`payments.${i}.methodId`, "Metode pembayaran tidak tersedia di kasir ini");
+    // Satu metode tanpa nominal = seluruh nilai retur.
+    const refundTotal = d(totals.amountTotal).neg().toNumber();
+    if (input.payments.length === 1 && input.payments[0]!.amount === undefined)
+      input.payments[0]!.amount = refundTotal;
+    if (input.payments.some((p) => p.amount === undefined))
+      throw fieldError("payments", "Isi nominal tiap metode pengembalian dana");
+    const payments = input.payments as { methodId: string; amount: number }[];
+    const pay = posChange(
+      totals.amountTotal,
+      payments.map((p) => ({
+        amount: -p.amount,
+        cash: methods.find((m) => m.id === p.methodId)!.kind === "cash",
+      })),
+    );
+    if (pay.error) throw fieldError("payments", pay.error);
+    if (payments.some((p) => methods.find((m) => m.id === p.methodId)!.kind === "cash")) {
+      const cash = payments
+        .filter((p) => methods.find((m) => m.id === p.methodId)!.kind === "cash")
+        .reduce((a, p) => a + p.amount, 0);
+      if (cash > (await this.summary(tx, session.id)).expectedCash)
+        throw fieldError("payments", "Kas di laci tidak cukup");
+    }
+
+    const orderedAt = input.orderedAt ? new Date(input.orderedAt) : new Date();
+    const date = businessToday(orderedAt);
+    const config = await this.config(tx, session.configId);
+    const name = await this.sequences.next(
+      tx,
+      `pos.order.${config.id}`,
+      config.companyId,
+      orderedAt,
+      "STRUK",
+    );
+    const [order] = await tx
+      .insert(O)
+      .values({
+        companyId: session.companyId,
+        sessionId: session.id,
+        name,
+        clientUid: input.clientUid,
+        orderedAt,
+        userId: currentContext().userId,
+        partnerId: orig.partnerId,
+        amountUntaxed: totals.amountUntaxed,
+        amountTax: totals.amountTax,
+        amountTotal: totals.amountTotal,
+        amountPaid: pay.paid,
+        amountChange: "0",
+        refundOfId: orig.id,
+        note: input.reason ?? null,
+      })
+      .returning();
+    await tx.insert(L).values(
+      picked.map((p, i) => ({
+        orderId: order!.id,
+        productId: p.line.productId,
+        lotId: p.line.lotId,
+        name: p.line.name,
+        quantity: p.quantity.neg().toFixed(4),
+        priceUnit: p.line.priceUnit,
+        discount: p.line.discount,
+        taxIds: p.line.taxIds,
+        priceSubtotal: totals.lines[i]!.subtotal,
+        priceTax: totals.lines[i]!.tax,
+        priceTotal: totals.lines[i]!.total,
+        refundLineId: p.line.id,
+        sequence: (i + 1) * 10,
+      })),
+    );
+    await tx.insert(PAY).values(
+      payments.map((p) => ({
+        orderId: order!.id,
+        methodId: p.methodId,
+        amount: (-p.amount).toFixed(2),
+      })),
+    );
+
+    // Barang kembali ke gudang (retur pengiriman asal).
+    let pickingId: string | null = null;
+    if (orig.pickingId) {
+      const moves = await tx
+        .select({ id: schema.stockMoves.id, productId: schema.stockMoves.productId })
+        .from(schema.stockMoves)
+        .where(and(eq(schema.stockMoves.pickingId, orig.pickingId), eq(schema.stockMoves.state, "done")));
+      const byProduct = new Map<string, { qty: Decimal; lots: Map<string, Decimal> }>();
+      for (const p of picked) {
+        if (!moves.some((m) => m.productId === p.line.productId)) continue;
+        const e = byProduct.get(p.line.productId) ?? { qty: d(0), lots: new Map() };
+        e.qty = e.qty.plus(p.quantity);
+        if (p.line.lotId) e.lots.set(p.line.lotId, (e.lots.get(p.line.lotId) ?? d(0)).plus(p.quantity));
+        byProduct.set(p.line.productId, e);
+      }
+      if (byProduct.size) {
+        const ret = await this.stock.createReturn(tx, orig.pickingId, {
+          lines: [...byProduct.entries()].map(([productId, e]) => ({
+            moveId: moves.find((m) => m.productId === productId)!.id,
+            quantity: e.qty.toFixed(4),
+          })),
+        });
+        pickingId = ret.id;
+        const retMoves = await tx
+          .select({
+            id: schema.stockMoves.id,
+            productId: schema.stockMoves.productId,
+            quantity: schema.stockMoves.quantity,
+          })
+          .from(schema.stockMoves)
+          .where(eq(schema.stockMoves.pickingId, ret.id));
+        await this.stock.validate(tx, ret.id, {
+          createBackorder: false,
+          date,
+          moves: retMoves.map((m) => {
+            const e = byProduct.get(m.productId)!;
+            return {
+              id: m.id,
+              quantityDone: m.quantity,
+              lots: e.lots.size
+                ? [...e.lots.entries()].map(([lotId, q]) => ({ lotId, quantity: q.toFixed(4) }))
+                : undefined,
+            };
+          }),
+        });
+      }
+    }
+    await tx
+      .update(O)
+      .set({ pickingId, updatedAt: sql`now()` })
+      .where(eq(O.id, order!.id));
+    return this.order(tx, order!.id);
+  }
+
   async order(tx: Db, id: string) {
     const [row] = await tx
-      .select({ order: O, session: S.name, configId: S.configId, partner: schema.partners.name })
+      .select({
+        order: O,
+        session: S.name,
+        configId: S.configId,
+        partner: schema.partners.name,
+        refundOf: sql<string | null>`(select r.name from pos_orders r where r.id = ${O.refundOfId})`,
+      })
       .from(O)
       .innerJoin(S, eq(S.id, O.sessionId))
       .leftJoin(schema.partners, eq(schema.partners.id, O.partnerId))
@@ -710,6 +920,12 @@ export class PosService {
       ...row.order,
       session: row.session,
       partner: row.partner,
+      refundOf: row.refundOf,
+      /** Sisa jumlah per baris yang masih bisa diretur. */
+      refundable: await this.refundable(
+        tx,
+        lines.map((l) => l.line),
+      ),
       lines: lines.map((l) => ({ ...l.line, lot: l.lot })),
       payments: pays,
       receipt: {
@@ -720,6 +936,28 @@ export class PosService {
         pricesIncludeTax: config?.pricesIncludeTax ?? true,
       },
     };
+  }
+
+  private async refundable(tx: Db, lines: (typeof L.$inferSelect)[]) {
+    if (!lines.length || lines.some((l) => d(l.quantity).lt(0))) return {};
+    const rows = await tx
+      .select({ id: L.refundLineId, qty: sql<string>`coalesce(sum(-${L.quantity}), 0)` })
+      .from(L)
+      .where(
+        inArray(
+          L.refundLineId,
+          lines.map((l) => l.id),
+        ),
+      )
+      .groupBy(L.refundLineId);
+    return Object.fromEntries(
+      lines.map((l) => [
+        l.id,
+        d(l.quantity)
+          .minus(rows.find((r) => r.id === l.id)?.qty ?? 0)
+          .toNumber(),
+      ]),
+    );
   }
 
   // ---- Tutup sesi ----

@@ -1919,6 +1919,104 @@ async function main() {
     log(`  ${code}: ${projects.length} proyek, ${heads.length} anggota, timesheet 4 minggu`);
   });
 
+  // Kasir (POS): satu outlet di anak perusahaan pertama dengan dua sesi tertutup (penjualan tunai/QRIS/debit, kas
+  // keluar, satu retur, selisih kas kecil). Dilewati bila perusahaan sudah punya kasir.
+  await stage("kasir", async () => {
+    const code = codes[1] ?? codes[0]!;
+    const companyId = company[code]!;
+    const a = api.as(companyId);
+    if ((await a.list("/pos-configs")).length) {
+      log(`  ${code}: kasir sudah ada, dilewati`);
+      return;
+    }
+    const wh = (await a.list("/warehouses"))[0];
+    const journals = await a.list("/journals");
+    const j = (c: string) => journals.find((x) => x.code === c)?.id;
+    if (!wh || !j("CSH1") || !j("BNK1")) {
+      failures.push(`kasir ${code}: gudang/jurnal kas-bank tidak ditemukan`);
+      return;
+    }
+    const config = await a.post("/pos-configs", {
+      name: `Outlet ${code}`,
+      warehouseId: wh.id,
+      pricesIncludeTax: true,
+      receiptHeader: "Outlet penjualan langsung",
+      receiptFooter: "Terima kasih — barang yang sudah dibeli dapat ditukar 7 hari dengan struk",
+    });
+    const methods = (await a.put(`/pos-configs/${config.id}/payment-methods`, {
+      methods: [
+        { name: "Tunai", kind: "cash", journalId: j("CSH1"), sequence: 10 },
+        { name: "QRIS", kind: "qris", journalId: j("BNK1"), sequence: 20 },
+        { name: "Kartu debit", kind: "bank", journalId: j("BNK1"), sequence: 30 },
+      ],
+    })) as any[];
+    const cat = await a.get(`/pos/configs/${config.id}/catalog`);
+    const goods = (cat.products as any[])
+      .filter(
+        (p) => p.productType === "storable" && p.tracking === "none" && p.price > 0 && (p.stock ?? 0) >= 20,
+      )
+      .slice(0, 12);
+    if (!goods.length) {
+      failures.push(`kasir ${code}: tidak ada produk berstok untuk dijual`);
+      return;
+    }
+    const round = (v: number, to: number) => Math.ceil(v / to) * to;
+    let seed = 7;
+    const rnd = (n: number) => {
+      seed = (seed * 9301 + 49297) % 233280;
+      return Math.floor((seed / 233280) * n);
+    };
+    let orders = 0;
+    for (const [si, counted] of [
+      [0, 0],
+      [1, -2000],
+    ] as const) {
+      const session = await a.post("/pos/sessions", { configId: config.id, openingCash: 500000 });
+      let refundable: any = null;
+      for (let k = 0; k < 15; k++) {
+        const lines = Array.from({ length: 1 + rnd(3) }, () => goods[rnd(goods.length)]!)
+          .filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i)
+          .map((p) => ({ productId: p.id, quantity: 1 + rnd(3), price: p.price as number }));
+        const total = lines.reduce((t, l) => t + l.quantity * l.price, 0);
+        const method = methods[k % 3 === 0 ? 1 : k % 5 === 0 ? 2 : 0];
+        const amount = method.kind === "cash" ? round(total, total > 100000 ? 50000 : 10000) : total;
+        const order = await attempt(`transaksi kasir ${code}`, () =>
+          a.post("/pos/orders", {
+            sessionId: session.id,
+            clientUid: `demo-${code}-${si}-${k}-${Date.now().toString(36)}`,
+            lines: lines.map(({ productId, quantity }) => ({ productId, quantity })),
+            payments: [{ methodId: method.id, amount }],
+          }),
+        );
+        if (order) orders++;
+        if (order && !refundable && method.kind === "cash") refundable = order;
+      }
+      if (si === 0)
+        await attempt("kas keluar kasir", () =>
+          a.post(`/pos/sessions/${session.id}/cash-moves`, {
+            kind: "out",
+            amount: 300000,
+            reason: "Setor ke bank",
+          }),
+        );
+      if (si === 1 && refundable)
+        await attempt("retur kasir", () =>
+          a.post(`/pos/orders/${refundable.id}/refund`, {
+            sessionId: session.id,
+            clientUid: `demo-${code}-ret-${Date.now().toString(36)}`,
+            reason: "Kemasan rusak",
+            lines: [{ lineId: refundable.lines[0].id, quantity: 1 }],
+            payments: [{ methodId: methods[0].id }],
+          }),
+        );
+      const summary = await a.get(`/pos/sessions/${session.id}`);
+      await attempt(`tutup kasir ${code}`, () =>
+        a.post(`/pos/sessions/${session.id}/close`, { countedCash: summary.expectedCash + counted }),
+      );
+    }
+    log(`  ${code}: kasir ${config.name}, 2 sesi, ${orders} transaksi`);
+  });
+
   await stage("konsolidasi", async () => {
     const root = company[codes[0]!]!;
     api.company = root;

@@ -71,6 +71,17 @@ export function Receipt({ order }: { order: PosOrder }) {
           <span>{m(order.amountChange)}</span>
         </div>
       )}
+      {order.refundOf && (
+        <div className="strong">{l(`RETUR atas ${order.refundOf}`, `RETURN of ${order.refundOf}`)}</div>
+      )}
+      {order.pending && (
+        <div className="small">
+          {l(
+            "Offline — nomor struk resmi dibuat saat tersambung.",
+            "Offline — the official receipt number is issued once online.",
+          )}
+        </div>
+      )}
       {order.state === "invoiced" && (
         <div className="small">
           {l("Faktur diterbitkan atas nama pelanggan.", "Invoice issued to the customer.")}

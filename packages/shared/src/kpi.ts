@@ -82,6 +82,7 @@ const MAINT: [string, string] = ["Pemeliharaan", "Maintenance"];
 const WAREHOUSE: [string, string] = ["Gudang", "Warehouse"];
 const HR: [string, string] = ["SDM", "HR"];
 const PROJECT: [string, string] = ["Proyek", "Projects"];
+const POS: [string, string] = ["Kasir", "Point of Sale"];
 
 export const KPI_CATALOG: KpiDef[] = [
   {
@@ -427,6 +428,54 @@ export const KPI_CATALOG: KpiDef[] = [
       helper("ok", "count", "*", [f("onTime", ["Ya"])]),
       helper("all", "count", "*"),
     ],
+  },
+  {
+    code: "pos.revenue",
+    label: ["Penjualan kasir", "Register sales"],
+    description: [
+      "Total struk kasir yang Anda layani (termasuk PPN, dikurangi retur).",
+      "Total of the register receipts you served (VAT included, net of returns).",
+    ],
+    area: POS,
+    permission: "pos.manage",
+    dataset: "pos_orders",
+    date: "date",
+    owner: "_userId",
+    unit: "money",
+    better: "up",
+    selfService: true,
+    measures: [m("v", "sum", "total")],
+  },
+  {
+    code: "pos.orders",
+    label: ["Transaksi kasir", "Register sales count"],
+    description: ["Banyaknya struk penjualan yang Anda layani.", "Number of sale receipts you served."],
+    area: POS,
+    permission: "pos.manage",
+    dataset: "pos_orders",
+    date: "date",
+    owner: "_userId",
+    unit: "count",
+    better: "up",
+    selfService: true,
+    measures: [m("v", "count", "*", [f("kind", ["Penjualan"])])],
+  },
+  {
+    code: "pos.basket",
+    label: ["Rata-rata nilai belanja", "Average basket"],
+    description: [
+      "Rata-rata total per struk penjualan yang Anda layani.",
+      "Average total per sale receipt you served.",
+    ],
+    area: POS,
+    permission: "pos.manage",
+    dataset: "pos_orders",
+    date: "date",
+    owner: "_userId",
+    unit: "money",
+    better: "up",
+    selfService: true,
+    measures: [m("v", "avg", "total", [f("kind", ["Penjualan"])])],
   },
 ];
 

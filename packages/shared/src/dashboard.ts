@@ -728,6 +728,52 @@ export const BUILTIN_DASHBOARDS: BuiltinDashboard[] = [
       ),
     ],
   },
+  {
+    key: "pos",
+    name: ["Kasir", "Point of Sale"],
+    description: [
+      "Penjualan kasir per hari & jam, produk terlaris, metode bayar, rata-rata belanja, dan retur.",
+      "Register sales by day & hour, best sellers, payment methods, average basket, and returns.",
+    ],
+    period: "this_month",
+    widgets: [
+      w(
+        "Penjualan kasir",
+        "kpi",
+        "pos_orders",
+        { aggregates: [{ column: "total", fn: "sum" }] },
+        { compare: true },
+      ),
+      w(
+        "Jumlah struk",
+        "kpi",
+        "pos_orders",
+        { conditions: [eqc("kind", "Penjualan")], aggregates: [{ column: "*", fn: "count" }] },
+        { compare: true },
+      ),
+      w(
+        "Rata-rata belanja",
+        "kpi",
+        "pos_orders",
+        { conditions: [eqc("kind", "Penjualan")], aggregates: [{ column: "total", fn: "avg" }] },
+        { compare: true },
+      ),
+      w(
+        "Retur",
+        "kpi",
+        "pos_orders",
+        { conditions: [eqc("kind", "Retur")], aggregates: [{ column: "total", fn: "sum" }] },
+        { compare: true },
+      ),
+      w("Penjualan per hari", "bar", "pos_orders", sumBy("date", "total", "line", undefined, true), {
+        width: 4,
+      }),
+      w("Penjualan per jam", "bar", "pos_orders", sumBy("hour", "total", "bar", undefined, true)),
+      w("Metode bayar", "pie", "pos_payments", sumBy("method", "amount", "pie")),
+      w("Produk terlaris", "table", "pos_order_lines", sumBy("product", "total", undefined, 15)),
+      w("Penjualan per petugas", "bar", "pos_orders", sumBy("cashier", "total", "bar", 15)),
+    ],
+  },
 ];
 
 export const builtinDashboard = (key: string) => BUILTIN_DASHBOARDS.find((d) => d.key === key);

@@ -21,6 +21,7 @@ export interface CatalogProduct {
 }
 
 export interface Catalog {
+  company?: { name: string; npwp: string | null; street: string | null; city: string | null };
   config: {
     id: string;
     name: string;
@@ -40,6 +41,12 @@ export interface PosOrder {
   orderedAt: string;
   state: "paid" | "invoiced";
   session: string;
+  refundOf?: string | null;
+  refundOfId?: string | null;
+  /** Sisa jumlah per baris yang masih bisa diretur. */
+  refundable?: Record<string, number>;
+  /** Transaksi offline yang belum terkirim ke server. */
+  pending?: boolean;
   sessionId: string;
   partner: string | null;
   amountUntaxed: string;
@@ -51,6 +58,7 @@ export interface PosOrder {
   invoiceMoveId: string | null;
   lines: {
     id: string;
+    productId?: string;
     name: string;
     quantity: string;
     priceUnit: string;
@@ -99,3 +107,8 @@ export const newClientUid = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+
+/** Koneksi putus / API tak terjangkau (bukan penolakan server). */
+export const isNetworkError = (e: unknown) =>
+  (e instanceof ApiError && e.status === 0) ||
+  (typeof navigator !== "undefined" && navigator.onLine === false);

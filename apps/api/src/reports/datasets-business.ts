@@ -1794,6 +1794,235 @@ function projectTasksDataset(): Dataset {
   };
 }
 
+const POS_KIND: Record<string, string> = {
+  cash: "Tunai",
+  bank: "Debit/transfer bank",
+  qris: "QRIS",
+  card: "Kartu kredit",
+  transfer: "Transfer",
+};
+const POS_DATE_SQL = (tz: string, col: string) => sql.raw(`(${col} at time zone '${tz.replace(/'/g, "")}')`);
+
+/** Struk kasir: satu baris per transaksi (retur bernilai negatif); pemilik = kasir yang melayani. */
+function posOrdersDataset(): Dataset {
+  return {
+    key: "pos_orders",
+    label: "Transaksi kasir",
+    description:
+      "Struk kasir per transaksi: kasir, petugas, jam, pelanggan, jumlah barang, DPP, PPN, total; retur negatif.",
+    app: "pos",
+    read: "pos.manage",
+    admin: "pos.manage",
+    filters: DATE_FILTERS,
+    columns: () => [
+      col("name", "Struk", "Transaksi"),
+      col("date", "Tanggal", "Waktu"),
+      col("month", "Bulan", "Waktu"),
+      col("hour", "Jam", "Waktu"),
+      col("weekday", "Hari", "Waktu"),
+      col("register", "Kasir", "Kasir"),
+      col("session", "Sesi", "Kasir"),
+      col("cashier", "Petugas", "Kasir"),
+      col("customer", "Pelanggan", "Transaksi"),
+      col("kind", "Jenis", "Transaksi"),
+      col("invoiced", "Berfaktur", "Transaksi"),
+      col("items", "Jumlah barang", "Nilai", true),
+      col("untaxed", "DPP", "Nilai", true),
+      col("tax", "PPN", "Nilai", true),
+      col("total", "Total", "Nilai", true),
+    ],
+    async rows(tx, ctx, q) {
+      const from = q.from && ISO.test(q.from) ? q.from : "0001-01-01";
+      const to = q.to && ISO.test(q.to) ? q.to : "9999-12-31";
+      const local = POS_DATE_SQL(ctx.timeZone, "o.ordered_at");
+      const rows = await tx.execute<{
+        id: string;
+        name: string;
+        date: string;
+        hour: number;
+        dow: number;
+        register: string;
+        session: string;
+        cashier: string | null;
+        user_id: string | null;
+        customer: string | null;
+        refund: boolean;
+        state: string;
+        items: string;
+        untaxed: string;
+        tax: string;
+        total: string;
+      }>(sql`
+        select o.id, o.name, ${local}::date::text as date, extract(hour from ${local})::int as hour,
+          extract(isodow from ${local})::int as dow, c.name as register, s.name as session, u.name as cashier,
+          o.user_id, p.name as customer, o.refund_of_id is not null as refund, o.state,
+          (select coalesce(sum(l.quantity), 0) from pos_order_lines l where l.order_id = o.id) as items,
+          o.amount_untaxed as untaxed, o.amount_tax as tax, o.amount_total as total
+        from pos_orders o join pos_sessions s on s.id = o.session_id join pos_configs c on c.id = s.config_id
+        left join users u on u.id = o.user_id left join partners p on p.id = o.partner_id
+        where o.company_id = ${ctx.companyId} and ${local}::date between ${from} and ${to}
+        order by o.ordered_at`);
+      const DAYS = ["", "1 Senin", "2 Selasa", "3 Rabu", "4 Kamis", "5 Jumat", "6 Sabtu", "7 Minggu"];
+      return [...rows].map((r) => ({
+        ...ref("pos_order", r.id),
+        _userId: r.user_id ?? "",
+        name: r.name,
+        date: r.date,
+        month: month(r.date),
+        hour: String(r.hour).padStart(2, "0"),
+        weekday: DAYS[r.dow] ?? "",
+        register: r.register,
+        session: r.session,
+        cashier: r.cashier ?? "",
+        customer: r.customer ?? "Pelanggan umum",
+        kind: r.refund ? "Retur" : "Penjualan",
+        invoiced: r.state === "invoiced" ? "Ya" : "Tidak",
+        items: n(r.items) ?? 0,
+        untaxed: n(r.untaxed) ?? 0,
+        tax: n(r.tax) ?? 0,
+        total: n(r.total) ?? 0,
+      }));
+    },
+  };
+}
+
+/** Barang terjual di kasir: satu baris per baris struk (retur negatif). */
+function posLinesDataset(): Dataset {
+  return {
+    key: "pos_order_lines",
+    label: "Barang terjual di kasir",
+    description:
+      "Baris struk kasir: produk, kategori, jumlah, diskon, DPP, PPN, total; untuk produk terlaris & margin.",
+    app: "pos",
+    read: "pos.manage",
+    admin: "pos.manage",
+    filters: DATE_FILTERS,
+    columns: () => [
+      col("date", "Tanggal", "Waktu"),
+      col("month", "Bulan", "Waktu"),
+      col("hour", "Jam", "Waktu"),
+      col("register", "Kasir", "Kasir"),
+      col("cashier", "Petugas", "Kasir"),
+      col("order", "Struk", "Transaksi"),
+      col("product", "Produk", "Produk"),
+      col("sku", "SKU", "Produk"),
+      col("category", "Kategori", "Produk"),
+      col("quantity", "Jumlah", "Nilai", true),
+      col("discount", "Diskon %", "Nilai", true),
+      col("untaxed", "DPP", "Nilai", true),
+      col("tax", "PPN", "Nilai", true),
+      col("total", "Total", "Nilai", true),
+    ],
+    async rows(tx, ctx, q) {
+      const from = q.from && ISO.test(q.from) ? q.from : "0001-01-01";
+      const to = q.to && ISO.test(q.to) ? q.to : "9999-12-31";
+      const local = POS_DATE_SQL(ctx.timeZone, "o.ordered_at");
+      const rows = await tx.execute<{
+        order_id: string;
+        date: string;
+        hour: number;
+        register: string;
+        cashier: string | null;
+        user_id: string | null;
+        order: string;
+        product: string;
+        sku: string;
+        category: string | null;
+        quantity: string;
+        discount: string;
+        untaxed: string;
+        tax: string;
+        total: string;
+      }>(sql`
+        select o.id as order_id, ${local}::date::text as date, extract(hour from ${local})::int as hour, c.name as register,
+          u.name as cashier, o.user_id, o.name as order, l.name as product, pr.sku, pc.name as category,
+          l.quantity, l.discount, l.price_subtotal as untaxed, l.price_tax as tax, l.price_total as total
+        from pos_order_lines l join pos_orders o on o.id = l.order_id join pos_sessions s on s.id = o.session_id
+        join pos_configs c on c.id = s.config_id join products pr on pr.id = l.product_id
+        left join product_categories pc on pc.id = pr.category_id left join users u on u.id = o.user_id
+        where o.company_id = ${ctx.companyId} and ${local}::date between ${from} and ${to}
+        order by o.ordered_at, l.sequence`);
+      return [...rows].map((r) => ({
+        ...ref("pos_order", r.order_id),
+        _userId: r.user_id ?? "",
+        date: r.date,
+        month: month(r.date),
+        hour: String(r.hour).padStart(2, "0"),
+        register: r.register,
+        cashier: r.cashier ?? "",
+        order: r.order,
+        product: r.product,
+        sku: r.sku,
+        category: r.category ?? "",
+        quantity: n(r.quantity) ?? 0,
+        discount: n(r.discount) ?? 0,
+        untaxed: n(r.untaxed) ?? 0,
+        tax: n(r.tax) ?? 0,
+        total: n(r.total) ?? 0,
+      }));
+    },
+  };
+}
+
+/** Pembayaran kasir per metode (bersih dari kembalian; pengembalian dana retur negatif). */
+function posPaymentsDataset(): Dataset {
+  return {
+    key: "pos_payments",
+    label: "Pembayaran kasir",
+    description: "Pembayaran struk kasir per metode bayar, bersih dari kembalian tunai.",
+    app: "pos",
+    read: "pos.manage",
+    admin: "pos.manage",
+    filters: DATE_FILTERS,
+    columns: () => [
+      col("date", "Tanggal", "Waktu"),
+      col("month", "Bulan", "Waktu"),
+      col("register", "Kasir", "Kasir"),
+      col("cashier", "Petugas", "Kasir"),
+      col("method", "Metode bayar", "Pembayaran"),
+      col("kind", "Jenis metode", "Pembayaran"),
+      col("amount", "Jumlah", "Nilai", true),
+    ],
+    async rows(tx, ctx, q) {
+      const from = q.from && ISO.test(q.from) ? q.from : "0001-01-01";
+      const to = q.to && ISO.test(q.to) ? q.to : "9999-12-31";
+      const local = POS_DATE_SQL(ctx.timeZone, "o.ordered_at");
+      const rows = await tx.execute<{
+        order_id: string;
+        date: string;
+        register: string;
+        cashier: string | null;
+        user_id: string | null;
+        method: string;
+        kind: string;
+        amount: string;
+      }>(sql`
+        select o.id as order_id, ${local}::date::text as date, c.name as register, u.name as cashier, o.user_id,
+          m.name as method, m.kind,
+          p.amount - case when m.kind = 'cash' and p.id = (
+            select p2.id from pos_payments p2 join pos_payment_methods m2 on m2.id = p2.method_id
+            where p2.order_id = o.id and m2.kind = 'cash' order by p2.amount desc limit 1)
+            then o.amount_change else 0 end as amount
+        from pos_payments p join pos_orders o on o.id = p.order_id join pos_payment_methods m on m.id = p.method_id
+        join pos_sessions s on s.id = o.session_id join pos_configs c on c.id = s.config_id
+        left join users u on u.id = o.user_id
+        where o.company_id = ${ctx.companyId} and ${local}::date between ${from} and ${to}
+        order by o.ordered_at`);
+      return [...rows].map((r) => ({
+        ...ref("pos_order", r.order_id),
+        _userId: r.user_id ?? "",
+        date: r.date,
+        month: month(r.date),
+        register: r.register,
+        cashier: r.cashier ?? "",
+        method: r.method,
+        kind: POS_KIND[r.kind] ?? r.kind,
+        amount: n(r.amount) ?? 0,
+      }));
+    },
+  };
+}
+
 export function businessDatasets(): Dataset[] {
   return [
     saleOrders(),
@@ -1817,6 +2046,9 @@ export function businessDatasets(): Dataset[] {
     timesheetsDataset(),
     projectsDataset(),
     projectTasksDataset(),
+    posOrdersDataset(),
+    posLinesDataset(),
+    posPaymentsDataset(),
   ];
 }
 
