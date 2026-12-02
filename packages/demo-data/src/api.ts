@@ -88,6 +88,29 @@ export class Api {
   patch<T = any>(path: string, body?: unknown, company?: string | null) {
     return this.req<T>("PATCH", path, body ?? {}, company === undefined ? this.company : company);
   }
+  /** Kirim isi berkas mentah (octet-stream), mis. unggah dokumen DMS. */
+  async upload<T = any>(path: string, data: Buffer, company = this.company): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      const token = this.token;
+      const res = await fetch(this.base + path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/octet-stream",
+          ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+          ...(company ? { "X-Company-Id": company } : {}),
+        },
+        body: new Uint8Array(data),
+      });
+      if (res.status === 401 && attempt < 2 && (this.refreshToken || this.credentials)) {
+        await this.renew(token);
+        continue;
+      }
+      const text = await res.text();
+      const body = text ? safeJson(text) : null;
+      if (!res.ok) throw new ApiError(res.status, body, `POST ${path}`);
+      return body as T;
+    }
+  }
   /** Klien yang selalu memakai perusahaan `company` (aman dipakai paralel antar-perusahaan). */
   as(company: string) {
     return {

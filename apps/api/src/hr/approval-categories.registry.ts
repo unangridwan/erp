@@ -163,6 +163,17 @@ export const SYSTEM_APPROVAL_CATEGORIES = {
     usedBy: ["Selisih stock opname", "Stock count differences"],
     sequence: 930,
   },
+  DOKUMEN: {
+    def: {
+      code: "DOKUMEN",
+      name: "Persetujuan Dokumen",
+      prefix: "DOK",
+      description: "Persetujuan dokumen perusahaan (SOP, kebijakan, kontrak) sebelum berlaku.",
+      fields: { description: "required" },
+    },
+    usedBy: ["Dokumen (DMS)", "Documents (DMS)"],
+    sequence: 940,
+  },
 } as const satisfies Record<string, SystemCategory>;
 
 export type SystemCategoryCode = keyof typeof SYSTEM_APPROVAL_CATEGORIES;

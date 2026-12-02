@@ -1636,4 +1636,13 @@ export const MESSAGES_EN: Record<string, string> = {
   "Pilih dokumen bisnis yang ditautkan": "Choose the linked business document",
   "Nama folder tidak boleh berisi / atau \\": "Folder names cannot contain / or \\",
   "Pilih satu: pengguna, peran, atau departemen": "Choose one: user, role, or department",
+  "Dokumen sudah menunggu persetujuan": "The document is already awaiting approval",
+  "Dokumen arsip tidak bisa diajukan": "Archived documents cannot be submitted",
+  "Dokumen tidak sedang menunggu persetujuan": "The document is not awaiting approval",
+  "Hanya dokumen yang berlaku yang bisa dibagikan": "Only active documents can be shared",
+  "Tautan tidak ditemukan": "Link not found",
+  "Tautan sudah kedaluwarsa": "The link has expired",
+  "Batas unduhan tautan sudah tercapai": "The link's download limit has been reached",
+  "Kata sandi salah": "Incorrect password",
+  "Kata sandi minimal 6 karakter": "Password must be at least 6 characters",
 };

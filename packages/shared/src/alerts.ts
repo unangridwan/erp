@@ -290,6 +290,20 @@ export const ALERT_DEFS: AlertDef[] = [
     defaultRecipients: ["owner", "role"],
     link: "/pos/sessions",
   },
+  {
+    key: "dms_expiring",
+    label: ["Dokumen segera kedaluwarsa", "Documents expiring soon"],
+    description: [
+      "Dokumen berlaku (izin, sertifikat, kontrak) yang masa berlakunya habis dalam N hari atau sudah lewat.",
+      "Active documents (permits, certificates, contracts) expiring within N days or already expired.",
+    ],
+    permission: "dms.manage",
+    params: [days("days", ["Berakhir dalam", "Expiring within"], 30, 365)],
+    rolePermission: "dms.manage",
+    recipients: ["owner", "role"],
+    defaultRecipients: ["owner", "role"],
+    link: "/dms",
+  },
 ];
 
 export const ALERT_BY_KEY = new Map(ALERT_DEFS.map((d) => [d.key, d]));

@@ -13,6 +13,7 @@ import {
   type DmsFolder,
 } from "../../../../../components/dms/common";
 import { DropZone } from "../../../../../components/dms/drop-zone";
+import { SharePanel } from "../../../../../components/dms/share-panel";
 import { toast } from "../../../../../components/feedback";
 import { RelatedDocuments } from "../../../../../components/related-documents";
 import { apiRaw, api } from "../../../../../lib/api";
@@ -29,6 +30,7 @@ type Form = {
   issuedDate: string;
   validUntil: string;
   reviewDate: string;
+  state: "draft" | "active" | "archived";
 };
 
 /** Dokumen: pratinjau, data dokumen, riwayat versi (unduh/pulihkan/unggah baru), dokumen terkait & diskusi. */
@@ -58,6 +60,7 @@ export default function DocumentPage() {
         issuedDate: d.issuedDate ?? "",
         validUntil: d.validUntil ?? "",
         reviewDate: d.reviewDate ?? "",
+        state: d.state === "in_approval" ? "draft" : d.state,
       });
       setVersion((v) => v + 1);
     } catch (e) {
@@ -89,7 +92,9 @@ export default function DocumentPage() {
     };
   }, [id, currentId, viewable]);
 
-  const writable = doc?.level === "write" && !doc.deletedAt;
+  const canWrite = doc?.level === "write" && !doc.deletedAt;
+  // Selama menunggu persetujuan dokumen terkunci.
+  const writable = canWrite && doc?.state !== "in_approval";
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     setError(null);
     setBusy(true);
@@ -120,6 +125,7 @@ export default function DocumentPage() {
             issuedDate: form.issuedDate || null,
             validUntil: form.validUntil || null,
             reviewDate: form.reviewDate || null,
+            state: form.state,
             resModel: doc.resModel,
             resId: doc.resId,
           },
@@ -148,6 +154,30 @@ export default function DocumentPage() {
           </span>
         </div>
         <div className="cp-right">
+          {canWrite && (doc.state === "draft" || doc.state === "active") && (
+            <button
+              type="button"
+              className={doc.state === "draft" ? "primary" : ""}
+              disabled={busy}
+              onClick={() =>
+                run(
+                  () => api(`/dms/documents/${id}/submit`, { method: "POST" }),
+                  l("Diajukan untuk persetujuan", "Submitted for approval"),
+                )
+              }
+            >
+              {l("Ajukan persetujuan", "Submit for approval")}
+            </button>
+          )}
+          {canWrite && doc.state === "in_approval" && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => run(() => api(`/dms/documents/${id}/withdraw`, { method: "POST" }))}
+            >
+              {l("Tarik pengajuan", "Withdraw")}
+            </button>
+          )}
           {doc.current && (
             <button
               type="button"
@@ -265,8 +295,33 @@ export default function DocumentPage() {
               ) : null}
             </p>
           )}
+          <label className="field">
+            <span>{l("Status", "Status")}</span>
+            <select disabled={!writable} value={form.state} onChange={set("state")}>
+              <option value="draft">{l(...DMS_STATE_LABEL.draft)}</option>
+              <option value="active">{l(...DMS_STATE_LABEL.active)}</option>
+              <option value="archived">{l(...DMS_STATE_LABEL.archived)}</option>
+            </select>
+          </label>
           <p className="muted small">
             {l("Pemilik", "Owner")}: {doc.owner ?? "—"}
+            {doc.approvalRequestId && (
+              <>
+                {" · "}
+                <Link href={`/hr/approval-requests/${doc.approvalRequestId}`}>
+                  {doc.state === "in_approval"
+                    ? l("Lihat permintaan persetujuan", "View approval request")
+                    : l("Persetujuan terakhir", "Last approval")}
+                </Link>
+              </>
+            )}
+            {doc.approvedVersionId && (
+              <>
+                {" · "}
+                {l("Versi disetujui", "Approved version")}: v
+                {doc.versions.find((v) => v.id === doc.approvedVersionId)?.version ?? "?"}
+              </>
+            )}
           </p>
           {writable && (
             <div className="form-actions">
@@ -367,6 +422,7 @@ export default function DocumentPage() {
           </div>
         )}
       </section>
+      {!doc.deletedAt && <SharePanel documentId={doc.id} canShare={canWrite && doc.state === "active"} />}
       <RelatedDocuments model="dms_document" id={doc.id} />
       <Chatter model="dms_document" id={doc.id} version={version} labels={{}} />
     </>

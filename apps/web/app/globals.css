@@ -6743,6 +6743,17 @@ input.num.inline {
 }
 
 /* ---- Dokumen (DMS) ---- */
+.dms-cards {
+  margin-bottom: 12px;
+}
+.dms-cards button.card {
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.warn-text {
+  color: var(--warn);
+}
 .dms-layout {
   display: grid;
   grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);

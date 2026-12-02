@@ -33,6 +33,14 @@ import { TenantDb } from "../common/database.js";
 import { parse } from "../common/zod.js";
 import { SequenceService } from "../sequences/sequence.service.js";
 import { DmsService, DmsStorage, dmsMaxBytes } from "./dms.service.js";
+import {
+  DmsReminderScheduler,
+  DmsShareController,
+  DmsWorkflowController,
+  DmsWorkflowService,
+} from "./dms-workflow.js";
+import { HrModule } from "../hr/hr.module.js";
+import { RateLimiter } from "../common/rate-limiter.js";
 
 registerActivityModel("dms_document", "dms.read");
 
@@ -214,8 +222,17 @@ class DmsController {
 }
 
 @Module({
-  controllers: [DmsController],
-  providers: [DmsService, DmsStorage, SequenceService, ActivityService],
+  imports: [HrModule],
+  controllers: [DmsController, DmsWorkflowController, DmsShareController],
+  providers: [
+    DmsService,
+    DmsStorage,
+    DmsWorkflowService,
+    DmsReminderScheduler,
+    SequenceService,
+    ActivityService,
+    RateLimiter,
+  ],
   exports: [DmsService, DmsStorage],
 })
 export class DmsModule {}

@@ -32,6 +32,7 @@ export interface AppConfig {
   fx: { frankfurterUrl: string; scheduler: boolean };
   /** Email pengingat HR harian (dokumen kedaluwarsa, kontrak PKWT berakhir). */
   hrReminder: { scheduler: boolean };
+  dmsReminder: { scheduler: boolean };
   /** Pengirim webhook aplikasi terhubung (tiap 30 detik). */
   webhook: { scheduler: boolean };
   reports: { scheduler: boolean };
@@ -93,6 +94,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     },
     hrReminder: {
       scheduler: env.HR_REMINDER_SCHEDULER !== "off" && env.NODE_ENV !== "test" && !env.VITEST,
+    },
+    dmsReminder: {
+      scheduler: env.DMS_REMINDER_SCHEDULER !== "off" && env.NODE_ENV !== "test" && !env.VITEST,
     },
     webhook: {
       scheduler: env.WEBHOOK_SCHEDULER !== "off" && env.NODE_ENV !== "test" && !env.VITEST,

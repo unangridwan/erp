@@ -39,6 +39,8 @@ export interface DmsDocumentRow {
   resModel: string | null;
   resId: string | null;
   state: "draft" | "in_approval" | "active" | "archived";
+  approvalRequestId: string | null;
+  approvedVersionId: string | null;
   deletedAt: string | null;
   updatedAt: string;
   level: "read" | "write";

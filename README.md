@@ -536,6 +536,27 @@ Aplikasi **Dokumen** untuk arsip perusahaan: SOP, kontrak, izin usaha, sertifika
 - **Panel Dokumen** di halaman kontak, proyek, kendaraan, dan peralatan: daftar dokumen tertaut & unggah langsung.
   Dokumen tertaut juga muncul di "Dokumen terkait".
 - Riwayat & diskusi (@mention) per dokumen mengikuti hak akses foldernya.
+- **Persetujuan dokumen** (kategori sistem **DOKUMEN** di Aturan Persetujuan):
+  - dokumen draf atau revisi diajukan dan terkunci selama menunggu;
+  - disetujui → berlaku dan versi yang disetujui dicatat;
+  - ditolak, dibatalkan, atau ditarik → kembali draf.
+- **Tautan berbagi** untuk pihak luar (hanya dokumen berlaku):
+  - token acak, masa berlaku, kata sandi opsional (scrypt), dan batas unduhan;
+  - halaman publik `/share/<token>` tanpa login, dengan rate limit per IP;
+  - tiap unduhan dicatat di riwayat dokumen;
+  - tautan bisa dicabut kapan saja.
+- **Pengingat** dokumen yang masa berlaku atau tanggal tinjaunya ≤ 30 hari lagi (atau sudah lewat):
+  - notifikasi ke pemilik, paling banyak sekali per dokumen per 7 hari;
+  - penjadwal tiap 6 jam (`DMS_REMINDER_SCHEDULER=off` untuk mematikan);
+  - peringatan dini **Dokumen segera kedaluwarsa** (`dms_expiring`).
+- **Ringkasan & BI**:
+  - kartu di halaman Dokumen: jumlah, ukuran, berakhir ≤ 30 hari, kedaluwarsa, menunggu persetujuan;
+  - dataset BI `dms_documents` untuk pengelola dokumen.
+- **Data demo** (`pnpm demo:load`, tahap `dokumen`):
+  - folder Legal & Perizinan (terbatas), SOP, Kontrak, Sertifikat;
+  - 9 PDF contoh dengan masa berlaku;
+  - SOP dengan versi kedua dan SOP yang menunggu persetujuan;
+  - kontrak yang ditautkan ke pemasok.
 - Hak `dms.read` / `dms.write` / `dms.manage`; peran bawaan **Pengendali Dokumen**.
 
 | Endpoint                                                                                        | Keterangan                 |

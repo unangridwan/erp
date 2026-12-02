@@ -37,6 +37,17 @@ export default function DmsPage() {
   );
   const [accessFor, setAccessFor] = useState<DmsFolder | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
+  const [summary, setSummary] = useState<{
+    documents: number;
+    expiringSoon: number;
+    expired: number;
+    inApproval: number;
+    drafts: number;
+    bytes: number;
+  } | null>(null);
+  useEffect(() => {
+    api<NonNullable<typeof summary>>("/dms/summary").then(setSummary, () => setSummary(null));
+  }, [docs]);
 
   const loadFolders = useCallback(
     () =>
@@ -173,6 +184,30 @@ export default function DmsPage() {
         <p className="error" role="alert">
           {error}
         </p>
+      )}
+      {summary && (
+        <section className="cards dms-cards">
+          <div className="card">
+            <span className="muted small">{l("Dokumen", "Documents")}</span>
+            <strong>{summary.documents}</strong>
+            <span className="muted small">{fileSize(summary.bytes)}</span>
+          </div>
+          <button type="button" className="card" onClick={() => setExpiring(true)}>
+            <span className="muted small">{l("Berakhir ≤ 30 hari", "Expiring ≤ 30 days")}</span>
+            <strong className={summary.expiringSoon ? "warn-text" : ""}>{summary.expiringSoon}</strong>
+          </button>
+          <button type="button" className="card" onClick={() => setExpiring(true)}>
+            <span className="muted small">{l("Sudah kedaluwarsa", "Expired")}</span>
+            <strong className={summary.expired ? "error" : ""}>{summary.expired}</strong>
+          </button>
+          <div className="card">
+            <span className="muted small">{l("Menunggu persetujuan", "Awaiting approval")}</span>
+            <strong>{summary.inApproval}</strong>
+            <span className="muted small">
+              {l("Draf", "Drafts")} {summary.drafts}
+            </span>
+          </div>
+        </section>
       )}
       <div className="dms-layout">
         <nav className="panel dms-tree" aria-label={l("Folder", "Folders")}>
