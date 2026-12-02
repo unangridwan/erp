@@ -122,6 +122,19 @@ const ICONS: Record<string, React.ReactNode> = {
       <rect x="45" y="17" width="8" height="5" rx="1.5" fill="#e8e1f0" />
     </>
   ),
+  pos: (
+    <>
+      <rect x="10" y="28" width="44" height="26" rx="4" fill="#875a7b" />
+      <rect x="16" y="10" width="32" height="20" rx="3" fill="#1ab7a6" />
+      <rect x="20" y="14" width="24" height="8" rx="1.5" fill="#e8e1f0" />
+      <rect x="16" y="34" width="7" height="5" rx="1" fill="#e8e1f0" />
+      <rect x="28" y="34" width="7" height="5" rx="1" fill="#e8e1f0" />
+      <rect x="40" y="34" width="8" height="5" rx="1" fill="#f0a033" />
+      <rect x="16" y="43" width="7" height="5" rx="1" fill="#e8e1f0" />
+      <rect x="28" y="43" width="7" height="5" rx="1" fill="#e8e1f0" />
+      <rect x="40" y="43" width="8" height="5" rx="1" fill="#e8e1f0" />
+    </>
+  ),
   quality: (
     <>
       <rect x="12" y="8" width="34" height="44" rx="5" fill="#e8e1f0" />

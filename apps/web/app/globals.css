@@ -6474,3 +6474,256 @@ input.num.inline {
   align-self: stretch;
   min-width: 0;
 }
+
+/* ---- Kasir (POS) ---- */
+.pos-registers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.pos-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: 12px;
+  height: calc(100dvh - 110px);
+  min-height: 480px;
+}
+.pos-products {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+.pos-top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pos-search {
+  flex: 1 1 220px;
+}
+.pos-search input {
+  width: 100%;
+  font-size: 1.1rem;
+  padding: 10px 12px;
+}
+.pos-cats {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.pos-cats button {
+  white-space: nowrap;
+  border-radius: 999px;
+}
+.pos-cats button.active {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-color: var(--accent);
+}
+.pos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  align-content: start;
+  min-height: 0;
+}
+.pos-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  padding: 10px;
+  min-height: 92px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+.pos-tile:active {
+  transform: scale(0.98);
+}
+.pos-tile-name {
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.pos-out {
+  color: var(--danger);
+}
+.pos-cart {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  min-height: 0;
+}
+.pos-cart-toggle {
+  display: none;
+}
+.pos-lines {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  flex: 1;
+}
+.pos-lines li {
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.pos-line-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pos-line-edit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.pos-line-edit > input {
+  width: 56px;
+}
+.pos-line-edit > button:not(.link) {
+  min-width: 34px;
+}
+.pos-disc {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pos-disc input {
+  width: 48px;
+}
+.pos-total {
+  border-top: 1px solid var(--border);
+  padding: 10px;
+}
+.pos-total-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.4rem;
+  margin: 4px 0 10px;
+}
+.pos-actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
+}
+.pos-actions button {
+  padding: 12px;
+  font-size: 1.05rem;
+}
+.pos-pay-line {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pos-pay-line input {
+  flex: 1 1 140px;
+  font-size: 1.2rem;
+}
+.pos-quick {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pos-quick button {
+  padding: 10px 14px;
+}
+.pos-pay-sum {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 1.1rem;
+}
+.pos-change {
+  font-size: 1.3rem;
+}
+.pos-receipt {
+  max-width: 320px;
+  margin: 0 auto;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.pos-receipt .center {
+  text-align: center;
+}
+.pos-receipt .pre {
+  white-space: pre-line;
+}
+.pos-receipt .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pos-receipt .strong {
+  font-weight: 700;
+}
+.pos-receipt .small {
+  font-size: 11px;
+}
+.pos-receipt .sep {
+  border-top: 1px dashed currentColor;
+  margin: 6px 0;
+}
+@media (max-width: 860px) {
+  .pos-screen {
+    grid-template-columns: 1fr;
+    height: auto;
+    padding-bottom: 72px;
+  }
+  .pos-cart {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    max-height: 72px;
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -4px 16px rgb(0 0 0 / 12%);
+    overflow: hidden;
+  }
+  .pos-cart.open {
+    max-height: 85dvh;
+  }
+  .pos-cart-toggle {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    font-weight: 600;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .pos-grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+}
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .pos-receipt,
+  .pos-receipt * {
+    visibility: visible;
+  }
+  .pos-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 72mm;
+    max-width: none;
+    color: #000;
+  }
+}

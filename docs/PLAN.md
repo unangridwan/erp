@@ -248,7 +248,7 @@ _Sudah dibuat dari daftar ini:_
 
 _Belum:_
 
-- POS.
+- POS: 🟡 sedang dibangun (✅ E1a kasir inti — 0099; E1b offline, retur, BI/KPI, demo).
 - Website/e-commerce.
 - Document management.
 - Aplikasi mobile.
@@ -752,6 +752,11 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   dan dashboard bawaan Proyek; KPI pribadi jam proyek, utilisasi, tugas tepat waktu (swalayan untuk karyawan);
   peringatan dini anggaran proyek, tugas lewat tenggat, timesheet belum diajukan; tab Proyek di Pekerjaan Saya; data
   demo tiga proyek dengan timesheet, persetujuan, dan faktur.
+
+- [x] Modul baru E1a — Kasir/POS (migrasi 0099): pengaturan kasir & metode bayar, sesi kasir (saldo awal, kas
+  masuk/keluar, tutup dengan kas dihitung), layar kasir (cari/pindai, kategori, keranjang, bayar multi-metode,
+  kembalian, struk 58/80 mm), harga termasuk PPN, stok keluar per transaksi, faktur opsional, jurnal ringkasan per
+  sesi (kas/bank, pendapatan, PPN, selisih kas); hak `pos.*` & peran Kasir Toko/Kepala Toko.
 
 ## Rekomendasi berikutnya — SDM & Payroll
 

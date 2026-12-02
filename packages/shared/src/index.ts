@@ -17,6 +17,7 @@ export * from "./skills.js";
 export * from "./hr-calendar.js";
 export * from "./letters.js";
 export * from "./project.js";
+export * from "./pos.js";
 export * from "./payroll-advanced.js";
 export * from "./approval.js";
 export * from "./approval-rules.js";

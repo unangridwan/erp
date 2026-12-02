@@ -538,6 +538,21 @@ export const PERMISSION_CATALOG: readonly ModuleDef[] = [
     specials: [],
   },
   {
+    key: "pos",
+    label: ["Kasir (POS)", "Point of Sale"],
+    features: [
+      f("sell", "Sesi & transaksi kasir", "Register sessions & sales", ["/pos"], ["/pos"]),
+      f(
+        "config",
+        "Pengaturan kasir",
+        "Register settings",
+        ["/pos-configs", "/pos-payment-methods"],
+        ["/pos/configs"],
+      ),
+    ],
+    specials: [],
+  },
+  {
     key: "quality",
     label: ["Mutu", "Quality"],
     features: [
@@ -919,6 +934,24 @@ export const ROLE_TEMPLATES: readonly {
       "Projects, tasks, members and timesheet approval",
     ],
     permissions: ["project.manage", "partner.read", "hr.read", "product.read", "company.read"],
+  },
+  {
+    code: "pos_cashier",
+    name: ["Kasir Toko", "Store cashier"],
+    description: [
+      "Membuka kasir, transaksi penjualan, dan tutup kas",
+      "Runs the register: sales and cash closing",
+    ],
+    permissions: ["pos.write", "company.read"],
+  },
+  {
+    code: "pos_manager",
+    name: ["Kepala Toko", "Store manager"],
+    description: [
+      "Pengaturan kasir, semua sesi & laporan penjualan kasir",
+      "Register settings, all sessions & register sales reports",
+    ],
+    permissions: ["pos.manage", "product.read", "partner.read", "inventory.read", "company.read"],
   },
   {
     code: "quality_inspector",

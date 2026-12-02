@@ -50,6 +50,7 @@ import { QualityModule } from "./quality/quality.module.js";
 import { MaintenanceModule } from "./maintenance/maintenance.module.js";
 import { SupportModule } from "./support/support.module.js";
 import { ProjectModule } from "./project/project.module.js";
+import { PosModule } from "./pos/pos.module.js";
 import { LinksModule } from "./links/links.module.js";
 import { AutomationModule } from "./automation/automation.module.js";
 import { DashboardsModule } from "./reports/dashboards.controller.js";
@@ -127,6 +128,7 @@ import { WebhookService } from "./oauth/webhook.service.js";
     MaintenanceModule,
     SupportModule,
     ProjectModule,
+    PosModule,
     LinksModule,
     QualityModule,
     WorkforceModule,

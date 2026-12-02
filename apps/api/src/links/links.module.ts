@@ -57,6 +57,8 @@ export const TABLES: Record<RecordModel, { table: string; name: string }> = {
   crm_lead: { table: "crm_leads", name: "t.name" },
   support_ticket: { table: "support_tickets", name: "t.number || ' ' || t.subject" },
   project: { table: "projects", name: "t.code || ' ' || t.name" },
+  pos_session: { table: "pos_sessions", name: "t.name" },
+  pos_order: { table: "pos_orders", name: "t.name" },
 };
 
 type Direction = "upstream" | "downstream";
@@ -124,6 +126,18 @@ const parent = (key: string, model: RecordModel, table: string, column: string, 
     label,
   );
 
+/** Dokumen turunan yang ditunjuk kolom FK pada dokumen ini (mis. picking & faktur transaksi kasir). */
+const pointed = (
+  key: string,
+  model: RecordModel,
+  table: string,
+  column: string,
+  label?: [string, string],
+) => ({
+  ...parent(key, model, table, column, label),
+  direction: "downstream" as const,
+});
+
 const SO = { date: "t.date_order", amount: "t.amount_total", state: "t.state" };
 const PICK = { date: "t.scheduled_date", state: "t.state" };
 
@@ -179,6 +193,20 @@ export const RELATIONS: Partial<Record<RecordModel, Relation[]>> = {
       (id) => sql`select p.move_id from payments p where p.id = ${id} and p.move_id is not null`,
     ),
     parent("partner", "partner", "payments", "partner_id"),
+  ],
+  pos_session: [
+    byColumn("orders", "pos_order", "downstream", "pos_orders", "session_id", {
+      date: "t.ordered_at::date",
+      amount: "t.amount_total",
+      state: "t.state",
+    }),
+    pointed("journal", "account_move", "pos_sessions", "move_id"),
+  ],
+  pos_order: [
+    parent("session", "pos_session", "pos_orders", "session_id"),
+    parent("partner", "partner", "pos_orders", "partner_id"),
+    pointed("picking", "stock_picking", "pos_orders", "picking_id"),
+    pointed("invoice", "account_move", "pos_orders", "invoice_move_id"),
   ],
   sale_order: [
     parent("partner", "partner", "sale_orders", "partner_id"),

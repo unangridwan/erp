@@ -582,6 +582,18 @@ export const APPS: App[] = [
     ],
   },
   {
+    id: "pos",
+    name: L("Kasir", "Point of Sale"),
+    home: "/pos",
+    prefixes: ["/pos"],
+    menu: [
+      link("Kasir", "Registers", "/pos", "pos.read"),
+      link("Sesi Kasir", "Sessions", "/pos/sessions", "pos.read"),
+      link("Transaksi", "Sales", "/pos/orders", "pos.read"),
+      link("Pengaturan Kasir", "Register Settings", "/pos/configs", "pos.manage"),
+    ],
+  },
+  {
     id: "me",
     name: L("Portal Saya", "My Portal"),
     home: "/me",
