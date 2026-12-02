@@ -88,7 +88,7 @@ describe.skipIf(!hasDb)("Form karyawan", () => {
     const session = (
       await request(app.getHttpServer())
         .post("/auth/accept-invite")
-        .send({ token, password: "passwordRina1" })
+        .send({ token, password: "Kebun-Karet-2026" })
         .expect(201)
     ).body;
     const rina = client(app, session.token);

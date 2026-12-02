@@ -26,7 +26,7 @@ import { RateLimiter } from "../common/rate-limiter.js";
 import { seedTenant } from "../tenancy/tenant-setup.js";
 import { BillingService } from "../billing/billing.service.js";
 import { UsersService } from "../users/users.service.js";
-import { hashPassword, verifyPassword } from "./password.js";
+import { assertPasswordContext, hashPassword, verifyPassword } from "./password.js";
 import { generateSecret, otpauthUrl, verifyTotp } from "./totp.js";
 
 /** Batas pendaftaran tenant per IP per jam (bawaan 10). */
@@ -91,6 +91,7 @@ export class AuthService {
   async signup(input: SignupInput, meta: ClientMeta): Promise<Session> {
     // Batas pendaftaran per IP per jam; `SIGNUP_RATE_LIMIT` hanya dinaikkan untuk lingkungan uji (E2E).
     await this.limiter.consume(`signup:${meta.ip}`, signupLimit(), 60 * MINUTE);
+    assertPasswordContext(input.password, input);
     const passwordHash = await hashPassword(input.password);
     const { tenantId, userId } = await this.ownerDb.transaction(async (tx) => {
       const [tenant] = await tx
@@ -295,6 +296,7 @@ export class AuthService {
     return this.tenantDb.runAs(parsed.tenantId, async (tx) => {
       const invitation = await this.pendingInvitation(tx, parsed.hash, true);
       if (!invitation) throw new GoneException("Undangan tidak valid atau sudah kedaluwarsa");
+      assertPasswordContext(input.password, { email: invitation.email });
       const user = await this.users.create(tx, {
         name: invitation.name,
         email: invitation.email,

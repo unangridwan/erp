@@ -36,12 +36,17 @@ export async function migrate(url: string, dir = join(import.meta.dirname, "..",
   }
 }
 
+/** Daftar file migrasi yang dibawa build ini, urut nama. */
+export async function migrationFiles(dir = join(import.meta.dirname, "..", "migrations")) {
+  return (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort();
+}
+
 /**
  * Nama file migrasi yang belum diterapkan di database (tabel `_migrations` belum ada = semua tertunda).
  * Dipakai API saat start untuk memperingatkan bila `pnpm db:setup` belum dijalankan setelah update.
  */
 export async function pendingMigrations(url: string, dir = join(import.meta.dirname, "..", "migrations")) {
-  const files = (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort();
+  const files = await migrationFiles(dir);
   const sql = postgres(url, { onnotice: () => {}, max: 1 });
   try {
     const [row] = await sql<{ exists: boolean }[]>`select to_regclass('_migrations') is not null as exists`;

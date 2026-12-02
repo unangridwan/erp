@@ -1,7 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { businessToday } from "@erp/shared";
+import { businessToday, dateInZone } from "@erp/shared";
 import { client, createApp, hasDb, signup } from "./helpers.js";
 
 type Api = ReturnType<typeof client>;
@@ -12,6 +12,8 @@ interface Line {
   credit: string;
 }
 const today = businessToday();
+/** Dataset Kasir menyaring menurut tanggal lokal perusahaan (WIB), yang bisa sudah berganti hari dibanding UTC. */
+const localToday = dateInZone(new Date(), "Asia/Jakarta");
 let seq = 0;
 const uid = () => `test-${Date.now().toString(36)}-${++seq}`;
 
@@ -351,8 +353,8 @@ describe.skipIf(!hasDb)("Kasir (POS)", { timeout: 60_000 }, () => {
     const [orders, lines, pays] = (
       await a
         .post("/bi/query", {
-          from: today,
-          to: today,
+          from: localToday,
+          to: localToday,
           visuals: [
             {
               id: "o",
@@ -406,14 +408,14 @@ describe.skipIf(!hasDb)("Kasir (POS)", { timeout: 60_000 }, () => {
     );
     const list = (await a.get("/dashboards").expect(200)).body.builtin as { key: string }[];
     expect(list.map((d) => d.key)).toContain("pos");
-    await a.post("/bi/query", { builtin: "pos", from: today, to: today }).expect(200);
+    await a.post("/bi/query", { builtin: "pos", from: localToday, to: localToday }).expect(200);
     // Kasir tanpa hak kelola: dashboard tidak tampil, KPI miliknya sendiri tetap ada.
     expect(
       ((await kasir.get("/dashboards").expect(200)).body.builtin as { key: string }[]).map((d) => d.key),
     ).not.toContain("pos");
     const kpis = Object.fromEntries(
       (
-        (await kasir.get(`/me/kpis?from=${today}&to=${today}`).expect(200)).body.items as {
+        (await kasir.get(`/me/kpis?from=${localToday}&to=${localToday}`).expect(200)).body.items as {
           code: string;
           value: number;
         }[]

@@ -2,7 +2,7 @@ import { Catch, HttpException, HttpStatus, type ArgumentsHost, type ExceptionFil
 import type { Request, Response } from "express";
 import { localizeErrorBody, preferredLanguage } from "./error-i18n.js";
 import { reportError } from "./error-reporting.js";
-import { JsonLogger, type LogFormat } from "./observability.js";
+import { JsonLogger, metrics, type LogFormat } from "./observability.js";
 import { contextSlot } from "./request-context.js";
 
 const logger = new JsonLogger(
@@ -28,6 +28,7 @@ export class DbExceptionFilter implements ExceptionFilter {
       return;
     }
     const pg = findPgError(error);
+    if (pg?.code) metrics.dbError(pg.code);
     const mapped = pg && PG_STATUS[pg.code];
     if (mapped) {
       // Pesan dari trigger aturan bisnis (mis. entri tidak seimbang, periode dikunci) sudah ramah pengguna.
@@ -58,6 +59,10 @@ const PG_STATUS: Record<string, { status: number; message: string }> = {
   "23503": { status: HttpStatus.BAD_REQUEST, message: "Data terkait tidak ditemukan atau masih dipakai" },
   "23514": { status: HttpStatus.BAD_REQUEST, message: "Data melanggar aturan validasi" },
   "42501": { status: HttpStatus.FORBIDDEN, message: "Akses ditolak" },
+  "57014": {
+    status: HttpStatus.SERVICE_UNAVAILABLE,
+    message: "Proses terlalu lama dan dihentikan. Persempit filter/periode lalu coba lagi",
+  },
 };
 
 /** Drizzle membungkus error driver; cari error Postgres asli di rantai `cause`. */

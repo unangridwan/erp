@@ -1644,5 +1644,11 @@ export const MESSAGES_EN: Record<string, string> = {
   "Tautan sudah kedaluwarsa": "The link has expired",
   "Batas unduhan tautan sudah tercapai": "The link's download limit has been reached",
   "Kata sandi salah": "Incorrect password",
+  "Proses terlalu lama dan dihentikan. Persempit filter/periode lalu coba lagi":
+    "The operation took too long and was stopped. Narrow the filter/period and try again",
+  "Kata sandi minimal {} karakter": "Password must be at least {0} characters",
+  "Kata sandi terlalu umum atau mudah ditebak": "The password is too common or easy to guess",
+  "Kata sandi tidak boleh memuat email, nama tenant, atau perusahaan":
+    "The password must not contain your email, tenant name, or company name",
   "Kata sandi minimal 6 karakter": "Password must be at least 6 characters",
 };

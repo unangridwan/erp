@@ -104,3 +104,4 @@ export * from "./scorecard.js";
 export * from "./cash-insight.js";
 export * from "./supply-insight.js";
 export * from "./alerts.js";
+export * from "./password-policy.js";

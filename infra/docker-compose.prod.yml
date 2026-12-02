@@ -37,6 +37,18 @@ services:
       interval: 5s
       retries: 10
 
+  # Redis bersama untuk rate limit lintas instance API (persisten AOF, tanpa port publik).
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
   # Migrasi dijalankan sekali setiap deploy sebelum API menyala.
   migrate:
     build: { context: .., target: api }
@@ -54,9 +66,18 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgres://${POSTGRES_USER:-erp}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-erp}
       TRUST_PROXY: "1"
+      REDIS_URL: redis://redis:6379
     ports: ["127.0.0.1:3001:3001"]
+    # /health/ready memeriksa database, migrasi tertunda, dan Redis.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health/ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     depends_on:
       migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
 
   web:
     build:
@@ -111,3 +132,4 @@ services:
 
 volumes:
   pgdata:
+  redisdata:

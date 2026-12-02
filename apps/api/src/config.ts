@@ -33,6 +33,8 @@ export interface AppConfig {
   /** Email pengingat HR harian (dokumen kedaluwarsa, kontrak PKWT berakhir). */
   hrReminder: { scheduler: boolean };
   dmsReminder: { scheduler: boolean };
+  /** Pool koneksi Postgres per instance API. */
+  db: { poolMax: number; idleTimeoutSec: number; connectTimeoutSec: number; statementTimeoutMs: number };
   /** Pengirim webhook aplikasi terhubung (tiap 30 detik). */
   webhook: { scheduler: boolean };
   reports: { scheduler: boolean };
@@ -95,6 +97,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     hrReminder: {
       scheduler: env.HR_REMINDER_SCHEDULER !== "off" && env.NODE_ENV !== "test" && !env.VITEST,
     },
+    db: {
+      poolMax: intEnv(env.DB_POOL_MAX, 20, 1, 500),
+      idleTimeoutSec: intEnv(env.DB_IDLE_TIMEOUT, 30, 0, 3600),
+      connectTimeoutSec: intEnv(env.DB_CONNECT_TIMEOUT, 10, 1, 300),
+      statementTimeoutMs: intEnv(env.DB_STATEMENT_TIMEOUT_MS, 60_000, 0, 3_600_000),
+    },
     dmsReminder: {
       scheduler: env.DMS_REMINDER_SCHEDULER !== "off" && env.NODE_ENV !== "test" && !env.VITEST,
     },
@@ -155,4 +163,10 @@ function webOrigins(raw: string) {
     .map((o) => o.trim().replace(/\/+$/, ""))
     .filter(Boolean);
   return { webOrigin: list[0] ?? "http://localhost:3000", webOrigins: list };
+}
+
+/** Bilangan bulat dari env dalam rentang; kosong/tidak valid → bawaan. */
+function intEnv(raw: string | undefined, fallback: number, min: number, max: number) {
+  const n = Number(raw);
+  return raw && Number.isInteger(n) && n >= min && n <= max ? n : fallback;
 }

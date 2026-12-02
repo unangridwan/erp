@@ -126,7 +126,7 @@ describe.skipIf(!hasDb)("Fase 0 lanjutan: sesi, 2FA, undangan, CSV, kurs, wilaya
       const session = (
         await request(server())
           .post("/auth/accept-invite")
-          .send({ token, password: "passwordSari1" })
+          .send({ token, password: "Kebun-Sawit-2026" })
           .expect(201)
       ).body;
       const me = (await client(app, session.token).get("/auth/me").expect(200)).body;
@@ -134,9 +134,11 @@ describe.skipIf(!hasDb)("Fase 0 lanjutan: sesi, 2FA, undangan, CSV, kurs, wilaya
 
       await request(server())
         .post("/auth/accept-invite")
-        .send({ token, password: "passwordSari1" })
+        .send({ token, password: "Kebun-Sawit-2026" })
         .expect(410);
-      await login({ tenantSlug: a.slug, email: "sari@example.com", password: "passwordSari1" }).expect(200);
+      await login({ tenantSlug: a.slug, email: "sari@example.com", password: "Kebun-Sawit-2026" }).expect(
+        200,
+      );
       expect((await a.get("/invitations").expect(200)).body).toEqual([]);
     });
   });

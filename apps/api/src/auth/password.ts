@@ -1,5 +1,7 @@
 import { randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { BadRequestException } from "@nestjs/common";
+import { passwordContextProblem } from "@erp/shared";
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 const KEY_LEN = 64;
@@ -26,4 +28,13 @@ export async function verifyPassword(password: string, stored: string | null | u
   const expected = Buffer.from(hash, "base64");
   const actual = await scrypt(password, Buffer.from(salt, "base64"), expected.length);
   return timingSafeEqual(actual, expected);
+}
+
+/** Tolak kata sandi baru yang memuat email / nama tenant / perusahaan (kebijakan dasar ada di `passwordSchema`). */
+export function assertPasswordContext(
+  password: string,
+  ctx: { email?: string | null; tenantSlug?: string | null; companyName?: string | null },
+) {
+  const problem = passwordContextProblem(password, ctx);
+  if (problem) throw new BadRequestException(problem);
 }
