@@ -9,9 +9,11 @@
     "start": "node --import ./dist/instrument.js dist/main.js",
     "lint": "eslint src test",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "storage:migrate": "node dist/bin/storage-migrate.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1184.0",
     "@erp/db": "workspace:*",
     "@erp/shared": "workspace:*",
     "@nestjs/common": "^11.2.10",

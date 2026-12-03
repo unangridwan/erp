@@ -1366,3 +1366,5 @@ E2E_API=http://localhost:3001 E2E_WEB=http://localhost:3000 pnpm e2e
 - Kata sandi baru minimal 10 karakter, bukan sandi umum, dan tidak memuat email/tenant/nama perusahaan.
 - Pool Postgres: `DB_POOL_MAX`, `DB_IDLE_TIMEOUT`, `DB_CONNECT_TIMEOUT`, `DB_STATEMENT_TIMEOUT_MS` (lihat
   `docs/operations.md`). `/health/ready` memeriksa database, migrasi tertunda, dan Redis.
+- File DMS bisa disimpan di bucket S3-compatible (`STORAGE_DRIVER=s3`, `S3_*`); pindahkan file lama dengan
+  `pnpm storage:migrate`. Backup luar server: layanan compose `offsite` (`infra/backup/offsite.sh`, rclone + age).

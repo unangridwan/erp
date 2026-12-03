@@ -19,7 +19,8 @@
     "format:check": "prettier --check .",
     "platform:admin": "pnpm --filter @erp/db platform:admin",
     "demo:excel": "turbo run build --filter=@erp/demo-data && pnpm --filter @erp/demo-data excel",
-    "demo:load": "turbo run build --filter=@erp/demo-data && pnpm --filter @erp/demo-data load --"
+    "demo:load": "turbo run build --filter=@erp/demo-data && pnpm --filter @erp/demo-data load --",
+    "storage:migrate": "turbo run build --filter=@erp/api && pnpm --filter @erp/api storage:migrate --"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

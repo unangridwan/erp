@@ -130,6 +130,21 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
 
+  # Salinan backup ke luar server (S3/R2/B2/…), opsional terenkripsi age. Aktifkan dengan `--profile offsite`
+  # dan isi OFFSITE_REMOTE + RCLONE_CONFIG_OFFSITE_* di .env.prod (lihat infra/backup/offsite.sh).
+  offsite:
+    image: alpine:3.20
+    profiles: [offsite]
+    restart: unless-stopped
+    env_file: ../.env.prod
+    environment:
+      BACKUP_DIR: /backups
+      OFFSITE_INTERVAL_SECONDS: ${OFFSITE_INTERVAL_SECONDS:-21600}
+    volumes:
+      - ./backup:/scripts:ro
+      - ${BACKUP_PATH:-../backups}:/backups
+    entrypoint: ["/bin/sh", "/scripts/offsite-loop.sh"]
+
 volumes:
   pgdata:
   redisdata:

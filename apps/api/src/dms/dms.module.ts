@@ -32,7 +32,9 @@ import { RequirePermission } from "../auth/decorators.js";
 import { TenantDb } from "../common/database.js";
 import { parse } from "../common/zod.js";
 import { SequenceService } from "../sequences/sequence.service.js";
-import { DmsService, DmsStorage, dmsMaxBytes } from "./dms.service.js";
+import { DmsService, DmsStorage, dmsMaxBytes, OBJECT_PREFIX, OBJECT_STORE } from "./dms.service.js";
+import { S3ObjectStore } from "./object-store.js";
+import { CONFIG, type AppConfig } from "../config.js";
 import {
   DmsReminderScheduler,
   DmsShareController,
@@ -173,7 +175,10 @@ class DmsController {
   @HttpCode(204)
   @RequirePermission("dms.write")
   async remove(@Param("id", ParseUUIDPipe) id: string, @Query("purge") purge?: string) {
-    await this.tenantDb.run((tx) => (purge === "1" ? this.dms.purge(tx, id) : this.dms.trash(tx, id)));
+    if (purge === "1") {
+      const keys = await this.tenantDb.run((tx) => this.dms.purge(tx, id));
+      await this.dms.storage.deleteObjects(keys);
+    } else await this.tenantDb.run((tx) => this.dms.trash(tx, id));
   }
 
   @Post("documents/:id/restore")
@@ -227,12 +232,23 @@ class DmsController {
   providers: [
     DmsService,
     DmsStorage,
+    {
+      provide: OBJECT_STORE,
+      inject: [CONFIG],
+      useFactory: (config: AppConfig) =>
+        config.storage.driver === "s3" ? new S3ObjectStore(config.storage) : null,
+    },
+    {
+      provide: OBJECT_PREFIX,
+      inject: [CONFIG],
+      useFactory: (config: AppConfig) => (config.storage.driver === "s3" ? config.storage.prefix : "dms/"),
+    },
     DmsWorkflowService,
     DmsReminderScheduler,
     SequenceService,
     ActivityService,
     RateLimiter,
   ],
-  exports: [DmsService, DmsStorage],
+  exports: [DmsService, DmsStorage, OBJECT_STORE],
 })
 export class DmsModule {}
