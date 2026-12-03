@@ -777,6 +777,12 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   bucket), `pnpm storage:migrate` (DB ⇄ S3, dry-run, idempoten), backup luar server `infra/backup/offsite.sh` (rclone,
   enkripsi age opsional, retensi, penanda `last-offsite-ok`, layanan compose `offsite`), panduan uji pemulihan berkala.
 
+- [x] Navigasi H1 (tanpa migrasi): sidebar dua tingkat. Rel ikon berisi beranda, aplikasi yang disematkan atau
+  paling sering dibuka, peluncur "Semua aplikasi" per area (cari, sematkan) dan pengaturan. Panel kanannya hanya berisi
+  menu aplikasi aktif: saring menu, menu disematkan, grup Laporan & Konfigurasi di bawah dan tertutup. Breadcrumb di
+  bilah atas, mode ringkas dengan panel melayang. Aplikasi Karyawan (61 menu) dipecah menjadi Karyawan, Kehadiran &
+  Cuti, dan Talenta.
+
 - [x] Modul baru F1a — Dokumen/DMS (migrasi 0100): folder bertingkat dengan hak akses terbatas (pengguna/peran/
   departemen, diwariskan), unggah mentah tarik & lepas dengan cek tipe isi (magic bytes) & dedupe sha256, dokumen
   bernomor dengan jenis/tag/masa berlaku, versi (unduh/pulihkan), pratinjau PDF/gambar, pencarian & Ctrl K, tempat

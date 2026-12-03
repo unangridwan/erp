@@ -32,7 +32,8 @@
   --side-active: #ffffff;
   --side-active-bg: #24406a;
   --side-link-active: #1f5fbf;
-  --sidebar-w: 260px;
+  --rail-w: 60px;
+  --sidebar-w: 300px;
   --topbar-h: 56px;
   --radius: 8px;
   --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
@@ -1003,9 +1004,53 @@ label.check {
   gap: 8px;
   white-space: nowrap;
 }
+.top-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+}
 .top-title span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.crumb-mid,
+.crumb-page {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 500;
+}
+.crumb-mid {
+  color: var(--muted);
+}
+.crumb-sep {
+  color: var(--muted);
+  font-weight: 400;
+}
+.crumb-mid {
+  flex: none;
+}
+.crumb-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.top-title > a {
+  flex: none;
+}
+@media (max-width: 1599px) {
+  .crumb-mid {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .crumb-page {
+    display: none;
+  }
 }
 .top-search {
   display: flex;
@@ -1048,12 +1093,12 @@ label.check {
   font-weight: 500;
 }
 
+/* Navigasi kiri dua tingkat: rel ikon aplikasi + panel menu aplikasi aktif. */
 .sidebar {
   position: sticky;
   top: 0;
   height: 100vh;
   display: flex;
-  flex-direction: column;
   background: var(--side-bg);
   color: var(--side-fg);
   z-index: 30;
@@ -1065,39 +1110,126 @@ label.check {
 .sidebar a:hover {
   text-decoration: none;
 }
+.side-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  width: var(--rail-w);
+  padding: 12px 0 10px;
+  border-right: 1px solid rgb(255 255 255 / 8%);
+  background: rgb(0 0 0 / 18%);
+}
+.rail-logo {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 6px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff !important;
+  font-size: 13px;
+  font-weight: 700;
+}
+.rail-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--side-muted) !important;
+}
+.rail-btn:hover {
+  background: var(--side-hover);
+  color: var(--side-fg) !important;
+}
+.rail-btn.current {
+  background: var(--side-active-bg);
+  color: var(--side-active) !important;
+}
+.rail-btn.current::before {
+  content: "";
+  position: absolute;
+  left: -9px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+/* Tooltip nama aplikasi di kanan ikon (desktop). */
+@media (hover: hover) and (min-width: 1024px) {
+  .rail-btn[data-tip]:hover::after,
+  .rail-btn[data-tip]:focus-visible::after,
+  .rail-logo[data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: calc(100% + 10px);
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: #0b1220;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 60;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+  }
+  .rail-logo {
+    position: relative;
+  }
+}
+.rail-sep {
+  width: 28px;
+  height: 1px;
+  margin: 4px 0;
+  background: rgb(255 255 255 / 12%);
+}
+.rail-apps {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.rail-fill {
+  flex: 1;
+}
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
 .side-head {
   display: flex;
   align-items: center;
   gap: 8px;
   height: var(--topbar-h);
-  padding: 0 14px;
+  padding: 0 16px;
   border-bottom: 1px solid rgb(255 255 255 / 8%);
 }
-.side-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
+.side-title {
   flex: 1;
-  font-weight: 600;
-  color: #fff !important;
-}
-.side-logo {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-}
-.side-brand-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
 }
 .side-close {
   display: none;
@@ -1108,115 +1240,47 @@ label.check {
   padding: 4px 8px;
   min-height: 0;
 }
-/* Tombol perkecil/perbesar sidebar (desktop). */
-.side-collapse {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  padding: 10px 20px;
-  min-height: 44px;
-  border: none;
-  border-top: 1px solid rgb(255 255 255 / 8%);
-  border-radius: 0;
-  background: none;
-  color: var(--side-muted) !important;
-  font-size: 14px;
-  text-align: left;
+.side-filter {
+  padding: 10px 12px 2px;
 }
-.side-collapse:hover {
+.side-filter input {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 7px;
   background: var(--side-hover);
-  color: var(--side-fg) !important;
+  color: var(--side-fg);
+  font-size: 14px;
 }
-.side-collapse svg {
-  flex: none;
-}
-@media (max-width: 1023px) {
-  .side-collapse {
-    display: none;
-  }
-}
-/* Mode ringkas: hanya ikon; nama aplikasi sebagai tooltip, submenu muncul lagi saat diperbesar. */
-@media (min-width: 1024px) {
-  .app {
-    transition: grid-template-columns 0.18s ease;
-  }
-  .app.side-collapsed {
-    --sidebar-w: 68px;
-  }
-  .side-collapsed .side-head {
-    justify-content: center;
-    padding: 0;
-  }
-  .side-collapsed .side-brand {
-    flex: none;
-  }
-  .side-collapsed .side-brand-name,
-  .side-collapsed .side-label,
-  .side-collapsed .side-company,
-  .side-collapsed .side-menu,
-  .side-collapsed .side-app-link > span,
-  .side-collapsed .side-collapse > span {
-    display: none;
-  }
-  .side-collapsed .side-nav {
-    padding: 10px 8px 24px;
-  }
-  .side-collapsed .side-app-link {
-    justify-content: center;
-    padding: 10px 0;
-  }
-  .side-collapsed .side-app + .side-app,
-  .side-collapsed .side-label + .side-app {
-    margin-top: 2px;
-  }
-  .side-collapsed .side-collapse {
-    justify-content: center;
-    padding: 10px 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .app {
-    transition: none;
-  }
+.side-filter input::placeholder {
+  color: var(--side-muted);
 }
 .side-nav {
   flex: 1;
   overflow-y: auto;
-  padding: 10px 10px 24px;
+  padding: 8px 10px 24px;
   scrollbar-width: thin;
   scrollbar-color: rgb(255 255 255 / 20%) transparent;
 }
-.side-label {
-  margin: 16px 8px 6px;
+.side-group + .side-group {
+  margin-top: 2px;
+}
+.side-group-label {
+  margin: 8px 10px 4px;
   font-size: 13px;
   font-weight: 600;
   color: var(--side-muted);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
-.side-app-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  font-weight: 500;
+.side-pinned {
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgb(255 255 255 / 8%);
 }
-.side-app-link svg {
-  flex: none;
-}
-.side-app-link:hover {
-  background: var(--side-hover);
-}
-.side-app-link.current {
-  background: var(--side-active-bg);
-  color: var(--side-active) !important;
-}
-.side-menu {
-  margin: 4px 0 8px 20px;
-  padding-left: 10px;
-  border-left: 1px solid rgb(255 255 255 / 12%);
+.side-divider {
+  height: 1px;
+  margin: 10px 10px;
+  background: rgb(255 255 255 / 10%);
 }
 .side-group-toggle {
   display: flex;
@@ -1254,9 +1318,16 @@ label.check {
   font-size: 13px;
   color: var(--side-muted);
 }
+.side-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
 .side-link {
+  flex: 1;
+  min-width: 0;
   display: block;
-  padding: 6px 10px;
+  padding: 6px 30px 6px 12px;
   border-radius: 6px;
   font-size: 14px;
   color: var(--side-fg);
@@ -1270,13 +1341,92 @@ label.check {
   color: #fff !important;
   font-weight: 500;
 }
+.side-hint {
+  display: block;
+  font-size: 12px;
+  color: var(--side-muted);
+  font-weight: 400;
+}
+.side-link.active .side-hint {
+  color: rgb(255 255 255 / 75%);
+}
+.side-pin {
+  position: absolute;
+  right: 4px;
+  min-height: 0;
+  padding: 2px 5px;
+  border: none;
+  background: none;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--side-muted) !important;
+  opacity: 0;
+}
+.side-row:hover .side-pin,
+.side-pin:focus-visible,
+.side-pin.on {
+  opacity: 1;
+}
+.side-pin.on {
+  color: #f0b429 !important;
+}
+.side-pin:hover {
+  color: #fff !important;
+}
+@media (hover: none) {
+  .side-pin {
+    opacity: 0.6;
+  }
+}
+.side-empty {
+  margin: 8px 10px;
+  font-size: 13px;
+  color: var(--side-muted);
+}
 /* Pemilih perusahaan di laci menu (hanya layar ponsel; di layar lebar ada di bilah atas). */
 .side-company {
   display: none;
-  margin: 10px 10px 0;
+  margin: 10px 12px 0;
 }
 .side-backdrop {
   display: none;
+}
+/* Mode ringkas (desktop): hanya rel; panel menu melayang saat sidebar disorot atau difokus. */
+@media (min-width: 1024px) {
+  .app {
+    transition: grid-template-columns 0.18s ease;
+  }
+  .app.side-collapsed {
+    --sidebar-w: var(--rail-w);
+  }
+  .side-collapsed .side-panel {
+    position: absolute;
+    left: var(--rail-w);
+    top: 0;
+    bottom: 0;
+    width: 260px;
+    background: var(--side-bg);
+    box-shadow: 6px 0 20px rgb(0 0 0 / 30%);
+    visibility: hidden;
+    opacity: 0;
+    transform: translateX(-8px);
+    transition:
+      opacity 0.12s ease,
+      transform 0.12s ease,
+      visibility 0.12s;
+  }
+  .side-collapsed .sidebar:hover .side-panel,
+  .side-collapsed .side-panel:focus-within {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app,
+  .side-collapsed .side-panel {
+    transition: none;
+  }
 }
 @media (max-width: 1023px) {
   .top-burger {
@@ -1285,7 +1435,7 @@ label.check {
   .sidebar {
     position: fixed;
     inset: 0 auto 0 0;
-    width: min(320px, 86vw);
+    width: min(340px, 90vw);
     transform: translateX(-100%);
     transition: transform 0.18s ease-out;
     visibility: hidden;
@@ -1294,6 +1444,9 @@ label.check {
     transform: none;
     visibility: visible;
     box-shadow: 0 0 24px rgb(0 0 0 / 30%);
+  }
+  .rail-collapse {
+    display: none;
   }
   .side-close {
     display: block;
@@ -1332,6 +1485,99 @@ label.check {
   background: var(--side-hover);
   color: var(--side-fg);
   border-color: rgb(255 255 255 / 15%);
+}
+
+/* Peluncur "Semua aplikasi". */
+.launcher-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 8vh 16px 16px;
+  background: rgb(0 0 0 / 40%);
+}
+.launcher {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  max-height: 84vh;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 30%);
+  overflow: hidden;
+}
+.launcher-search {
+  margin: 14px 16px 6px;
+  font-size: 16px;
+}
+.launcher-body {
+  overflow-y: auto;
+  padding: 4px 16px 18px;
+}
+.launcher-area h3 {
+  margin: 14px 4px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.launcher-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 6px;
+}
+.launcher-tile {
+  position: relative;
+}
+.launcher-tile a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px 10px;
+  border-radius: 10px;
+  color: var(--fg);
+  font-size: 13px;
+  text-align: center;
+}
+.launcher-tile a:hover,
+.launcher-tile a:focus-visible {
+  background: var(--hover);
+  text-decoration: none;
+}
+.launcher-tile.current a {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+.launcher-pin {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-height: 0;
+  padding: 2px 5px;
+  border: none;
+  background: none;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--muted);
+  opacity: 0;
+}
+.launcher-tile:hover .launcher-pin,
+.launcher-pin:focus-visible,
+.launcher-pin.on {
+  opacity: 1;
+}
+.launcher-pin.on {
+  color: #e0a100;
+}
+@media (hover: none) {
+  .launcher-pin {
+    opacity: 0.7;
+  }
 }
 
 /* Dropdown (profil, notifikasi). */
@@ -1396,6 +1642,14 @@ label.check {
 /* Beranda: sapaan, yang perlu tindakan, lalu daftar aplikasi berupa kartu ringkas. */
 .app.home .content {
   padding-top: 8px;
+}
+.home-app-area h3 {
+  margin: 18px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 .app-grid {
   display: grid;

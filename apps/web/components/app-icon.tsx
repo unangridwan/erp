@@ -55,6 +55,21 @@ const ICONS: Record<string, React.ReactNode> = {
       <rect x="42" y="38" width="16" height="10" rx="5" fill="#1ab7a6" />
     </>
   ),
+  time: (
+    <>
+      <circle cx="32" cy="34" r="20" fill="#1ab7a6" />
+      <circle cx="32" cy="34" r="15" fill="#fff" />
+      <path d="M32 24v11l8 5" stroke="#875a7b" strokeWidth="4" strokeLinecap="round" fill="none" />
+      <rect x="26" y="8" width="12" height="6" rx="2" fill="#f0a033" />
+    </>
+  ),
+  talent: (
+    <>
+      <path d="M32 8l7 14 15 2-11 10 3 15-14-7-14 7 3-15L10 24l15-2z" fill="#f0a033" />
+      <circle cx="32" cy="30" r="6" fill="#875a7b" />
+      <rect x="18" y="50" width="28" height="6" rx="3" fill="#1ab7a6" />
+    </>
+  ),
   payroll: (
     <>
       <circle cx="22" cy="24" r="12" fill="#1ab7a6" />
