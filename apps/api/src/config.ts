@@ -1,3 +1,4 @@
+import { storageConfig, type StorageConfig } from "./dms/object-store.js";
 export interface AppConfig {
   databaseUrl: string;
   jwtSecret: Uint8Array;
@@ -33,6 +34,8 @@ export interface AppConfig {
   /** Email pengingat HR harian (dokumen kedaluwarsa, kontrak PKWT berakhir). */
   hrReminder: { scheduler: boolean };
   dmsReminder: { scheduler: boolean };
+  /** Penyimpanan isi file DMS: Postgres (`db`) atau bucket S3-compatible (`s3`). */
+  storage: StorageConfig;
   /** Pool koneksi Postgres per instance API. */
   db: { poolMax: number; idleTimeoutSec: number; connectTimeoutSec: number; statementTimeoutMs: number };
   /** Pengirim webhook aplikasi terhubung (tiap 30 detik). */
@@ -103,6 +106,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       connectTimeoutSec: intEnv(env.DB_CONNECT_TIMEOUT, 10, 1, 300),
       statementTimeoutMs: intEnv(env.DB_STATEMENT_TIMEOUT_MS, 60_000, 0, 3_600_000),
     },
+    storage: storageConfig(env),
     dmsReminder: {
       scheduler: env.DMS_REMINDER_SCHEDULER !== "off" && env.NODE_ENV !== "test" && !env.VITEST,
     },

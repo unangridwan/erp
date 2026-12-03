@@ -3,7 +3,10 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
+  ServiceUnavailableException,
 } from "@nestjs/common";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or, schema, sql, type Db } from "@erp/db";
 import {
@@ -23,6 +26,7 @@ import { fieldError } from "../accounting/context.js";
 import { ActivityService, registerActivityGuard } from "../activity/activity.service.js";
 import { currentContext } from "../common/request-context.js";
 import { SequenceService } from "../sequences/sequence.service.js";
+import { blobKey, type ObjectStore } from "./object-store.js";
 
 const F = schema.dmsFolders;
 const A = schema.dmsFolderAccess;
@@ -36,11 +40,25 @@ export const dmsMaxBytes = () => Math.max(1, Number(process.env.DMS_MAX_MB ?? 25
 type Level = "none" | "read" | "write";
 export type DmsDocument = typeof D.$inferSelect;
 
+/** Token injeksi penyimpanan objek (null = isi file di Postgres). */
+export const OBJECT_STORE = Symbol("DMS_OBJECT_STORE");
+/** Awalan kunci objek di bucket (mis. `dms/`). */
+export const OBJECT_PREFIX = Symbol("DMS_OBJECT_PREFIX");
+
 /**
- * Penyimpanan isi file. Sekarang di Postgres (`dms_blobs`, dedupe per sha256); antarmuka ini titik ganti ke S3/disk.
+ * Penyimpanan isi file, dedupe per sha256 dalam satu tenant. Driver `db` menyimpan `bytea` di `dms_blobs`; driver
+ * `s3` menyimpan isi di bucket dan barisnya hanya memuat `storage_key`. Blob lama tetap terbaca setelah driver
+ * diganti (mode campuran) sampai dipindah dengan `pnpm storage:migrate`.
  */
 @Injectable()
 export class DmsStorage {
+  private readonly logger = new Logger("DmsStorage");
+
+  constructor(
+    @Optional() @Inject(OBJECT_STORE) readonly objects: ObjectStore | null = null,
+    @Optional() @Inject(OBJECT_PREFIX) readonly prefix: string = "dms/",
+  ) {}
+
   async put(tx: Db, data: Buffer, mime: string) {
     const sha256 = createHash("sha256").update(data).digest("hex");
     const [found] = await tx
@@ -48,27 +66,62 @@ export class DmsStorage {
       .from(B)
       .where(eq(B.sha256, sha256));
     if (found) return { id: found.id, sha256, size: found.size, mime: found.mime };
+    // Kunci deterministik: bila transaksi batal, objek yang sudah terunggah dipakai ulang oleh unggahan isi sama.
+    const storageKey = this.objects ? blobKey(this.prefix, currentContext().tenantId, sha256) : null;
+    if (storageKey) await this.objects!.put(storageKey, data, mime);
     const [row] = await tx
       .insert(B)
-      .values({ sha256, size: data.length, mime, data, createdBy: currentContext().userId })
+      .values({
+        sha256,
+        size: data.length,
+        mime,
+        data: storageKey ? null : data,
+        storageKey,
+        createdBy: currentContext().userId,
+      })
       .returning({ id: B.id });
     return { id: row!.id, sha256, size: data.length, mime };
   }
 
+  /** Metadata + isi blob (dari Postgres atau penyimpanan objek). */
   async get(tx: Db, id: string) {
     const [row] = await tx.select().from(B).where(eq(B.id, id));
     if (!row) throw new NotFoundException("File tidak ditemukan");
-    return row;
+    return { ...row, data: await this.content(row) };
   }
 
-  /** Hapus blob yang tidak lagi dipakai versi mana pun. */
-  async collect(tx: Db, ids: string[]) {
-    if (!ids.length) return;
-    await tx.execute(sql`
+  /** Isi blob dari baris `dms_blobs` (dipakai juga oleh unduhan tautan berbagi). */
+  async content(row: { data: Buffer | null; storageKey: string | null }): Promise<Buffer> {
+    if (row.data) return row.data;
+    if (!row.storageKey) throw new NotFoundException("File tidak ditemukan");
+    if (!this.objects)
+      throw new ServiceUnavailableException(
+        "File tersimpan di penyimpanan objek, tetapi STORAGE_DRIVER bukan s3",
+      );
+    return this.objects.get(row.storageKey);
+  }
+
+  /**
+   * Hapus blob yang tidak lagi dipakai versi mana pun. Mengembalikan kunci objek yang harus dihapus dari bucket
+   * **setelah** transaksi commit (lihat `deleteObjects`), agar rollback tidak menghilangkan file.
+   */
+  async collect(tx: Db, ids: string[]): Promise<string[]> {
+    if (!ids.length) return [];
+    const rows = await tx.execute<{ storage_key: string | null }>(sql`
       delete from dms_blobs b where b.id in (${sql.join(
         ids.map((i) => sql`${i}::uuid`),
         sql`, `,
-      )}) and not exists (select 1 from dms_versions v where v.blob_id = b.id)`);
+      )}) and not exists (select 1 from dms_versions v where v.blob_id = b.id)
+      returning b.storage_key`);
+    return [...rows].map((r) => r.storage_key).filter((k): k is string => !!k);
+  }
+
+  /** Hapus objek bucket setelah commit; kegagalan hanya dicatat (objek yatim tidak merusak data). */
+  async deleteObjects(keys: string[]) {
+    if (!keys.length || !this.objects) return;
+    await this.objects.delete(keys).catch((e: Error) => {
+      this.logger.warn(`Gagal menghapus ${keys.length} objek DMS: ${e.message}`);
+    });
   }
 }
 
@@ -600,7 +653,8 @@ export class DmsService {
   }
 
   /** Hapus permanen (pengelola dokumen; hanya dari tempat sampah). File yang tidak dipakai lagi ikut dihapus. */
-  async purge(tx: Db, id: string) {
+  /** Mengembalikan kunci objek yang perlu dihapus dari bucket setelah commit (`storage.deleteObjects`). */
+  async purge(tx: Db, id: string): Promise<string[]> {
     if (!hasPermission(currentContext().permissions, "dms.manage"))
       throw new ForbiddenException("Hanya pengelola dokumen yang bisa menghapus permanen");
     const { doc } = await this.find(tx, id, "write", { trash: true });
@@ -610,7 +664,7 @@ export class DmsService {
     );
     await tx.update(D).set({ currentVersionId: null }).where(eq(D.id, id));
     await tx.delete(D).where(eq(D.id, id));
-    await this.storage.collect(tx, [...new Set(blobs)]);
+    return this.storage.collect(tx, [...new Set(blobs)]);
   }
 
   async move(tx: Db, ids: string[], folderId: string) {

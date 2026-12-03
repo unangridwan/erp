@@ -1644,6 +1644,8 @@ export const MESSAGES_EN: Record<string, string> = {
   "Tautan sudah kedaluwarsa": "The link has expired",
   "Batas unduhan tautan sudah tercapai": "The link's download limit has been reached",
   "Kata sandi salah": "Incorrect password",
+  "File tersimpan di penyimpanan objek, tetapi STORAGE_DRIVER bukan s3":
+    "The file is stored in object storage, but STORAGE_DRIVER is not s3",
   "Proses terlalu lama dan dihentikan. Persempit filter/periode lalu coba lagi":
     "The operation took too long and was stopped. Narrow the filter/period and try again",
   "Kata sandi minimal {} karakter": "Password must be at least {0} characters",

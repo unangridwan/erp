@@ -26,6 +26,11 @@ jobs:
       DATABASE_URL: postgres://erp:erp@localhost:5432/erp
       # Hanya dipakai test rate limiter Redis; test e2e lain memakai pembatas memori.
       REDIS_TEST_URL: redis://localhost:6379
+      # Test driver penyimpanan objek DMS terhadap server S3 tiruan (dinyalakan di langkah di bawah).
+      S3_TEST_ENDPOINT: http://localhost:9000
+      S3_TEST_BUCKET: erp-test
+      S3_TEST_ACCESS_KEY: minioadmin
+      S3_TEST_SECRET_KEY: minioadmin
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -34,6 +39,14 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Server S3 tiruan (moto) untuk test driver penyimpanan objek; image MinIO tidak lagi ada di Docker Hub.
+      - name: Start S3 (moto)
+        run: |
+          python3 -m venv /tmp/moto
+          /tmp/moto/bin/pip install -q "moto[server]"
+          /tmp/moto/bin/moto_server -p 9000 > /tmp/moto.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null localhost:9000 && break; sleep 1; done
+          /tmp/moto/bin/python -c "import boto3; boto3.client('s3', endpoint_url='http://localhost:9000', aws_access_key_id='x', aws_secret_access_key='x', region_name='us-east-1').create_bucket(Bucket='erp-test')"
       # Kerentanan dependensi produksi: terlihat di log CI tanpa memblokir merge (advisori baru bisa muncul kapan saja).
       - run: pnpm audit --prod --audit-level high
         continue-on-error: true

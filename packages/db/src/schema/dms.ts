@@ -12,7 +12,10 @@ export const dmsBlobs = pgTable("dms_blobs", {
   sha256: text("sha256").notNull(),
   size: bigint("size", { mode: "number" }).notNull(),
   mime: text("mime").notNull(),
-  data: bytea("data").notNull(),
+  /** Isi file di Postgres (driver `db`); null bila disimpan di penyimpanan objek. */
+  data: bytea("data"),
+  /** Kunci objek di bucket S3 (driver `s3`). */
+  storageKey: text("storage_key"),
   createdBy: uuid("created_by"),
   createdAt: audit.createdAt,
 });

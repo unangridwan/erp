@@ -53,8 +53,8 @@ sama dengan `XENDIT_CALLBACK_TOKEN`.
 - Container `backup` menjalankan `infra/backup/backup.sh` setiap `BACKUP_INTERVAL_SECONDS` (bawaan 24 jam):
   `pg_dump` format custom terkompresi, diverifikasi dengan `pg_restore --list`, retensi `BACKUP_RETENTION_DAYS`
   (bawaan 14). Berkas di `BACKUP_PATH` (bawaan `./backups`).
-- **Salin backup ke luar server** (object storage di region Indonesia, mis. bucket dengan versioning & lifecycle) —
-  backup di disk yang sama tidak melindungi dari kerusakan server.
+- **Salin backup ke luar server** — backup di disk yang sama tidak melindungi dari kerusakan server. Lihat
+  [Backup luar server](#backup-luar-server) di bawah.
 - Uji pemulihan minimal sebulan sekali ke database kosong:
 
   ```bash
@@ -88,6 +88,71 @@ docker run --rm -v "$PWD/backups:/backups" -v "$PWD/infra/pitr:/pitr:ro" -v erp_
 
 Pilih base backup terbaru yang dibuat **sebelum** waktu target. Tanpa argumen waktu, pemulihan berjalan sampai WAL
 terakhir yang terarsip. Server hasil pemulihan menonaktifkan `archive_mode` sampai operator mengaktifkannya lagi.
+
+### Backup luar server
+
+Container opsional `offsite` (`docker compose --profile offsite …`) menjalankan `infra/backup/offsite.sh` setiap
+`OFFSITE_INTERVAL_SECONDS` (bawaan 6 jam). Yang dikirim: dump harian, base backup PITR yang sudah selesai, dan arsip
+WAL — cukup untuk memulihkan ke titik waktu mana pun dari server lain.
+
+```bash
+# .env.prod — contoh Cloudflare R2 (provider lain: AWS, Wasabi, Minio, IDCloudHost; lihat dokumentasi rclone s3)
+OFFSITE_REMOTE=offsite:erp-backup/produksi
+RCLONE_CONFIG_OFFSITE_TYPE=s3
+RCLONE_CONFIG_OFFSITE_PROVIDER=Cloudflare
+RCLONE_CONFIG_OFFSITE_ENDPOINT=https://<akun>.r2.cloudflarestorage.com
+RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID=…
+RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY=…
+OFFSITE_AGE_RECIPIENT=age1…          # opsional: enkripsi setiap berkas sebelum keluar server
+OFFSITE_RETENTION_DAYS=30            # hapus salinan luar server yang lebih tua (0 = simpan selamanya)
+```
+
+- **Enkripsi**: buat pasangan kunci dengan `age-keygen -o erp-backup.key`, simpan kunci privat **di luar server**
+  (brankas kata sandi / secret manager), isi `OFFSITE_AGE_RECIPIENT` dengan kunci publiknya. Berkas terkirim
+  bernama `….age`; yang sudah terkirim ditandai di `BACKUP_PATH/.offsite-sent` (hapus folder itu untuk mengirim ulang
+  semuanya).
+- **Kunci akses bucket**: beri hak tulis/baca ke bucket backup saja; aktifkan versioning atau object lock bila
+  tersedia agar backup tidak bisa dihapus oleh kunci yang bocor.
+- **Pemantauan**: `BACKUP_PATH/last-offsite-ok` berisi waktu kiriman terakhir yang berhasil; beri peringatan bila
+  lebih dari 26 jam.
+- **Memulihkan dari luar server** (di server baru):
+
+  ```bash
+  rclone copy offsite:erp-backup/produksi ./restore          # atau unduh lewat konsol penyedia
+  for f in $(find restore -name '*.age'); do age -d -i erp-backup.key -o "${f%.age}" "$f" && rm "$f"; done
+  infra/backup/restore.sh restore/erp-<waktu>.dump          # atau restore-pitr.sh dengan restore/base & restore/wal
+  ```
+
+### Uji pemulihan berkala
+
+Bulanan, pulihkan backup **luar server** terbaru ke server terpisah (bukan server produksi), lalu cocokkan:
+jumlah tenant/dokumen/jurnal dengan produksi, buka beberapa faktur & dokumen DMS (termasuk file di bucket), dan catat
+lamanya pemulihan (RTO) serta selisih data (RPO). Simpan hasilnya sebagai bukti audit.
+
+### Penyimpanan objek (file DMS)
+
+Bawaan, isi file modul Dokumen disimpan di Postgres. Untuk data besar, simpan di bucket S3-compatible
+(AWS S3, Cloudflare R2, Wasabi, MinIO, IDCloudHost, dsb.):
+
+| Variabel                                      | Keterangan                                                                             |
+| --------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `STORAGE_DRIVER`                              | `db` (bawaan) atau `s3`                                                                |
+| `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | Wajib untuk `s3`; API menolak start bila kosong                                        |
+| `S3_ENDPOINT`                                 | Kosong untuk AWS; isi untuk R2/MinIO/Wasabi (mis. `https://…r2.cloudflarestorage.com`) |
+| `S3_REGION`                                   | Bawaan `auto` (R2); AWS mis. `ap-southeast-3` (Jakarta)                                |
+| `S3_FORCE_PATH_STYLE`                         | `true` untuk MinIO/sebagian penyedia lokal                                             |
+| `S3_PREFIX`                                   | Awalan kunci objek, bawaan `dms/` (kunci: `dms/<tenant>/<sha256>`)                     |
+
+- Bucket **privat** (tanpa akses publik). File selalu diunduh lewat API sehingga hak akses folder, log unduhan, dan
+  tautan berbagi tetap berlaku; tidak ada URL bucket yang keluar ke pengguna.
+- Mode campuran aman: setelah driver diganti ke `s3`, file lama tetap terbaca dari Postgres. Pindahkan dengan
+  `pnpm storage:migrate -- --dry-run` (perkiraan) lalu `pnpm storage:migrate` (opsi `--tenant <slug>`,
+  `--batch 50`; idempoten, aman diulang). `--to db` memindahkan kembali ke Postgres bila berhenti memakai bucket.
+- `/health/ready` memeriksa bucket (`storage`) bila driver `s3`.
+- Bucket file **tidak** termasuk `pg_dump`: aktifkan versioning/replikasi bucket di penyedia, atau sertakan bucket
+  file dalam rencana backup luar server (mis. `rclone sync` bucket ke bucket lain).
+- Hapus permanen dokumen menghapus objeknya setelah transaksi selesai; objek yatim (mis. bila penghapusan bucket
+  gagal) tidak mengganggu dan bisa dibersihkan manual.
 
 ## 4. Monitoring
 

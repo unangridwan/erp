@@ -37,7 +37,7 @@ import { parse } from "../common/zod.js";
 import { ApprovalEngineService } from "../hr/approval-engine.service.js";
 import { systemCategoryId } from "../hr/approval-categories.registry.js";
 import { NotificationService } from "../notifications/notification.service.js";
-import { DmsService } from "./dms.service.js";
+import { DmsService, DmsStorage } from "./dms.service.js";
 
 const D = schema.dmsDocuments;
 const V = schema.dmsVersions;
@@ -420,6 +420,7 @@ export class DmsShareController {
   constructor(
     @Inject(OWNER_DB) private readonly db: Db,
     @Inject(RateLimiter) private readonly limiter: RateLimiter,
+    @Inject(DmsStorage) private readonly storage: DmsStorage,
   ) {}
 
   private async load(token: string) {
@@ -477,7 +478,7 @@ export class DmsShareController {
     if (r.share.passwordHash && !(await verifyPassword(input.password ?? "", r.share.passwordHash)))
       throw new ForbiddenException("Kata sandi salah");
     const [blob] = await this.db
-      .select({ data: B.data })
+      .select({ data: B.data, storageKey: B.storageKey })
       .from(B)
       .where(and(eq(B.id, r.version.blobId), eq(B.tenantId, r.share.tenantId)));
     // Hitung unduhan secara atomik (batas tetap berlaku saat unduhan bersamaan).
@@ -501,6 +502,6 @@ export class DmsShareController {
     res.setHeader("Cache-Control", "no-store");
     res.type(r.mime);
     res.attachment(r.version.fileName);
-    res.send(blob!.data);
+    res.send(await this.storage.content(blob!));
   }
 }

@@ -17,6 +17,7 @@ import { Public } from "../auth/decorators.js";
 import { OWNER_DB } from "../common/database.js";
 import { metrics } from "../common/observability.js";
 import { redisUrl } from "../common/rate-limiter.js";
+import { S3ObjectStore } from "../dms/object-store.js";
 import { CONFIG, type AppConfig } from "../config.js";
 
 type Check = "ok" | "unreachable" | "skipped";
@@ -26,6 +27,7 @@ export class HealthController implements OnApplicationShutdown {
   private files?: string[];
   private redis?: Redis;
   private redisFor?: string;
+  private objects?: S3ObjectStore;
 
   constructor(
     @Inject(OWNER_DB) private readonly db: Db,
@@ -46,14 +48,16 @@ export class HealthController implements OnApplicationShutdown {
   @Public()
   @Get("health/ready")
   async ready() {
-    const [db, redis] = await Promise.all([this.checkDb(), this.checkRedis()]);
-    const ok = db.database === "ok" && db.pending.length === 0 && redis !== "unreachable";
+    const [db, redis, storage] = await Promise.all([this.checkDb(), this.checkRedis(), this.checkStorage()]);
+    const ok =
+      db.database === "ok" && db.pending.length === 0 && redis !== "unreachable" && storage !== "unreachable";
     const body = {
       status: ok ? "ok" : "error",
       database: db.database,
       migrations: db.migrations,
       pendingMigrations: db.pending,
       redis,
+      storage,
     };
     if (!ok) throw new ServiceUnavailableException(body);
     return body;
@@ -101,7 +105,24 @@ export class HealthController implements OnApplicationShutdown {
     }
   }
 
+  /** Bucket penyimpanan objek terjangkau (hanya bila STORAGE_DRIVER=s3). */
+  private async checkStorage(): Promise<Check> {
+    const cfg = this.config.storage;
+    if (cfg.driver !== "s3") return "skipped";
+    this.objects ??= new S3ObjectStore(cfg);
+    try {
+      await Promise.race([
+        this.objects.ping(),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 2000).unref()),
+      ]);
+      return "ok";
+    } catch {
+      return "unreachable";
+    }
+  }
+
   async onApplicationShutdown() {
+    this.objects?.close();
     this.redis?.disconnect();
   }
 

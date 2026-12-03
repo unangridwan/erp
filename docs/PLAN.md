@@ -772,6 +772,11 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   email/tenant), validasi zona waktu & parameter SQL, test audit rute (`@Public`, rate limit, `@RequirePermission`);
   CSP nonce didokumentasikan (belum dipakai karena memaksa render dinamis).
 
+- [x] Kesiapan produksi G3 (migrasi 0102) — rangkaian kesiapan produksi selesai: file DMS bisa disimpan di bucket
+  S3-compatible (`STORAGE_DRIVER=s3`, mode campuran, unduhan tetap lewat API, hapus objek setelah commit, readiness
+  bucket), `pnpm storage:migrate` (DB ⇄ S3, dry-run, idempoten), backup luar server `infra/backup/offsite.sh` (rclone,
+  enkripsi age opsional, retensi, penanda `last-offsite-ok`, layanan compose `offsite`), panduan uji pemulihan berkala.
+
 - [x] Modul baru F1a — Dokumen/DMS (migrasi 0100): folder bertingkat dengan hak akses terbatas (pengguna/peran/
   departemen, diwariskan), unggah mentah tarik & lepas dengan cek tipe isi (magic bytes) & dedupe sha256, dokumen
   bernomor dengan jenis/tag/masa berlaku, versi (unduh/pulihkan), pratinjau PDF/gambar, pencarian & Ctrl K, tempat
