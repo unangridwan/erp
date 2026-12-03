@@ -149,7 +149,7 @@ describe.skipIf(!hasDb)("DMS: penyimpanan objek (S3) & migrasi blob", { timeout:
   });
 });
 
-/** Driver S3 nyata (MinIO di CI, moto/MinIO lokal): set S3_TEST_ENDPOINT & kredensial uji. */
+/** Driver S3 nyata (moto di CI, moto/MinIO lokal): set S3_TEST_ENDPOINT & kredensial uji. */
 describe.skipIf(!process.env.S3_TEST_ENDPOINT)("S3ObjectStore terhadap layanan S3-compatible", () => {
   const cfg = storageConfig({
     STORAGE_DRIVER: "s3",
