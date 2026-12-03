@@ -28,7 +28,20 @@ export interface App {
   prefixes: string[];
   /** Hanya untuk admin platform. */
   platformOnly?: boolean;
+  /** Kelompok di peluncur aplikasi & beranda. */
+  area: AppArea;
 }
+
+export type AppArea = "sales" | "ops" | "finance" | "hr" | "work" | "system";
+/** Urutan & judul kelompok aplikasi di peluncur. */
+export const APP_AREAS: { id: AppArea; label: Text }[] = [
+  { id: "sales", label: L("Penjualan", "Sales") },
+  { id: "ops", label: L("Operasi", "Operations") },
+  { id: "finance", label: L("Keuangan", "Finance") },
+  { id: "hr", label: L("SDM", "People") },
+  { id: "work", label: L("Kerja & Analitik", "Work & Analytics") },
+  { id: "system", label: L("Sistem", "System") },
+];
 
 const link = (id: string, en: string, href: string, permission: string): MenuLink => ({
   label: L(id, en),
@@ -59,6 +72,7 @@ export const APPS: App[] = [
   {
     id: "crm",
     name: L("CRM", "CRM"),
+    area: "sales",
     home: "/crm/pipeline",
     prefixes: ["/crm", "/crm-stages", "/lost-reasons", "/sales-teams"],
     menu: [
@@ -94,6 +108,7 @@ export const APPS: App[] = [
   {
     id: "sales",
     name: L("Penjualan", "Sales"),
+    area: "sales",
     home: "/sales/quotations",
     prefixes: ["/sales", "/payment-terms", "/commission-plans"],
     menu: [
@@ -125,6 +140,7 @@ export const APPS: App[] = [
   {
     id: "purchase",
     name: L("Pembelian", "Purchase"),
+    area: "ops",
     home: "/purchase/rfq",
     prefixes: ["/purchase", "/product-suppliers"],
     menu: [
@@ -150,6 +166,7 @@ export const APPS: App[] = [
   {
     id: "inventory",
     name: L("Persediaan", "Inventory"),
+    area: "ops",
     home: "/inventory/overview",
     prefixes: ["/inventory", "/warehouses", "/stock-locations", "/reorder-rules"],
     menu: [
@@ -192,6 +209,7 @@ export const APPS: App[] = [
   {
     id: "accounting",
     name: L("Akuntansi", "Accounting"),
+    area: "finance",
     home: "/accounting/invoices",
     prefixes: [
       "/accounting",
@@ -242,6 +260,7 @@ export const APPS: App[] = [
   {
     id: "tax",
     name: L("Pajak", "Tax"),
+    area: "finance",
     home: "/tax/invoices",
     prefixes: ["/tax"],
     menu: [
@@ -265,25 +284,9 @@ export const APPS: App[] = [
   {
     id: "employees",
     name: L("Karyawan", "Employees"),
+    area: "hr",
     home: "/employees",
-    prefixes: [
-      "/hr",
-      "/employees",
-      "/departments",
-      "/job-positions",
-      "/leave-allocations",
-      "/leave-types",
-      "/leave-block-dates",
-      "/work-locations",
-      "/overtimes",
-      "/public-holidays",
-      "/work-schedules",
-      "/shift-assignments",
-      "/work-entries",
-      "/salary-grades",
-      "/expense-categories",
-      "/job-openings",
-    ],
+    prefixes: ["/hr", "/employees", "/departments", "/job-positions", "/work-locations", "/salary-grades"],
     menu: [
       group("Karyawan", "Employees", [
         link("Karyawan", "Employees", "/employees", "hr.read"),
@@ -297,6 +300,68 @@ export const APPS: App[] = [
         link("Pengingat", "Reminders", "/hr/reminders", "hr.read"),
         link("Struktur Organisasi", "Org Chart", "/hr/org-chart", "hr.read"),
       ]),
+      group("Perencanaan", "Planning", [
+        link("Perencanaan Tenaga Kerja", "Manpower Planning", "/hr/manpower-plans", "hr.read"),
+        link("Usulan Penambahan (FPK)", "Hiring Requests", "/hr/hiring-requests", "hr.read"),
+        link("Anggaran Tenaga Kerja", "Manpower Budget", "/hr/manpower-budget", "hr.read"),
+      ]),
+      // Hanya laporan & analitik; daftar operasional (pengingat, masa percobaan, siapa cuti) ada di grupnya.
+      group("Laporan", "Reporting", [
+        link("Dashboard & Analitik SDM", "HR Dashboard & Analytics", "/hr/analytics", "hr.read"),
+        link("Pembuat Laporan", "Report Builder", "/bi/reports", "hr.read"),
+      ]),
+      group("Konfigurasi", "Configuration", [
+        ...section("Karyawan", "Employees", [
+          link("Jabatan", "Job Positions", "/job-positions", "hr.read"),
+          link("Golongan Upah", "Salary Grades", "/salary-grades", "hr.read"),
+          link("Struktur & Skala Upah", "Wage Scale", "/hr/wage-scale", "hr.manage"),
+          link("Jenis Kontrak", "Contract Types", "/hr/contract-types", "hr.read"),
+          link("Template Kontrak", "Contract Templates", "/hr/contract-templates", "hr.read"),
+          link("Template Surat", "Letter Templates", "/hr/letter-templates", "hr.read"),
+          link("Template Checklist", "Checklist Templates", "/hr/checklist-templates", "hr.read"),
+          link("Usia Pensiun", "Retirement Age", "/hr/retirement", "hr.read"),
+          link("Lokasi Kerja", "Work Locations", "/work-locations", "hr.read"),
+        ]),
+        ...section("Data", "Data", [
+          link("Impor & Ekspor Data", "Data Import & Export", "/hr/data", "hr.read"),
+          link("Log Akses Data Pribadi", "Personal Data Access Log", "/hr/privacy-log", "hr.manage"),
+        ]),
+      ]),
+    ],
+  },
+  {
+    id: "time",
+    name: L("Kehadiran & Cuti", "Attendance & Time Off"),
+    area: "hr",
+    home: "/hr/attendance",
+    prefixes: [
+      "/hr/attendance",
+      "/hr/attendance-requests",
+      "/hr/attendance-devices",
+      "/hr/kiosk",
+      "/hr/lateness",
+      "/hr/shift-planner",
+      "/hr/leaves",
+      "/hr/leave-balances",
+      "/hr/leave-plans",
+      "/hr/whos-off",
+      "/hr/holidays",
+      "/hr/expenses",
+      "/hr/approvals",
+      "/hr/approval-requests",
+      "/hr/approval-delegations",
+      "/hr/approval-categories",
+      "/overtimes",
+      "/shift-assignments",
+      "/work-entries",
+      "/work-schedules",
+      "/public-holidays",
+      "/leave-allocations",
+      "/leave-types",
+      "/leave-block-dates",
+      "/expense-categories",
+    ],
+    menu: [
       group("Kehadiran", "Attendance", [
         link("Absensi", "Attendances", "/hr/attendance", "hr.read"),
         link("Koreksi & Tukar Shift", "Corrections & Shift Changes", "/hr/attendance-requests", "hr.read"),
@@ -320,38 +385,7 @@ export const APPS: App[] = [
         link("Permintaan Persetujuan", "Approval Requests", "/hr/approval-requests", "hr.read"),
         link("Delegasi", "Delegations", "/hr/approval-delegations", "hr.read"),
       ]),
-      group("Talenta", "Talent", [
-        link("Pelamar", "Applicants", "/hr/recruitment", "hr.read"),
-        link("Lowongan", "Job Openings", "/job-openings", "hr.read"),
-        link("Penilaian Kinerja", "Appraisals", "/hr/appraisals", "hr.read"),
-        link("Sasaran & KRA", "Goals & KRAs", "/hr/goals", "hr.read"),
-        link("Pengumuman", "Announcements", "/hr/announcements", "hr.read"),
-        link("Pelatihan", "Trainings", "/hr/trainings", "hr.read"),
-        link("Matriks Kompetensi", "Skill Matrix", "/hr/skills", "hr.read"),
-      ]),
-      group("Perencanaan", "Planning", [
-        link("Perencanaan Tenaga Kerja", "Manpower Planning", "/hr/manpower-plans", "hr.read"),
-        link("Usulan Penambahan (FPK)", "Hiring Requests", "/hr/hiring-requests", "hr.read"),
-        link("Anggaran Tenaga Kerja", "Manpower Budget", "/hr/manpower-budget", "hr.read"),
-      ]),
-      // Hanya laporan & analitik; daftar operasional (pengingat, masa percobaan, siapa cuti) ada di grupnya.
-      group("Laporan", "Reporting", [
-        link("Dashboard & Analitik SDM", "HR Dashboard & Analytics", "/hr/analytics", "hr.read"),
-        link("Laporan Rekrutmen & Turnover", "Recruitment & Turnover", "/hr/recruitment-report", "hr.read"),
-        link("Pembuat Laporan", "Report Builder", "/bi/reports", "hr.read"),
-      ]),
       group("Konfigurasi", "Configuration", [
-        ...section("Karyawan", "Employees", [
-          link("Jabatan", "Job Positions", "/job-positions", "hr.read"),
-          link("Golongan Upah", "Salary Grades", "/salary-grades", "hr.read"),
-          link("Struktur & Skala Upah", "Wage Scale", "/hr/wage-scale", "hr.manage"),
-          link("Jenis Kontrak", "Contract Types", "/hr/contract-types", "hr.read"),
-          link("Template Kontrak", "Contract Templates", "/hr/contract-templates", "hr.read"),
-          link("Template Surat", "Letter Templates", "/hr/letter-templates", "hr.read"),
-          link("Template Checklist", "Checklist Templates", "/hr/checklist-templates", "hr.read"),
-          link("Usia Pensiun", "Retirement Age", "/hr/retirement", "hr.read"),
-          link("Lokasi Kerja", "Work Locations", "/work-locations", "hr.read"),
-        ]),
         ...section("Manajemen Waktu", "Time Management", [
           link("Jadwal Kerja", "Work Schedules", "/work-schedules", "hr.read"),
           link("Hari Libur", "Holidays", "/hr/holidays", "hr.read"),
@@ -359,10 +393,6 @@ export const APPS: App[] = [
           link("Jenis Cuti", "Time Off Types", "/leave-types", "hr.read"),
           link("Rencana Akrual Cuti", "Accrual Plans", "/hr/leave-plans", "hr.read"),
           link("Tanggal Blok Cuti", "Blackout Dates", "/leave-block-dates", "hr.read"),
-        ]),
-        ...section("Perekrutan & Kinerja", "Recruitment & Performance", [
-          link("Penawaran & Alasan Tolak", "Offers & Refusal Reasons", "/hr/recruitment-settings", "hr.read"),
-          link("Template KPI", "KPI Templates", "/hr/appraisal-templates", "hr.read"),
         ]),
         ...section("Klaim & Persetujuan", "Expenses & Approvals", [
           link("Kategori Klaim", "Expense Categories", "/expense-categories", "hr.read"),
@@ -374,9 +404,47 @@ export const APPS: App[] = [
             "hr.manage",
           ),
         ]),
-        ...section("Data", "Data", [
-          link("Impor & Ekspor Data", "Data Import & Export", "/hr/data", "hr.read"),
-          link("Log Akses Data Pribadi", "Personal Data Access Log", "/hr/privacy-log", "hr.manage"),
+      ]),
+    ],
+  },
+  {
+    id: "talent",
+    name: L("Talenta", "Talent"),
+    area: "hr",
+    home: "/hr/recruitment",
+    prefixes: [
+      "/hr/recruitment",
+      "/hr/recruitment-settings",
+      "/hr/appraisals",
+      "/hr/appraisal-forms",
+      "/hr/appraisal-templates",
+      "/hr/goals",
+      "/hr/trainings",
+      "/hr/skills",
+      "/hr/announcements",
+      "/job-openings",
+    ],
+    menu: [
+      group("Rekrutmen", "Recruitment", [
+        link("Pelamar", "Applicants", "/hr/recruitment", "hr.read"),
+        link("Lowongan", "Job Openings", "/job-openings", "hr.read"),
+      ]),
+      group("Kinerja", "Performance", [
+        link("Penilaian Kinerja", "Appraisals", "/hr/appraisals", "hr.read"),
+        link("Sasaran & KRA", "Goals & KRAs", "/hr/goals", "hr.read"),
+        link("Matriks Kompetensi", "Skill Matrix", "/hr/skills", "hr.read"),
+      ]),
+      group("Pengembangan", "Development", [
+        link("Pelatihan", "Trainings", "/hr/trainings", "hr.read"),
+        link("Pengumuman", "Announcements", "/hr/announcements", "hr.read"),
+      ]),
+      group("Laporan", "Reporting", [
+        link("Laporan Rekrutmen & Turnover", "Recruitment & Turnover", "/hr/recruitment-report", "hr.read"),
+      ]),
+      group("Konfigurasi", "Configuration", [
+        ...section("Perekrutan & Kinerja", "Recruitment & Performance", [
+          link("Penawaran & Alasan Tolak", "Offers & Refusal Reasons", "/hr/recruitment-settings", "hr.read"),
+          link("Template KPI", "KPI Templates", "/hr/appraisal-templates", "hr.read"),
         ]),
       ]),
     ],
@@ -384,6 +452,7 @@ export const APPS: App[] = [
   {
     id: "payroll",
     name: L("Penggajian", "Payroll"),
+    area: "hr",
     home: "/payroll/runs",
     prefixes: ["/payroll", "/salary-components"],
     menu: [
@@ -404,6 +473,7 @@ export const APPS: App[] = [
   {
     id: "bi",
     name: L("Laporan & Dashboard", "Reports & Dashboards"),
+    area: "work",
     home: "/bi",
     prefixes: ["/bi"],
     menu: [
@@ -414,6 +484,7 @@ export const APPS: App[] = [
   {
     id: "flow",
     name: L("Alur Bisnis", "Business Flow"),
+    area: "work",
     home: "/flow",
     prefixes: ["/flow"],
     menu: [
@@ -433,6 +504,7 @@ export const APPS: App[] = [
   {
     id: "manufacturing",
     name: L("Manufaktur", "Manufacturing"),
+    area: "ops",
     home: "/manufacturing/orders",
     prefixes: ["/manufacturing", "/work-centers"],
     menu: [
@@ -455,6 +527,7 @@ export const APPS: App[] = [
   {
     id: "support",
     name: L("Layanan", "Helpdesk"),
+    area: "work",
     home: "/support/tickets",
     prefixes: ["/support"],
     menu: [
@@ -467,6 +540,7 @@ export const APPS: App[] = [
   {
     id: "maintenance",
     name: L("Pemeliharaan", "Maintenance"),
+    area: "ops",
     home: "/maintenance/requests",
     prefixes: ["/maintenance", "/equipment", "/maintenance-plans", "/maintenance-teams"],
     menu: [
@@ -487,6 +561,7 @@ export const APPS: App[] = [
   {
     id: "quality",
     name: L("Mutu", "Quality"),
+    area: "ops",
     home: "/quality/checks",
     prefixes: ["/quality"],
     menu: [
@@ -505,6 +580,7 @@ export const APPS: App[] = [
   {
     id: "fleet",
     name: L("Armada", "Fleet"),
+    area: "ops",
     home: "/fleet-vehicles",
     prefixes: [
       "/fleet",
@@ -536,6 +612,7 @@ export const APPS: App[] = [
   {
     id: "contacts",
     name: L("Kontak", "Contacts"),
+    area: "work",
     home: "/partners",
     prefixes: ["/partners"],
     menu: [link("Kontak", "Contacts", "/partners", "partner.read")],
@@ -543,6 +620,7 @@ export const APPS: App[] = [
   {
     id: "group",
     name: L("Struktur Grup", "Group Structure"),
+    area: "finance",
     home: "/companies",
     prefixes: ["/companies", "/ownerships", "/business-units", "/branches"],
     menu: [
@@ -555,6 +633,7 @@ export const APPS: App[] = [
   {
     id: "consolidation",
     name: L("Konsolidasi", "Consolidation"),
+    area: "finance",
     home: "/consolidation/runs",
     prefixes: ["/consolidation", "/group-accounts"],
     menu: [
@@ -570,6 +649,7 @@ export const APPS: App[] = [
   {
     id: "project",
     name: L("Proyek", "Projects"),
+    area: "ops",
     home: "/projects",
     prefixes: ["/projects", "/timesheets"],
     menu: [
@@ -584,6 +664,7 @@ export const APPS: App[] = [
   {
     id: "pos",
     name: L("Kasir", "Point of Sale"),
+    area: "sales",
     home: "/pos",
     prefixes: ["/pos"],
     menu: [
@@ -597,6 +678,7 @@ export const APPS: App[] = [
   {
     id: "dms",
     name: L("Dokumen", "Documents"),
+    area: "work",
     home: "/dms",
     prefixes: ["/dms"],
     menu: [
@@ -607,6 +689,7 @@ export const APPS: App[] = [
   {
     id: "me",
     name: L("Portal Saya", "My Portal"),
+    area: "work",
     home: "/me",
     prefixes: ["/me"],
     menu: [
@@ -622,6 +705,7 @@ export const APPS: App[] = [
   {
     id: "settings",
     name: L("Pengaturan", "Settings"),
+    area: "system",
     home: "/settings/users",
     prefixes: ["/settings", "/onboarding"],
     menu: [
@@ -640,6 +724,7 @@ export const APPS: App[] = [
   {
     id: "platform",
     name: L("Admin Platform", "Platform Admin"),
+    area: "system",
     home: "/platform",
     prefixes: ["/platform"],
     platformOnly: true,
@@ -705,14 +790,21 @@ const matches = (path: string, href: string) => {
   return path === prefix || path.startsWith(`${prefix}/`);
 };
 
+/** Panjang awalan terpanjang (prefix atau tautan menu) aplikasi yang cocok dengan path; 0 = tidak cocok. */
+function specificity(app: App, pathname: string) {
+  const hrefs = [...app.prefixes, ...links(app).map((l) => l.href.split("?")[0]!)];
+  return Math.max(0, ...hrefs.filter((h) => matches(pathname, h)).map((h) => h.length));
+}
+
 /**
- * Aplikasi aktif dari URL. Halaman bersama (mis. /products dipakai Penjualan, Pembelian, Persediaan)
- * mengikuti aplikasi yang terakhir dibuka bila cocok.
+ * Aplikasi aktif dari URL: yang awalannya paling spesifik (mis. /hr/leaves → Kehadiran & Cuti, bukan Karyawan
+ * yang memiliki /hr). Halaman bersama (mis. /products dipakai Penjualan, Pembelian, Persediaan) mengikuti
+ * aplikasi yang terakhir dibuka bila sama spesifiknya.
  */
 export function appForPath(apps: App[], pathname: string, preferred: string | null): App | null {
-  const owners = apps.filter((a) => a.prefixes.some((p) => matches(pathname, p)));
-  const sharers = apps.filter((a) => links(a).some((l) => matches(pathname, l.href)));
-  const candidates = [...owners, ...sharers.filter((a) => !owners.includes(a))];
+  const scored = apps.map((app) => ({ app, score: specificity(app, pathname) })).filter((s) => s.score > 0);
+  const best = Math.max(0, ...scored.map((s) => s.score));
+  const candidates = scored.filter((s) => s.score === best).map((s) => s.app);
   return candidates.find((a) => a.id === preferred) ?? candidates[0] ?? null;
 }
 
@@ -733,4 +825,109 @@ export function rememberApp(id: string) {
   } catch {
     // sessionStorage tidak tersedia (mode privat); aplikasi aktif ditebak dari URL saja.
   }
+}
+
+/* ---------- Preferensi navigasi (disimpan di browser ini) ---------- */
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function writeJson(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Penyimpanan diblokir: preferensi hanya berlaku selama halaman terbuka.
+  }
+  window.dispatchEvent(new CustomEvent("erp:nav-prefs"));
+}
+
+const USAGE_KEY = "erp.appUsage";
+const APP_PINS_KEY = "erp.appPins";
+const MENU_PINS_KEY = "erp.menuPins";
+
+/** Hitung berapa kali aplikasi dibuka (untuk aplikasi bawaan di rel ikon). */
+export function countAppUse(id: string) {
+  const usage = readJson<Record<string, number>>(USAGE_KEY, {});
+  usage[id] = (usage[id] ?? 0) + 1;
+  try {
+    localStorage.setItem(USAGE_KEY, JSON.stringify(usage));
+  } catch {
+    // diabaikan
+  }
+}
+
+/** Aplikasi yang disematkan pengguna; null = belum pernah diatur (pakai yang paling sering dibuka). */
+export function appPins(): string[] | null {
+  return readJson<string[] | null>(APP_PINS_KEY, null);
+}
+
+/** Aplikasi di rel ikon: sematan pengguna, atau 6 aplikasi yang paling sering dibuka (bawaan: urutan menu). */
+export function railApps(apps: App[], pins: string[] | null): App[] {
+  if (pins) return pins.map((id) => apps.find((a) => a.id === id)).filter((a): a is App => !!a);
+  const usage = readJson<Record<string, number>>(USAGE_KEY, {});
+  return apps
+    .filter((a) => a.id !== "settings" && a.id !== "platform")
+    .map((a, i) => ({ a, i, n: usage[a.id] ?? 0 }))
+    .sort((x, y) => y.n - x.n || x.i - y.i)
+    .slice(0, 6)
+    .map((x) => x.a);
+}
+
+export function toggleAppPin(apps: App[], id: string) {
+  const current = appPins() ?? railApps(apps, null).map((a) => a.id);
+  writeJson(APP_PINS_KEY, current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
+}
+
+/** Tautan menu yang disematkan, per aplikasi. */
+export function menuPins(appId: string): string[] {
+  return readJson<Record<string, string[]>>(MENU_PINS_KEY, {})[appId] ?? [];
+}
+
+export function toggleMenuPin(appId: string, href: string) {
+  const all = readJson<Record<string, string[]>>(MENU_PINS_KEY, {});
+  const list = all[appId] ?? [];
+  all[appId] = list.includes(href) ? list.filter((h) => h !== href) : [...list, href];
+  writeJson(MENU_PINS_KEY, all);
+}
+
+/** Laporan & Konfigurasi selalu di bawah menu harian, dipisah garis. */
+export const isTrailingGroup = (entry: MenuEntry) =>
+  "items" in entry && ["Laporan", "Konfigurasi"].includes(entry.label.id);
+
+/**
+ * Tautan aktif: path cocok (atau halaman turunannya); bila tautan membawa query (mis. `?role=customer`),
+ * nilainya juga harus sama dengan URL sekarang.
+ */
+export function isActiveHref(pathname: string, href: string, search?: URLSearchParams) {
+  const [path, query] = href.split("?") as [string, string | undefined];
+  if (!(pathname === path || pathname.startsWith(`${path}/`))) return false;
+  if (!query) return true;
+  if (pathname !== path) return false;
+  return [...new URLSearchParams(query)].every(([k, v]) => search?.get(k) === v);
+}
+
+/**
+ * Tautan menu yang paling spesifik untuk URL sekarang beserta grupnya (untuk sorotan sidebar & breadcrumb):
+ * di /bi/reports yang aktif "Pembuat Laporan", bukan juga "Dashboard" (/bi).
+ */
+export function activeTrail(
+  menu: MenuEntry[],
+  pathname: string,
+  search?: URLSearchParams,
+): { group?: MenuGroup; link: MenuLink } | null {
+  let best: { group?: MenuGroup; link: MenuLink; len: number } | null = null;
+  for (const entry of menu) {
+    const items = "items" in entry ? entry.items : [entry];
+    for (const link of items) {
+      if (!isActiveHref(pathname, link.href, search)) continue;
+      const len = link.href.length;
+      if (!best || len > best.len) best = { group: "items" in entry ? entry : undefined, link, len };
+    }
+  }
+  return best && { group: best.group, link: best.link };
 }

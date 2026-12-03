@@ -8,7 +8,7 @@ import { PinnedDashboards } from "../../components/bi/pinned-dashboards";
 import { HomeKpis } from "../../components/home-kpis";
 import { useMe } from "../../components/me-context";
 import { api, ApiError } from "../../lib/api";
-import { rememberApp, visibleApps } from "../../lib/apps";
+import { APP_AREAS, rememberApp, visibleApps } from "../../lib/apps";
 import { useI18n } from "../../lib/i18n";
 import { toggleFavorite, useFavorites, useRecent } from "../../lib/recent";
 import { can, canCreate, RESOURCES } from "../../lib/resources";
@@ -289,16 +289,25 @@ export default function Home() {
       </div>
 
       <h2 className="home-apps-title">{l("Aplikasi", "Apps")}</h2>
-      <div className="app-grid">
-        {apps.map((app) => (
-          <Link key={app.id} href={app.home} className="app-tile" onClick={() => rememberApp(app.id)}>
-            <span className="app-tile-icon">
-              <AppIcon id={app.id} size={30} />
-            </span>
-            <span>{tx(app.name)}</span>
-          </Link>
-        ))}
-      </div>
+      {APP_AREAS.map((area) => {
+        const list = apps.filter((a) => a.area === area.id);
+        if (!list.length) return null;
+        return (
+          <section key={area.id} className="home-app-area">
+            <h3>{tx(area.label)}</h3>
+            <div className="app-grid">
+              {list.map((app) => (
+                <Link key={app.id} href={app.home} className="app-tile" onClick={() => rememberApp(app.id)}>
+                  <span className="app-tile-icon">
+                    <AppIcon id={app.id} size={30} />
+                  </span>
+                  <span>{tx(app.name)}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

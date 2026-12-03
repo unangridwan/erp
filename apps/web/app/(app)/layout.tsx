@@ -5,10 +5,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { CommandPalette } from "../../components/command-palette";
 import { MeContext } from "../../components/me-context";
-import { Navbar, Sidebar } from "../../components/navbar";
+import { Navbar } from "../../components/navbar";
+import { Sidebar } from "../../components/nav/sidebar";
 import { api, ApiError, session, type Me } from "../../lib/api";
 import { setErrorUser } from "../../lib/error-reporting";
-import { appForPath, rememberApp, rememberedApp, visibleApps } from "../../lib/apps";
+import { appForPath, countAppUse, rememberApp, rememberedApp, visibleApps } from "../../lib/apps";
 import { useI18n } from "../../lib/i18n";
 import { can } from "../../lib/resources";
 import { useCardTables } from "../../lib/use-card-tables";
@@ -54,6 +55,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (app) rememberApp(app.id);
   }, [app]);
+  // Hitungan pemakaian aplikasi (sekali per pindah aplikasi) menentukan aplikasi bawaan di rel ikon.
+  const appId = app?.id;
+  useEffect(() => {
+    if (appId) countAppUse(appId);
+  }, [appId]);
 
   useEffect(() => {
     if (!session.token()) {

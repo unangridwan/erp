@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { session, type Me } from "../lib/api";
-import { visibleApps, visibleMenu, type App, type MenuGroup, type MenuLink } from "../lib/apps";
+import { activeTrail, visibleMenu, type App } from "../lib/apps";
 import { useI18n } from "../lib/i18n";
 import { useTheme, useThemeLabels } from "../lib/theme";
 import { AppIcon } from "./app-icon";
@@ -42,245 +42,6 @@ const initials = (name: string) =>
     .map((w) => w[0]!.toUpperCase())
     .join("");
 
-/**
- * Tautan aktif: path cocok (atau halaman turunannya); bila tautan membawa query (mis. `?role=customer`),
- * nilainya juga harus sama dengan URL sekarang.
- */
-const isActive = (pathname: string, href: string, search?: URLSearchParams) => {
-  const [path, query] = href.split("?") as [string, string | undefined];
-  if (!(pathname === path || pathname.startsWith(`${path}/`))) return false;
-  if (!query) return true;
-  if (pathname !== path) return false;
-  return [...new URLSearchParams(query)].every(([k, v]) => search?.get(k) === v);
-};
-
-/**
- * Sidebar kiri: beranda, semua aplikasi, dan menu lengkap aplikasi aktif (kelompok bisa dilipat). Di layar lebar
- * selalu tampil; di layar sempit menjadi laci yang dibuka tombol ☰ di bilah atas.
- */
-export function Sidebar({
-  me,
-  app,
-  open,
-  onClose,
-  collapsed = false,
-  onToggleCollapse,
-}: {
-  me: Me;
-  app: App | null;
-  open: boolean;
-  onClose: () => void;
-  /** Mode ringkas (desktop): hanya ikon aplikasi. */
-  collapsed?: boolean;
-  onToggleCollapse?: () => void;
-}) {
-  const pathname = usePathname();
-  const asideRef = useRef<HTMLElement>(null);
-  // Laci di layar sempit: fokus masuk ke menu saat dibuka, Esc menutup (aksesibilitas keyboard).
-  useEffect(() => {
-    if (!open) return;
-    asideRef.current?.querySelector<HTMLElement>("a[href], button")?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-  const params = useSearchParams();
-  const search = new URLSearchParams(params.toString());
-  const { tx, l } = useI18n();
-  const apps = visibleApps(me);
-  const menu = app ? visibleMenu(me, app) : [];
-  // Hanya tautan yang paling spesifik yang aktif: di /bi/reports, "Pembuat Laporan" — bukan juga "Dashboard" (/bi).
-  const menuHrefs = menu.flatMap((e) => ("items" in e ? e.items.map((i) => i.href) : [e.href]));
-  const matching = menuHrefs.filter((h) => isActive(pathname, h, search));
-  const best = Math.max(0, ...matching.map((h) => h.split("?")[0]!.length));
-  const active = (href: string) => isActive(pathname, href, search) && href.split("?")[0]!.length >= best;
-  // Kelompok menu yang terbuka (per aplikasi); bawaannya kelompok yang berisi halaman aktif.
-  const [toggled, setToggled] = useState<Record<string, boolean>>({});
-  const groupKey = (g: MenuGroup) => `${app?.id}:${g.label.id}`;
-  const groupOpen = (g: MenuGroup, i: number) => {
-    const key = groupKey(g);
-    if (key in toggled) return toggled[key]!;
-    const hasActive = g.items.some((it) => active(it.href));
-    const anyActive = menu.some((e) => ("items" in e ? e.items : [e]).some((it) => active(it.href)));
-    return hasActive || (!anyActive && i === 0);
-  };
-  const navRef = useRef<HTMLElement>(null);
-  // Halaman aktif selalu terlihat di sidebar (mis. menu panjang SDM).
-  useEffect(() => {
-    navRef.current?.querySelector(".side-link.active")?.scrollIntoView({ block: "nearest" });
-  }, [pathname, app?.id]);
-
-  const item = (it: MenuLink) => (
-    <Link
-      key={it.href + it.label.id}
-      href={it.href}
-      className={`side-link${active(it.href) ? " active" : ""}`}
-      aria-current={active(it.href) ? "page" : undefined}
-    >
-      {tx(it.label)}
-    </Link>
-  );
-
-  return (
-    <>
-      <aside
-        ref={asideRef}
-        id="main-nav"
-        className={`sidebar${open ? " open" : ""}`}
-        aria-label={l("Navigasi utama", "Main navigation")}
-      >
-        <div className="side-head">
-          <Link href="/" className="side-brand" title={l("Beranda", "Home")}>
-            <span className="side-logo" aria-hidden>
-              {initials(me.companies.find((c) => c.id === me.activeCompanyId)?.name ?? "ERP")}
-            </span>
-            <span className="side-brand-name">
-              {me.companies.find((c) => c.id === me.activeCompanyId)?.name ?? "ERP"}
-            </span>
-          </Link>
-          <button
-            type="button"
-            className="side-close"
-            aria-label={l("Tutup menu", "Close menu")}
-            onClick={onClose}
-          >
-            ×
-          </button>
-        </div>
-        {me.companies.length > 1 && (
-          <label className="side-company">
-            <span className="sr-only">{l("Perusahaan aktif", "Active company")}</span>
-            <select
-              value={me.activeCompanyId}
-              onChange={(e) => {
-                session.setCompanyId(e.target.value);
-                window.location.reload();
-              }}
-            >
-              {me.companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <nav className="side-nav" ref={navRef}>
-          <Link
-            href="/"
-            className={`side-app-link${pathname === "/" ? " current" : ""}`}
-            aria-current={pathname === "/" ? "page" : undefined}
-            title={collapsed ? l("Beranda", "Home") : undefined}
-          >
-            <HomeGlyph />
-            <span>{l("Beranda", "Home")}</span>
-          </Link>
-          <div className="side-label">{l("Aplikasi", "Apps")}</div>
-          {apps.map((a) => {
-            const current = a.id === app?.id;
-            return (
-              <div key={a.id} className={`side-app${current ? " current" : ""}`}>
-                <Link
-                  href={a.home}
-                  className={`side-app-link${current ? " current" : ""}`}
-                  title={collapsed ? tx(a.name) : undefined}
-                  aria-label={collapsed ? tx(a.name) : undefined}
-                >
-                  <AppIcon id={a.id} size={20} />
-                  <span>{tx(a.name)}</span>
-                </Link>
-                {current && menu.length > 0 && (
-                  <div className="side-menu">
-                    {menu.map((entry, i) =>
-                      "items" in entry ? (
-                        <div key={entry.label.id} className="side-group">
-                          <button
-                            type="button"
-                            className="side-group-toggle"
-                            aria-expanded={groupOpen(entry, i)}
-                            onClick={() =>
-                              setToggled((t) => ({ ...t, [groupKey(entry)]: !groupOpen(entry, i) }))
-                            }
-                          >
-                            <span>{tx(entry.label)}</span>
-                            <span className="side-caret" aria-hidden>
-                              ▸
-                            </span>
-                          </button>
-                          {groupOpen(entry, i) && (
-                            <div className="side-group-items">
-                              {entry.items.map((it, j) => (
-                                <Fragment key={it.href + it.label.id}>
-                                  {it.section && it.section.id !== entry.items[j - 1]?.section?.id && (
-                                    <div className="side-section">{tx(it.section)}</div>
-                                  )}
-                                  {item(it)}
-                                </Fragment>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        item(entry)
-                      ),
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </nav>
-        {onToggleCollapse && (
-          <button
-            type="button"
-            className="side-collapse"
-            onClick={onToggleCollapse}
-            aria-expanded={!collapsed}
-            title={`${collapsed ? l("Perbesar sidebar", "Expand sidebar") : l("Perkecil sidebar", "Collapse sidebar")} (Ctrl+\\)`}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path
-                d={collapsed ? "M6 6l6 6-6 6M13 6l6 6-6 6" : "M18 6l-6 6 6 6M11 6l-6 6 6 6"}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span>{collapsed ? l("Perbesar", "Expand") : l("Perkecil menu", "Collapse menu")}</span>
-          </button>
-        )}
-      </aside>
-      {open && <div className="side-backdrop" onClick={onClose} aria-hidden />}
-    </>
-  );
-}
-
-function HomeGlyph() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <path d="M3 11l9-7 9 7" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M5 10v10h5v-6h4v6h5V10" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 /** Bilah atas: tombol menu (layar sempit), judul aplikasi aktif, pencarian, perusahaan, notifikasi, profil. */
 export function Navbar({
   me,
@@ -294,7 +55,7 @@ export function Navbar({
   menuOpen?: boolean;
 }) {
   const router = useRouter();
-  const { tx, l, locale, setLocale } = useI18n();
+  const { l, locale, setLocale } = useI18n();
   const [theme, setTheme] = useTheme();
   const themeLabels = useThemeLabels();
   const { open, setOpen, ref } = useDropdown();
@@ -321,16 +82,15 @@ export function Navbar({
           <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
         </svg>
       </button>
-      <div className="top-title">
+      <nav className="top-title" aria-label={l("Lokasi halaman", "Breadcrumb")}>
         {app ? (
-          <Link href={app.home}>
-            <AppIcon id={app.id} size={20} />
-            <span>{tx(app.name)}</span>
-          </Link>
+          <Suspense fallback={<AppCrumb app={app} />}>
+            <Breadcrumb me={me} app={app} />
+          </Suspense>
         ) : (
           <Link href="/">{l("Beranda", "Home")}</Link>
         )}
-      </div>
+      </nav>
       <button
         type="button"
         className="top-search"
@@ -418,5 +178,47 @@ export function Navbar({
         </div>
       </div>
     </header>
+  );
+}
+
+function AppCrumb({ app }: { app: App }) {
+  const { tx } = useI18n();
+  return (
+    <Link href={app.home}>
+      <AppIcon id={app.id} size={20} />
+      <span>{tx(app.name)}</span>
+    </Link>
+  );
+}
+
+/** Breadcrumb bilah atas: Aplikasi › Grup › Halaman (dari tautan menu yang aktif). */
+function Breadcrumb({ me, app }: { me: Me; app: App }) {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const { tx } = useI18n();
+  const trail = activeTrail(visibleMenu(me, app), pathname, new URLSearchParams(params.toString()));
+  const page = trail && tx(trail.link.label) !== tx(app.name) ? trail.link : null;
+  return (
+    <>
+      <AppCrumb app={app} />
+      {trail?.group && (
+        <span className="crumb-mid">
+          <span className="crumb-sep">›</span>
+          <span className="crumb-text">{tx(trail.group.label)}</span>
+        </span>
+      )}
+      {page && (
+        <span className="crumb-page">
+          <span className="crumb-sep">›</span>
+          {pathname === page.href.split("?")[0] ? (
+            <span className="crumb-text">{tx(page.label)}</span>
+          ) : (
+            <Link href={page.href} className="crumb-text">
+              {tx(page.label)}
+            </Link>
+          )}
+        </span>
+      )}
+    </>
   );
 }

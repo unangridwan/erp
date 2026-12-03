@@ -1103,6 +1103,23 @@ dan `InResponseTo` (ID AuthnRequest yang disimpan terenkripsi di RelayState, seh
 diverifikasi. Login yang dimulai dari IdP (tanpa AuthnRequest) ditolak. Email diambil dari atribut yang dipilih, atribut
 email umum, atau NameID.
 
+### Navigasi
+
+- **Rel ikon** di kiri: Beranda, aplikasi yang disematkan (bawaan: 6 aplikasi yang paling sering dibuka),
+  **⋯ Semua aplikasi**, dan Pengaturan.
+  - Peluncur Semua aplikasi mengelompokkan aplikasi per area (Penjualan, Operasi, Keuangan, SDM, Kerja & Analitik,
+    Sistem). Peluncur bisa dicari (Enter membuka hasil pertama), dan ☆ menyematkan aplikasi ke rel.
+- **Panel menu** hanya berisi menu aplikasi yang sedang dibuka:
+  - kolom **Saring menu** lintas grup;
+  - ☆ pada menu menyematkannya ke grup **Disematkan** di atas;
+  - grup **Laporan** & **Konfigurasi** selalu di bawah dan tertutup.
+  - Pilihan buka/tutup grup dan sematan disimpan per browser.
+- **Breadcrumb** di bilah atas: Aplikasi › Grup › Halaman.
+- Ctrl+\ menyembunyikan panel (rel tetap tampil; panel muncul melayang saat sidebar disorot). Ctrl K atau / membuka
+  pencarian menu & data.
+- SDM terbagi menjadi tiga aplikasi: **Karyawan** (data, organisasi, perencanaan, analitik), **Kehadiran & Cuti**
+  (absensi, shift, lembur, cuti, klaim, persetujuan), dan **Talenta** (rekrutmen, kinerja, kompetensi, pelatihan).
+
 ### Data terhubung & drilldown
 
 Setiap dokumen menampilkan panel **Dokumen terkait**: dokumen asal (↑) dan turunan (↓) lintas modul — mis. faktur ←
