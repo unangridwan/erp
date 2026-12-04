@@ -84,6 +84,8 @@ export interface CrudOptions<T extends Table> {
   beforeSave?: (tx: Db, values: Record<string, unknown>, id?: string) => Promise<void>;
   /** Dipanggil sebelum menghapus (mis. menolak penghapusan data yang sudah dipakai). */
   beforeDelete?: (tx: Db, row: Record<string, unknown>) => Promise<void>;
+  /** Batasan baris tambahan untuk semua operasi (mis. hanya status bawaan, bukan per proyek). */
+  scope?: () => SQL;
   /** Tabel punya kolom `custom` untuk field kustom model ini. */
   customModel?: CustomFieldModel;
   /** Dipanggil setelah baris baru dibuat, dalam transaksi yang sama. */
@@ -154,6 +156,11 @@ export function createCrudController<T extends Table>(opts: CrudOptions<T>): Typ
    * lewat `companiesWith`. Untuk ubah/hapus, baris perusahaan lain hanya boleh bila hak tulis ada di perusahaan itu.
    */
   const companyFilter = (mode: "read" | "write" = "read"): SQL | undefined => {
+    const scoped = opts.scope?.();
+    const base = companyOnly(mode);
+    return scoped ? and(base, scoped) : base;
+  };
+  const companyOnly = (mode: "read" | "write"): SQL | undefined => {
     const ctx = currentContext();
     if (opts.companyColumn && opts.perCompany) return eq(opts.companyColumn, ctx.companyId);
     if (!opts.companyColumn || hasAllCompanies()) return undefined;

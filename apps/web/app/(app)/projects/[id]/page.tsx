@@ -12,7 +12,8 @@ import {
   ProjectSummary,
   TimesheetTable,
 } from "../../../../components/project/project-panels";
-import { TaskBoard } from "../../../../components/project/task-board";
+import { TaskWorkspace } from "../../../../components/project/views/task-workspace";
+import { ProjectSettings } from "../../../../components/project/views/project-settings";
 import { useMe } from "../../../../components/me-context";
 import { RecordDocuments } from "../../../../components/dms/record-documents";
 import { Chatter } from "../../../../components/chatter";
@@ -20,7 +21,7 @@ import { api } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
 
-type Tab = "summary" | "tasks" | "members" | "timesheets" | "finance" | "details";
+type Tab = "summary" | "tasks" | "members" | "timesheets" | "finance" | "details" | "settings";
 
 /** Proyek: ringkasan, kanban tugas, anggota, timesheet, dan data proyek. */
 export default function ProjectPage() {
@@ -34,7 +35,7 @@ export default function ProjectPage() {
   useEffect(() => {
     // Tab awal dari tautan (mis. Pekerjaan Saya → ?tab=tasks).
     const t = new URLSearchParams(window.location.search).get("tab");
-    if (t && ["summary", "tasks", "members", "timesheets", "finance", "details"].includes(t))
+    if (t && ["summary", "tasks", "members", "timesheets", "finance", "details", "settings"].includes(t))
       setTab(t as Tab);
   }, []);
   useEffect(() => {
@@ -62,6 +63,7 @@ export default function ProjectPage() {
     ["timesheets", l("Timesheet", "Timesheets")],
     ["finance", l("Keuangan", "Finance")],
     ["details", l("Data proyek", "Details")],
+    ["settings", l("Pengaturan tugas", "Task settings")],
   ];
   return (
     <>
@@ -87,7 +89,12 @@ export default function ProjectPage() {
             role="tab"
             aria-selected={tab === k}
             className={tab === k ? "active" : ""}
-            onClick={() => setTab(k)}
+            onClick={() => {
+              setTab(k);
+              const u = new URL(window.location.href);
+              u.search = k === "summary" ? "" : `?tab=${k}`;
+              window.history.replaceState(null, "", u.toString());
+            }}
           >
             {label}
           </button>
@@ -95,7 +102,8 @@ export default function ProjectPage() {
       </nav>
       <section className="panel">
         {tab === "summary" && <ProjectSummary projectId={project.id} />}
-        {tab === "tasks" && <TaskBoard projectId={project.id} writable={writable} />}
+        {tab === "tasks" && <TaskWorkspace projectId={project.id} />}
+        {tab === "settings" && <ProjectSettings projectId={project.id} />}
         {tab === "members" && <ProjectMembers project={project} writable={writable} onSaved={setProject} />}
         {tab === "timesheets" && <TimesheetTable query={`projectId=${project.id}`} />}
         {tab === "finance" && (

@@ -783,6 +783,12 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   bilah atas, mode ringkas dengan panel melayang. Aplikasi Karyawan (61 menu) dipecah menjadi Karyawan, Kehadiran &
   Cuti, dan Talenta.
 
+- [x] Proyek kelas ClickUp/Notion P1 — tugas & tampilan (migrasi 0103): ruang kerja tugas dengan view Daftar,
+  Papan, Kalender, Gantt, Tabel; filter/grup/urut & view tersimpan (pribadi/dibagikan); aksi massal; banyak penanggung
+  jawab, tag, tanggal mulai, field kustom per proyek, checklist, dependensi (cek siklus, blokir selesai); status khusus
+  proyek (warna & kategori, `is_done` tetap sinkron); panel detail tugas & halaman `/projects/tasks/:id`; E2E
+  `project-work.spec.ts`. Berikutnya: P2 Docs/Wiki (Tiptap), P3 produktivitas, P4 ruang kerja & akses.
+
 - [x] Modul baru F1a — Dokumen/DMS (migrasi 0100): folder bertingkat dengan hak akses terbatas (pengguna/peran/
   departemen, diwariskan), unggah mentah tarik & lepas dengan cek tipe isi (magic bytes) & dedupe sha256, dokumen
   bernomor dengan jenis/tag/masa berlaku, versi (unduh/pulihkan), pratinjau PDF/gambar, pencarian & Ctrl K, tempat

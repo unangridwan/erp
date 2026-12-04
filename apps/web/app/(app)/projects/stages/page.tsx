@@ -1,5 +1,6 @@
 "use client";
 
+import { PROJECT_COLORS, STAGE_CATEGORY_LABEL } from "@erp/shared";
 import { useCallback, useEffect, useState } from "react";
 import { errorText } from "../../../../components/project/common";
 import { useMe } from "../../../../components/me-context";
@@ -13,7 +14,11 @@ interface Stage {
   sequence: number;
   isDone: boolean;
   fold: boolean;
+  color: string;
+  category: Category;
 }
+type Category = "todo" | "active" | "done";
+const CATEGORIES: Category[] = ["todo", "active", "done"];
 
 /** Tahap kanban tugas proyek (per perusahaan). */
 export default function ProjectStagesPage() {
@@ -21,9 +26,13 @@ export default function ProjectStagesPage() {
   const me = useMe();
   const manage = can(me.permissions, "project.manage");
   const [rows, setRows] = useState<Stage[]>([]);
-  const [form, setForm] = useState<{ id?: string; name: string; sequence: string; isDone: boolean } | null>(
-    null,
-  );
+  const [form, setForm] = useState<{
+    id?: string;
+    name: string;
+    sequence: string;
+    category: Category;
+    color: string;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(
     () =>
@@ -54,7 +63,12 @@ export default function ProjectStagesPage() {
             type="button"
             className="primary"
             onClick={() =>
-              setForm({ name: "", sequence: String((rows.at(-1)?.sequence ?? 0) + 10), isDone: false })
+              setForm({
+                name: "",
+                sequence: String((rows.at(-1)?.sequence ?? 0) + 10),
+                category: "active",
+                color: PROJECT_COLORS[1],
+              })
             }
           >
             {l("+ Tahap", "+ Stage")}
@@ -64,8 +78,8 @@ export default function ProjectStagesPage() {
       <section className="panel stack">
         <p className="muted">
           {l(
-            "Tahap dipakai kanban tugas semua proyek. Tahap bertanda Selesai menandai tugas selesai. Tahap bawaan dibuat otomatis saat proyek pertama dibuat.",
-            "Stages are shared by all project task boards. A Done stage marks tasks as completed. Default stages are created with the first project.",
+            "Status bawaan untuk tugas semua proyek. Kategori Selesai menandai tugas selesai. Proyek bisa memakai status sendiri lewat tab Pengaturan tugas.",
+            "Default statuses for every project. The Done category marks tasks as completed. A project can use its own statuses from its Task settings tab.",
           )}
         </p>
         {error && (
@@ -79,7 +93,13 @@ export default function ProjectStagesPage() {
             onSubmit={(e) => {
               e.preventDefault();
               void run(async () => {
-                const body = { name: form.name, sequence: Number(form.sequence) || 10, isDone: form.isDone };
+                const body = {
+                  name: form.name,
+                  sequence: Number(form.sequence) || 10,
+                  category: form.category,
+                  isDone: form.category === "done",
+                  color: form.color,
+                };
                 await api(form.id ? `/project-stages/${form.id}` : "/project-stages", {
                   method: form.id ? "PATCH" : "POST",
                   body,
@@ -105,13 +125,32 @@ export default function ProjectStagesPage() {
                 onChange={(e) => setForm({ ...form, sequence: e.target.value })}
               />
             </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={form.isDone}
-                onChange={(e) => setForm({ ...form, isDone: e.target.checked })}
-              />{" "}
-              {l("Tahap selesai", "Done stage")}
+            <label className="field">
+              <span>{l("Kategori", "Category")}</span>
+              <select
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value as Category })}
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {l(...STAGE_CATEGORY_LABEL[c])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>{l("Warna", "Color")}</span>
+              <select
+                value={form.color}
+                onChange={(e) => setForm({ ...form, color: e.target.value })}
+                style={{ color: form.color }}
+              >
+                {PROJECT_COLORS.map((c) => (
+                  <option key={c} value={c} style={{ color: c }}>
+                    ● {c}
+                  </option>
+                ))}
+              </select>
             </label>
             <button className="primary">{l("Simpan", "Save")}</button>
             <button type="button" className="link" onClick={() => setForm(null)}>
@@ -128,7 +167,7 @@ export default function ProjectStagesPage() {
                 <tr>
                   <th>{l("Urutan", "Sequence")}</th>
                   <th>{l("Tahap", "Stage")}</th>
-                  <th>{l("Selesai", "Done")}</th>
+                  <th>{l("Kategori", "Category")}</th>
                   {manage && <th />}
                 </tr>
               </thead>
@@ -136,8 +175,10 @@ export default function ProjectStagesPage() {
                 {rows.map((s) => (
                   <tr key={s.id}>
                     <td>{s.sequence}</td>
-                    <td>{s.name}</td>
-                    <td>{s.isDone ? "✓" : ""}</td>
+                    <td>
+                      <span className="status-dot" style={{ background: s.color }} aria-hidden /> {s.name}
+                    </td>
+                    <td>{l(...STAGE_CATEGORY_LABEL[s.category ?? (s.isDone ? "done" : "active")])}</td>
                     {manage && (
                       <td>
                         <button
@@ -148,7 +189,8 @@ export default function ProjectStagesPage() {
                               id: s.id,
                               name: s.name,
                               sequence: String(s.sequence),
-                              isDone: s.isDone,
+                              category: s.category ?? (s.isDone ? "done" : "active"),
+                              color: s.color ?? PROJECT_COLORS[1],
                             })
                           }
                         >

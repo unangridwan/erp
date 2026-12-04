@@ -14,7 +14,7 @@ import { TenantDb } from "../common/database.js";
 import { companiesWith } from "../common/request-context.js";
 
 /** Tabel & ekspresi nama tiap model (konstanta, bukan masukan pengguna; alias tabel `t`). */
-export const TABLES: Record<RecordModel, { table: string; name: string }> = {
+export const TABLES: Record<RecordModel, { table: string; name: string; company?: string }> = {
   account_move: { table: "account_moves", name: "coalesce(t.name, '(draft)')" },
   payment: { table: "payments", name: "(select x.name from account_moves x where x.id = t.move_id)" },
   bank_statement: { table: "bank_statements", name: "t.name" },
@@ -57,6 +57,11 @@ export const TABLES: Record<RecordModel, { table: string; name: string }> = {
   crm_lead: { table: "crm_leads", name: "t.name" },
   support_ticket: { table: "support_tickets", name: "t.number || ' ' || t.subject" },
   project: { table: "projects", name: "t.code || ' ' || t.name" },
+  project_task: {
+    table: "project_tasks",
+    name: "t.name",
+    company: "(select p.company_id from projects p where p.id = t.project_id)",
+  },
   pos_session: { table: "pos_sessions", name: "t.name" },
   pos_order: { table: "pos_orders", name: "t.name" },
   dms_document: { table: "dms_documents", name: "t.number || ' ' || t.title" },
@@ -469,7 +474,7 @@ export class LinksService {
     if (!ids.length) return [];
     const t = TABLES[model];
     return tx.execute<{ id: string; name: string | null; company_id: string | null }>(sql`
-      select t.id, ${sql.raw(t.name)} as name, t.company_id
+      select t.id, ${sql.raw(t.name)} as name, ${sql.raw(t.company ?? "t.company_id")} as company_id
       from ${sql.raw(t.table)} t
       where t.id in (${sql.join(
         ids.map((x) => sql`${x}::uuid`),

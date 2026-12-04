@@ -227,7 +227,7 @@ describe.skipIf(!hasDb)("Data terhubung & drilldown laporan", () => {
       for (const model of RECORD_MODEL_KEYS) {
         const t = TABLES[model];
         await tx.execute(
-          sql`select t.id, ${sql.raw(t.name)} as name, t.company_id from ${sql.raw(t.table)} t limit 1`,
+          sql`select t.id, ${sql.raw(t.name)} as name, ${sql.raw(t.company ?? "t.company_id")} as company_id from ${sql.raw(t.table)} t limit 1`,
         );
         for (const r of [...(RELATIONS[model] ?? []), journalsOf(model)])
           await tx.execute(
