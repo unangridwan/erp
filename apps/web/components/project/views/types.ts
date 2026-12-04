@@ -77,6 +77,7 @@ export type TaskPatch = Partial<{
   dateDeadline: string | null;
   estimateHours: string | null;
   description: string | null;
+  descriptionDoc: unknown;
   tags: string[];
   customValues: Record<string, unknown>;
   force: boolean;

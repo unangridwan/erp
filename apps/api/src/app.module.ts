@@ -52,6 +52,7 @@ import { SupportModule } from "./support/support.module.js";
 import { ProjectModule } from "./project/project.module.js";
 import { PosModule } from "./pos/pos.module.js";
 import { DmsModule } from "./dms/dms.module.js";
+import { DocsModule } from "./docs/docs.module.js";
 import { LinksModule } from "./links/links.module.js";
 import { AutomationModule } from "./automation/automation.module.js";
 import { DashboardsModule } from "./reports/dashboards.controller.js";
@@ -131,6 +132,7 @@ import { WebhookService } from "./oauth/webhook.service.js";
     ProjectModule,
     PosModule,
     DmsModule,
+    DocsModule,
     LinksModule,
     QualityModule,
     WorkforceModule,

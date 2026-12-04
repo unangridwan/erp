@@ -67,6 +67,7 @@ export function registerActivityModel(model: string, read: Permission) {
  */
 const DISCUSS_DOCS: Record<string, { table: string; name: string; owner: string | null }> = {
   dms_document: { table: "dms_documents", name: "number || ' ' || title", owner: "owner_id" },
+  doc_page: { table: "doc_pages", name: "coalesce(nullif(title, ''), 'Tanpa judul')", owner: "created_by" },
   sale_order: { table: "sale_orders", name: "name", owner: "user_id" },
   purchase_order: { table: "purchase_orders", name: "name", owner: "user_id" },
   account_move: { table: "account_moves", name: "coalesce(name, '(draft)')", owner: "created_by" },

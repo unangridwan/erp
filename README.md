@@ -541,6 +541,28 @@ memakai status bawaan perusahaan) dan field kustom.
 | `GET/POST /projects/:id/fields`, `PUT/DELETE /project-fields/:id`                                            | Field kustom                                               |
 | `POST /projects/:id/views`, `PATCH/DELETE /project-views/:id`                                                | View tersimpan (pribadi atau dibagikan)                    |
 
+**Docs/Wiki ala Notion (migrasi 0104).** Menu **Docs** (`/docs`) dan tab **Dokumen** di setiap proyek berisi halaman
+bertingkat dengan editor blok (Tiptap): ketik `/` untuk judul 1–3, daftar, checklist, kutipan, catatan berwarna
+(callout), kode, tabel, pembatas, gambar, **sematan daftar tugas proyek** (mengikuti filter view tersimpan) dan daftar
+sub-halaman; `@` menyebut orang (dapat notifikasi sekali per sebutan baru), tugas, atau halaman lain. Pilih teks untuk
+menu format (tebal, miring, coret, kode, tautan, sorot). Halaman tersimpan otomatis; bila dua orang mengubah bersamaan,
+penyimpanan kedua ditolak (409) dan halaman terbaru ditampilkan tanpa menimpa. Fitur lain: pohon halaman yang bisa
+diseret (urutan/jadi sub-halaman), favorit, beranda Docs (cari isi, terakhir diubah), template (Notulen rapat,
+Spesifikasi produk, SOP, Retro, atau halaman sendiri yang ditandai template), kunci halaman, duplikat, arsip &
+pulihkan (beserta sub-halaman), riwayat versi (otomatis tiap 10 menit penyuntingan, maks. 50, bisa dipulihkan),
+diskusi per halaman, dan pencarian Ctrl K. Isi divalidasi di server dengan daftar putih blok/format (tautan hanya
+`http(s)`, `mailto` atau relatif; maks. 1 MB); gambar (PNG/JPEG/GIF/WebP ≤ 10 MB) disimpan lewat penyimpanan Dokumen
+dan hanya bisa dibuka oleh yang berhak membaca halamannya. Deskripsi tugas proyek memakai editor yang sama.
+
+| Endpoint                                                                            | Fungsi                                           |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `GET /docs/pages?projectId&archived`, `GET /docs/home`, `GET /docs/search`          | Pohon halaman, beranda, pencarian isi            |
+| `POST /docs/pages`, `GET/PATCH /docs/pages/:id`                                     | Buat (kosong/template/salinan), baca, simpan     |
+| `POST /docs/pages/:id/move\|duplicate\|archive\|restore`, `DELETE …/:id`            | Pindah, duplikat, arsip/pulihkan, hapus permanen |
+| `PUT/DELETE /docs/pages/:id/favorite`, `GET /docs/templates`                        | Favorit, daftar template                         |
+| `GET/POST /docs/pages/:id/versions`, `GET/POST /docs/versions/:vid[/restore]`       | Riwayat versi                                    |
+| `POST /docs/pages/:id/files`, `GET /docs/files/:fileId`, `GET /docs/mention-search` | Gambar halaman, saran `@`                        |
+
 ### Dokumen / DMS (migrasi 0100)
 
 Aplikasi **Dokumen** untuk arsip perusahaan: SOP, kontrak, izin usaha, sertifikat, legalitas, notulen, dan lainnya.

@@ -35,6 +35,14 @@ const RECORD_SOURCES: {
     hint: (r) => String(r.number ?? ""),
   },
   {
+    path: "/docs/search",
+    permission: "project.read",
+    label: ["Halaman Docs", "Docs page"],
+    href: (r) => `/docs/${r.id}`,
+    title: (r) => String(r.title || "Tanpa judul"),
+    hint: (r) => String(r.projectName ?? ""),
+  },
+  {
     path: "/employees",
     permission: "hr.read",
     label: ["Karyawan", "Employees"],

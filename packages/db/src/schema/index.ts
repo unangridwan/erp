@@ -20,3 +20,4 @@ export * from "./support.js";
 export * from "./project.js";
 export * from "./pos.js";
 export * from "./dms.js";
+export * from "./docs.js";

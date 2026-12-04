@@ -112,6 +112,7 @@ export class DmsStorage {
         ids.map((i) => sql`${i}::uuid`),
         sql`, `,
       )}) and not exists (select 1 from dms_versions v where v.blob_id = b.id)
+        and not exists (select 1 from doc_page_files f where f.blob_id = b.id)
       returning b.storage_key`);
     return [...rows].map((r) => r.storage_key).filter((k): k is string => !!k);
   }

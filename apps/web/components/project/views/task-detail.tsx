@@ -1,5 +1,7 @@
 "use client";
 
+import { textToDoc, type DocNode } from "@erp/shared";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "../../../lib/api";
@@ -19,6 +21,11 @@ import {
 } from "./cells";
 import type { Board, BoardTask, TaskPatch } from "./types";
 
+const DocEditor = dynamic(() => import("../../docs/doc-editor"), {
+  ssr: false,
+  loading: () => <div className="doc-prose compact" aria-busy="true" />,
+});
+
 interface Dep {
   id: string;
   taskId: string;
@@ -26,6 +33,7 @@ interface Dep {
   done: boolean;
 }
 interface Detail extends BoardTask {
+  descriptionDoc: unknown;
   project: { id: string; code: string; name: string };
   parent: { id: string; name: string } | null;
   checklist: {
@@ -63,7 +71,6 @@ export function TaskDetail({
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [name, setName] = useState("");
-  const [desc, setDesc] = useState("");
   const [item, setItem] = useState("");
   const [sub, setSub] = useState("");
   const [depId, setDepId] = useState("");
@@ -76,7 +83,6 @@ export function TaskDetail({
         (d) => {
           setT(d);
           setName(d.name);
-          setDesc(d.description ?? "");
           setError(null);
         },
         (e) => setError(errorText(e)),
@@ -245,14 +251,21 @@ export function TaskDetail({
 
       <section className="task-section">
         <h3>{l("Deskripsi", "Description")}</h3>
-        <textarea
-          rows={4}
-          aria-label={l("Deskripsi", "Description")}
-          placeholder={l("Tulis detail pekerjaan…", "Describe the work…")}
-          value={desc}
-          readOnly={ro}
-          onChange={(e) => setDesc(e.target.value)}
-          onBlur={() => desc !== (t.description ?? "") && void patch({ description: desc || null })}
+        <DocEditor
+          key={t.id}
+          compact
+          content={(t.descriptionDoc as DocNode | null) ?? textToDoc(t.description)}
+          editable={!ro}
+          label={l("Deskripsi", "Description")}
+          placeholder={l(
+            "Tulis detail pekerjaan… ketik '/' untuk format",
+            "Describe the work… type '/' for formatting",
+          )}
+          onChange={() => undefined}
+          onBlur={(doc) => {
+            const before = JSON.stringify((t.descriptionDoc as DocNode | null) ?? textToDoc(t.description));
+            if (JSON.stringify(doc) !== before) void patch({ descriptionDoc: doc });
+          }}
         />
       </section>
 

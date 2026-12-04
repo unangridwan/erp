@@ -17,11 +17,12 @@ import { ProjectSettings } from "../../../../components/project/views/project-se
 import { useMe } from "../../../../components/me-context";
 import { RecordDocuments } from "../../../../components/dms/record-documents";
 import { Chatter } from "../../../../components/chatter";
+import { DocsWorkspace } from "../../../../components/docs/docs-workspace";
 import { api } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
 
-type Tab = "summary" | "tasks" | "members" | "timesheets" | "finance" | "details" | "settings";
+type Tab = "summary" | "tasks" | "docs" | "members" | "timesheets" | "finance" | "details" | "settings";
 
 /** Proyek: ringkasan, kanban tugas, anggota, timesheet, dan data proyek. */
 export default function ProjectPage() {
@@ -31,12 +32,17 @@ export default function ProjectPage() {
   const isNew = id === "new";
   const [project, setProject] = useState<Project | null>(null);
   const [tab, setTab] = useState<Tab>("summary");
+  const [docPage, setDocPage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     // Tab awal dari tautan (mis. Pekerjaan Saya → ?tab=tasks).
     const t = new URLSearchParams(window.location.search).get("tab");
-    if (t && ["summary", "tasks", "members", "timesheets", "finance", "details", "settings"].includes(t))
+    if (
+      t &&
+      ["summary", "tasks", "docs", "members", "timesheets", "finance", "details", "settings"].includes(t)
+    )
       setTab(t as Tab);
+    setDocPage(new URLSearchParams(window.location.search).get("page"));
   }, []);
   useEffect(() => {
     if (isNew) return;
@@ -59,6 +65,7 @@ export default function ProjectPage() {
   const tabs: [Tab, string][] = [
     ["summary", l("Ringkasan", "Summary")],
     ["tasks", l("Tugas", "Tasks")],
+    ["docs", l("Dokumen", "Docs")],
     ["members", l("Anggota", "Members")],
     ["timesheets", l("Timesheet", "Timesheets")],
     ["finance", l("Keuangan", "Finance")],
@@ -103,6 +110,7 @@ export default function ProjectPage() {
       <section className="panel">
         {tab === "summary" && <ProjectSummary projectId={project.id} />}
         {tab === "tasks" && <TaskWorkspace projectId={project.id} />}
+        {tab === "docs" && <DocsWorkspace projectId={project.id} pageId={docPage} />}
         {tab === "settings" && <ProjectSettings projectId={project.id} />}
         {tab === "members" && <ProjectMembers project={project} writable={writable} onSaved={setProject} />}
         {tab === "timesheets" && <TimesheetTable query={`projectId=${project.id}`} />}

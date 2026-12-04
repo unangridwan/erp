@@ -47,7 +47,7 @@ import { RateLimiter } from "../common/rate-limiter.js";
 registerActivityModel("dms_document", "dms.read");
 
 /** Baca body mentah (octet-stream) dengan batas ukuran, tanpa base64. */
-async function readRaw(req: Request, limit: number): Promise<Buffer> {
+export async function readRaw(req: Request, limit: number): Promise<Buffer> {
   const declared = Number(req.headers["content-length"] ?? 0);
   if (declared > limit)
     throw new PayloadTooLargeException(`File terlalu besar (maks. ${limit / 1024 / 1024} MB)`);
