@@ -11,19 +11,16 @@ import {
   NotFoundException,
   Param,
   ParseUUIDPipe,
-  Patch,
   Post,
   Put,
   Query,
 } from "@nestjs/common";
-import { and, asc, desc, eq, gte, ilike, inArray, lte, or, schema, sql, type Db } from "@erp/db";
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, or, schema, sql, type Db } from "@erp/db";
 import {
   hasPermission,
   projectMembersSchema,
   projectSchema,
   projectStageSchema,
-  projectTaskSchema,
-  taskMoveSchema,
   timesheetIdsSchema,
   timesheetSchema,
   timesheetWeekSchema,
@@ -38,6 +35,13 @@ import { parse } from "../common/zod.js";
 import { SequenceService } from "../sequences/sequence.service.js";
 import { ProjectService, type Project } from "./project.service.js";
 import { ProjectBillingController, ProjectBillingService } from "./project-billing.js";
+import {
+  ProjectBoardController,
+  ProjectFieldsController,
+  ProjectViewsController,
+  TasksController,
+} from "./task.controller.js";
+import { TaskService } from "./task.service.js";
 import { AccountingModule } from "../accounting/accounting.module.js";
 
 const P = schema.projects;
@@ -62,6 +66,8 @@ const StagesController = createCrudController({
   write: "project.manage",
   searchColumns: [schema.projectStages.name],
   orderBy: schema.projectStages.sequence,
+  // Hanya status bawaan perusahaan; status khusus proyek diatur dari proyeknya.
+  scope: () => isNull(schema.projectStages.projectId),
   companyColumn: schema.projectStages.companyId,
   perCompany: true,
   beforeDelete: async (tx, row) => {
@@ -220,30 +226,6 @@ class ProjectsController {
     return this.tenantDb.run(async (tx) => this.projects.summary(tx, await this.projects.find(tx, id)));
   }
 
-  /** Kanban tugas: tahap perusahaan + tugas proyek (dengan jam tercatat). */
-  @Get(":id/tasks")
-  @RequirePermission("project.read")
-  tasks(@Param("id", ParseUUIDPipe) id: string) {
-    return this.tenantDb.run(async (tx) => {
-      const project = await this.projects.find(tx, id);
-      const stages = await this.projects.stages(tx, project.companyId);
-      const tasks = await tx
-        .select({
-          task: T,
-          assigneeName: E.name,
-          hours: sql<string>`(select coalesce(sum(s.hours), 0) from ${TS} s where s.task_id = ${T.id} and s.state <> 'rejected')`,
-        })
-        .from(T)
-        .leftJoin(E, eq(E.id, T.assigneeId))
-        .where(eq(T.projectId, id))
-        .orderBy(asc(T.sequence), asc(T.createdAt));
-      return {
-        stages,
-        tasks: tasks.map((t) => ({ ...t.task, assigneeName: t.assigneeName, hours: Number(t.hours) })),
-      };
-    });
-  }
-
   private assertManage(project: Project) {
     if (!this.projects.canManage(project) && !hasPermission(currentContext().permissions, "project.write"))
       throw new ForbiddenException("Tidak berhak mengubah proyek ini");
@@ -281,184 +263,6 @@ class ProjectsController {
         userId: m.userId,
       })),
     };
-  }
-}
-
-/** Tugas proyek: buat, ubah, pindah tahap (kanban), hapus. */
-@Controller("project-tasks")
-class TasksController {
-  constructor(
-    @Inject(TenantDb) private readonly tenantDb: TenantDb,
-    @Inject(ProjectService) private readonly projects: ProjectService,
-    @Inject(ActivityService) private readonly activity: ActivityService,
-  ) {}
-
-  @Post()
-  @RequirePermission("project.write")
-  create(@Body() body: unknown) {
-    const input = parse(projectTaskSchema, body);
-    return this.tenantDb.run(async (tx) => {
-      const project = await this.projects.find(tx, input.projectId);
-      const values = await this.values(tx, project, input);
-      const stageId = values.stageId ?? (await this.projects.stages(tx, project.companyId))[0]!.id;
-      const [max] = await tx
-        .select({ seq: sql<number>`coalesce(max(${T.sequence}), 0)::int` })
-        .from(T)
-        .where(and(eq(T.projectId, project.id), eq(T.stageId, stageId)));
-      const [row] = await tx
-        .insert(T)
-        .values({
-          ...values,
-          stageId,
-          projectId: project.id,
-          sequence: (max?.seq ?? 0) + 10,
-          createdBy: currentContext().userId,
-        })
-        .returning();
-      await this.activity.log(tx, { resModel: "project_task", resId: row!.id, action: "create" });
-      return row;
-    });
-  }
-
-  @Patch(":id")
-  @RequirePermission("project.write")
-  update(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
-    return this.tenantDb.run(async (tx) => {
-      const current = await this.find(tx, id);
-      const input = parse(projectTaskSchema, {
-        ...this.plain(current),
-        ...(body as object),
-        projectId: current.projectId,
-      });
-      const project = await this.projects.find(tx, current.projectId);
-      const values = await this.values(tx, project, input, id);
-      const [row] = await tx
-        .update(T)
-        .set({
-          ...values,
-          stageId: values.stageId ?? current.stageId,
-          doneAt: await this.doneAt(tx, values.stageId ?? current.stageId, current.doneAt),
-          updatedAt: sql`now()`,
-        })
-        .where(eq(T.id, id))
-        .returning();
-      return row;
-    });
-  }
-
-  /** Pindah tahap (drag & drop kanban). */
-  @Post(":id/move")
-  @HttpCode(200)
-  @RequirePermission("project.write")
-  move(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
-    const input = parse(taskMoveSchema, body);
-    return this.tenantDb.run(async (tx) => {
-      const task = await this.find(tx, id);
-      const stages = await this.projects.stages(tx);
-      const stage = stages.find((s) => s.id === input.stageId);
-      if (!stage) throw fieldError("stageId", "Tahap tidak ditemukan");
-      const [row] = await tx
-        .update(T)
-        .set({
-          stageId: stage.id,
-          ...(input.sequence != null ? { sequence: input.sequence } : {}),
-          doneAt: stage.isDone ? (task.doneAt ?? new Date()) : null,
-          updatedAt: sql`now()`,
-        })
-        .where(eq(T.id, id))
-        .returning();
-      if (task.stageId !== stage.id)
-        await this.activity.log(tx, {
-          resModel: "project_task",
-          resId: id,
-          action: "comment",
-          message: `Tahap → ${stage.name}`,
-        });
-      return row;
-    });
-  }
-
-  @Delete(":id")
-  @HttpCode(204)
-  @RequirePermission("project.write")
-  async remove(@Param("id", ParseUUIDPipe) id: string) {
-    await this.tenantDb.run(async (tx) => {
-      await this.find(tx, id);
-      const [used] = await tx
-        .select({ id: TS.id })
-        .from(TS)
-        .where(and(eq(TS.taskId, id), sql`${TS.state} in ('submitted', 'approved')`))
-        .limit(1);
-      if (used) throw new BadRequestException("Tugas sudah punya timesheet yang diajukan/disetujui");
-      await tx.delete(T).where(eq(T.id, id));
-    });
-  }
-
-  private plain(t: typeof T.$inferSelect) {
-    return {
-      parentId: t.parentId,
-      stageId: t.stageId,
-      name: t.name,
-      assigneeId: t.assigneeId,
-      priority: t.priority,
-      dateDeadline: t.dateDeadline,
-      estimateHours: t.estimateHours,
-      description: t.description,
-    };
-  }
-
-  private async doneAt(tx: Db, stageId: string | null, current: Date | null) {
-    if (!stageId) return null;
-    const stage = (await this.projects.stages(tx)).find((s) => s.id === stageId);
-    return stage?.isDone ? (current ?? new Date()) : null;
-  }
-
-  private async values(
-    tx: Db,
-    project: Project,
-    input: ReturnType<typeof projectTaskSchema.parse>,
-    id?: string,
-  ) {
-    if (
-      input.stageId &&
-      !(await this.projects.stages(tx, project.companyId)).some((s) => s.id === input.stageId)
-    )
-      throw fieldError("stageId", "Tahap tidak ditemukan");
-    if (input.parentId) {
-      if (input.parentId === id) throw fieldError("parentId", "Tugas induk tidak boleh dirinya sendiri");
-      const [parent] = await tx
-        .select({ id: T.id })
-        .from(T)
-        .where(and(eq(T.id, input.parentId), eq(T.projectId, project.id)));
-      if (!parent) throw fieldError("parentId", "Tugas induk bukan milik proyek ini");
-    }
-    if (input.assigneeId) {
-      const [e] = await tx
-        .select({ id: E.id })
-        .from(E)
-        .where(and(eq(E.id, input.assigneeId), eq(E.companyId, project.companyId)));
-      if (!e) throw fieldError("assigneeId", "Karyawan tidak ditemukan di perusahaan ini");
-    }
-    return {
-      parentId: input.parentId ?? null,
-      stageId: input.stageId ?? null,
-      name: input.name,
-      assigneeId: input.assigneeId ?? null,
-      priority: input.priority,
-      dateDeadline: input.dateDeadline ?? null,
-      estimateHours: input.estimateHours ?? null,
-      description: input.description ?? null,
-    };
-  }
-
-  private async find(tx: Db, id: string) {
-    const [row] = await tx
-      .select({ task: T })
-      .from(T)
-      .innerJoin(P, eq(P.id, T.projectId))
-      .where(and(eq(T.id, id), eq(P.companyId, currentContext().companyId)));
-    if (!row) throw new NotFoundException("Tugas tidak ditemukan");
-    return row.task;
   }
 }
 
@@ -811,12 +615,15 @@ class MyTimesheetsController {
   controllers: [
     StagesController,
     ProjectsController,
+    ProjectBoardController,
     TasksController,
+    ProjectFieldsController,
+    ProjectViewsController,
     TimesheetsController,
     MyTimesheetsController,
     ProjectBillingController,
   ],
-  providers: [ProjectService, ProjectBillingService, SequenceService, ActivityService],
-  exports: [ProjectService],
+  providers: [ProjectService, ProjectBillingService, TaskService, SequenceService, ActivityService],
+  exports: [ProjectService, TaskService],
 })
 export class ProjectModule {}

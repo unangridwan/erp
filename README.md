@@ -515,6 +515,32 @@ dihapus atau dibalik, bisa ditagih lagi. Laporan **Profitabilitas Proyek** meran
   yang punya kepala departemen ber-akun, dengan tugas, timesheet 4 minggu yang dicatat lewat akun masing-masing
   anggota, persetujuan, dan faktur. Tahap ini dilewati bila perusahaan sudah punya proyek.
 
+**Kerja tim ala ClickUp — tugas & tampilan (migrasi 0103).** Tab **Tugas** proyek kini berupa ruang kerja dengan
+lima tampilan: **Daftar** (grup bisa dilipat, subtugas bersarang, sel diedit langsung, seret untuk mengurutkan, tambah
+cepat per grup), **Papan** (kolom per status atau grup apa pun, batas WIP), **Kalender** (bulan/minggu, seret untuk
+menggeser tanggal, panel tugas tanpa tanggal), **Gantt** (bar mulai→tenggat yang bisa digeser & diubah ukurannya, garis
+dependensi, skala hari/minggu/bulan) dan **Tabel** (semua kolom termasuk field kustom, pilih kolom). Bilah view berisi
+cari, filter (AND/OR, `@today`/`@me`), grup, urutan, tampilkan selesai/subtugas; view bisa disimpan untuk diri sendiri
+atau dibagikan ke proyek, dan view aktif tersimpan di URL. Pilih banyak tugas untuk aksi massal (status, prioritas,
+penanggung jawab, tenggat, tag, hapus).
+
+Tugas mendukung **banyak penanggung jawab** (`assignee_id` tetap penanggung jawab utama agar KPI & peringatan lama
+berjalan), tanggal mulai, tag, **field kustom** per proyek (teks, angka, uang, tanggal, pilihan, pilihan ganda, centang,
+orang, tautan, progres), **checklist**, dan **dependensi** (siklus ditolak; tugas yang masih menunggu tidak bisa
+diselesaikan kecuali dipaksa pengelola proyek). Setiap perubahan dicatat per field di riwayat tugas. Panel detail
+terbuka di samping (juga halaman `/projects/tasks/:id`) dengan lampiran Dokumen dan diskusi. Tab **Pengaturan tugas**
+mengatur status khusus proyek (nama, warna, kategori Belum mulai/Berjalan/Selesai, urutan; tanpa status khusus proyek
+memakai status bawaan perusahaan) dan field kustom.
+
+| Endpoint                                                                                                     | Fungsi                                                     |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `GET /projects/:id/tasks`                                                                                    | Papan lengkap: status, tugas, field, view, orang, hak ubah |
+| `POST /project-tasks`, `PATCH /project-tasks/:id`, `POST /project-tasks/bulk`, `POST /project-tasks/reorder` | Buat, ubah sebagian, aksi massal, urutkan                  |
+| `POST /project-tasks/:id/duplicate`, `/project-tasks/:id/checklist`, `/project-tasks/:id/dependencies`       | Duplikat, checklist, dependensi                            |
+| `GET/PUT/DELETE /projects/:id/stages`                                                                        | Status khusus proyek / kembali ke bawaan                   |
+| `GET/POST /projects/:id/fields`, `PUT/DELETE /project-fields/:id`                                            | Field kustom                                               |
+| `POST /projects/:id/views`, `PATCH/DELETE /project-views/:id`                                                | View tersimpan (pribadi atau dibagikan)                    |
+
 ### Dokumen / DMS (migrasi 0100)
 
 Aplikasi **Dokumen** untuk arsip perusahaan: SOP, kontrak, izin usaha, sertifikat, legalitas, notulen, dan lainnya.

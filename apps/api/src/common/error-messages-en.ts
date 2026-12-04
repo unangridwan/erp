@@ -1653,4 +1653,28 @@ export const MESSAGES_EN: Record<string, string> = {
   "Kata sandi tidak boleh memuat email, nama tenant, atau perusahaan":
     "The password must not contain your email, tenant name, or company name",
   "Kata sandi minimal 6 karakter": "Password must be at least 6 characters",
+  "Urutkan tugas dalam satu proyek saja": "Reorder tasks within a single project",
+  "Butir checklist tidak ditemukan": "Checklist item not found",
+  "Dependensi tidak ditemukan": "Dependency not found",
+  "Field tidak ditemukan": "Field not found",
+  "Hanya pengelola proyek yang bisa membagikan view": "Only project managers can share a view",
+  "Hanya pengelola proyek yang bisa mengubah view bersama": "Only project managers can change a shared view",
+  "Hanya pengelola proyek yang bisa menghapus view bersama": "Only project managers can delete a shared view",
+  "View tidak ditemukan": "View not found",
+  "Status tidak ditemukan di proyek ini": "Status not found in this project",
+  "Tugas masih menunggu: {}. Selesaikan dulu atau minta manajer proyek memaksa.":
+    "The task is still waiting on: {0}. Finish those first or ask the project manager to force it.",
+  "Tanggal mulai setelah tenggat": "Start date is after the deadline",
+  "Tugas tidak bisa menunggu dirinya sendiri": "A task cannot wait on itself",
+  "Tugas yang ditunggu tidak ditemukan": "The task to wait on was not found",
+  "Dependensi sudah ada": "The dependency already exists",
+  "Dependensi ini membentuk lingkaran (saling menunggu)":
+    "This dependency creates a loop (tasks waiting on each other)",
+  "Jenis field tidak bisa diubah; buat field baru": "The field type cannot be changed; create a new field",
+  "Tugas induk tidak boleh subtugasnya sendiri": "The parent task cannot be one of its own subtasks",
+  "Minimal satu status berkategori Selesai": "At least one status must be in the Done category",
+  "Minimal satu status yang belum selesai": "At least one status must not be done",
+  "Nama status ganda": "Duplicate status name",
+  "Pilihan ganda": "Duplicate option",
+  "Warna tidak valid": "Invalid colour",
 };

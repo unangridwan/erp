@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { and, asc, desc, eq, gte, inArray, lte, ne, or, schema, sql, type Db } from "@erp/db";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, or, schema, sql, type Db } from "@erp/db";
 import {
   DEFAULT_PROJECT_STAGES,
   hasPermission,
@@ -52,16 +52,24 @@ export class ProjectService {
     return row;
   }
 
-  /** Tahap kanban perusahaan aktif; tahap bawaan dibuat bila belum ada. */
-  async stages(tx: Db, companyId = currentContext().companyId) {
-    const rows = await tx
-      .select()
-      .from(ST)
-      .where(eq(ST.companyId, companyId))
-      .orderBy(asc(ST.sequence), asc(ST.name));
+  /**
+   * Status tugas: milik proyek bila proyek punya daftar sendiri, selain itu status bawaan perusahaan (dibuat bila
+   * belum ada).
+   */
+  async stages(tx: Db, companyId = currentContext().companyId, projectId?: string | null) {
+    if (projectId) {
+      const own = await tx
+        .select()
+        .from(ST)
+        .where(eq(ST.projectId, projectId))
+        .orderBy(asc(ST.sequence), asc(ST.name));
+      if (own.length) return own;
+    }
+    const scope = and(eq(ST.companyId, companyId), isNull(ST.projectId));
+    const rows = await tx.select().from(ST).where(scope).orderBy(asc(ST.sequence), asc(ST.name));
     if (rows.length) return rows;
     await tx.insert(ST).values(DEFAULT_PROJECT_STAGES.map((s) => ({ ...s, companyId })));
-    return tx.select().from(ST).where(eq(ST.companyId, companyId)).orderBy(asc(ST.sequence), asc(ST.name));
+    return tx.select().from(ST).where(scope).orderBy(asc(ST.sequence), asc(ST.name));
   }
 
   /** Validasi rujukan proyek (pelanggan, manajer, produk, dimensi) di perusahaan aktif. */
@@ -288,7 +296,7 @@ export class ProjectService {
           sql`${TS.invoiceMoveId} is not null and exists (select 1 from ${schema.accountMoves} m where m.id = ${TS.invoiceMoveId}) and not exists (select 1 from ${schema.accountMoves} r where r.reversed_entry_id = ${TS.invoiceMoveId})`,
         ),
       );
-    const stages = await this.stages(tx, project.companyId);
+    const stages = await this.stages(tx, project.companyId, project.id);
     const doneStages = new Set(stages.filter((s) => s.isDone).map((s) => s.id));
     const tasks = await tx
       .select({

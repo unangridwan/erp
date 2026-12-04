@@ -25,12 +25,18 @@ export const TIMESHEET_STATE_LABEL: Record<(typeof TIMESHEET_STATE_VALUES)[numbe
   rejected: ["Ditolak", "Rejected"],
 };
 
-/** Tahap kanban bawaan (dibuat otomatis untuk perusahaan yang belum punya). */
-export const DEFAULT_PROJECT_STAGES: { name: string; sequence: number; isDone: boolean }[] = [
-  { name: "Baru", sequence: 10, isDone: false },
-  { name: "Dikerjakan", sequence: 20, isDone: false },
-  { name: "Ditinjau", sequence: 30, isDone: false },
-  { name: "Selesai", sequence: 40, isDone: true },
+/** Status tugas bawaan (dibuat otomatis untuk perusahaan yang belum punya). */
+export const DEFAULT_PROJECT_STAGES: {
+  name: string;
+  sequence: number;
+  isDone: boolean;
+  category: "todo" | "active" | "done";
+  color: string;
+}[] = [
+  { name: "Baru", sequence: 10, isDone: false, category: "todo", color: "#94a3b8" },
+  { name: "Dikerjakan", sequence: 20, isDone: false, category: "active", color: "#2563eb" },
+  { name: "Ditinjau", sequence: 30, isDone: false, category: "active", color: "#7c3aed" },
+  { name: "Selesai", sequence: 40, isDone: true, category: "done", color: "#16a34a" },
 ];
 
 /** Jam kerja standar sebulan (PP 35/2021, pembagi upah sejam) dan sehari. */
@@ -118,6 +124,12 @@ export const projectStageSchema = z.object({
   name: z.string().trim().min(1).max(80),
   sequence: z.coerce.number().int().min(0).max(10000).default(10),
   isDone: z.boolean().default(false),
+  /** Kategori; bila diisi, `isDone` diselaraskan oleh database (category = done). */
+  category: z.enum(["todo", "active", "done"]).optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional(),
   fold: z.boolean().default(false),
 });
 

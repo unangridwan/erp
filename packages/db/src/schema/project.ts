@@ -1,10 +1,24 @@
-import { boolean, date, integer, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, integer, jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { audit, tenantId } from "./core.js";
 
 export const PROJECT_STATES = ["draft", "active", "on_hold", "done", "cancel"] as const;
 export const PROJECT_BILLING_TYPES = ["none", "time_material", "fixed", "milestone"] as const;
 export const TASK_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 export const TIMESHEET_STATES = ["draft", "submitted", "approved", "rejected"] as const;
+export const STAGE_CATEGORIES = ["todo", "active", "done"] as const;
+export const PROJECT_FIELD_TYPES = [
+  "text",
+  "number",
+  "currency",
+  "date",
+  "select",
+  "multi_select",
+  "checkbox",
+  "person",
+  "url",
+  "progress",
+] as const;
+export const PROJECT_VIEW_KINDS = ["list", "board", "calendar", "gantt", "table"] as const;
 
 /** Proyek: pelanggan, manajer, anggaran jam & biaya, cara penagihan, dimensi akuntansi. */
 export const projects = pgTable("projects", {
@@ -32,11 +46,14 @@ export const projects = pgTable("projects", {
   ...audit,
 });
 
-/** Tahap kanban tugas per perusahaan. */
+/** Status tugas: bawaan perusahaan (projectId null) atau milik satu proyek. */
 export const projectStages = pgTable("project_stages", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),
   companyId: uuid("company_id").notNull(),
+  projectId: uuid("project_id"),
+  color: text("color").notNull().default("#64748b"),
+  category: text("category", { enum: STAGE_CATEGORIES }).notNull().default("active"),
   name: text("name").notNull(),
   sequence: integer("sequence").notNull().default(10),
   isDone: boolean("is_done").notNull().default(false),
@@ -69,6 +86,11 @@ export const projectTasks = pgTable("project_tasks", {
   estimateHours: numeric("estimate_hours", { precision: 10, scale: 2 }),
   sequence: integer("sequence").notNull().default(10),
   description: text("description"),
+  dateStart: date("date_start"),
+  tags: text("tags").array().notNull().default([]),
+  customValues: jsonb("custom_values").$type<Record<string, unknown>>().notNull().default({}),
+  descriptionDoc: jsonb("description_doc"),
+  completedBy: uuid("completed_by"),
   doneAt: timestamp("done_at", { withTimezone: true }),
   createdBy: uuid("created_by"),
   ...audit,
@@ -112,5 +134,63 @@ export const projectMilestones = pgTable("project_milestones", {
   sequence: integer("sequence").notNull().default(10),
   invoiceLineId: uuid("invoice_line_id"),
   invoiceMoveId: uuid("invoice_move_id"),
+  ...audit,
+});
+
+/** Penanggung jawab tugas (banyak); `project_tasks.assignee_id` = yang pertama. */
+export const projectTaskAssignees = pgTable("project_task_assignees", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  taskId: uuid("task_id").notNull(),
+  employeeId: uuid("employee_id").notNull(),
+  sequence: integer("sequence").notNull().default(10),
+});
+
+export const projectTaskChecklists = pgTable("project_task_checklists", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  taskId: uuid("task_id").notNull(),
+  name: text("name").notNull(),
+  done: boolean("done").notNull().default(false),
+  doneAt: timestamp("done_at", { withTimezone: true }),
+  assigneeId: uuid("assignee_id"),
+  sequence: integer("sequence").notNull().default(10),
+  createdAt: audit.createdAt,
+});
+
+/** Dependensi finish→start: `taskId` menunggu `dependsOnId` selesai. */
+export const projectTaskDependencies = pgTable("project_task_dependencies", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  taskId: uuid("task_id").notNull(),
+  dependsOnId: uuid("depends_on_id").notNull(),
+  kind: text("kind", { enum: ["blocks"] })
+    .notNull()
+    .default("blocks"),
+  createdAt: audit.createdAt,
+});
+
+export const projectCustomFields = pgTable("project_custom_fields", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  projectId: uuid("project_id").notNull(),
+  name: text("name").notNull(),
+  fieldType: text("field_type", { enum: PROJECT_FIELD_TYPES }).notNull(),
+  options: jsonb("options").$type<{ id: string; label: string; color?: string }[]>().notNull().default([]),
+  sequence: integer("sequence").notNull().default(10),
+  ...audit,
+});
+
+/** View tersimpan; `userId` null = dibagikan ke proyek. */
+export const projectViews = pgTable("project_views", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  projectId: uuid("project_id"),
+  userId: uuid("user_id"),
+  name: text("name").notNull(),
+  kind: text("kind", { enum: PROJECT_VIEW_KINDS }).notNull(),
+  config: jsonb("config").$type<Record<string, unknown>>().notNull().default({}),
+  sequence: integer("sequence").notNull().default(10),
+  createdBy: uuid("created_by"),
   ...audit,
 });

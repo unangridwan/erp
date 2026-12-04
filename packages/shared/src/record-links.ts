@@ -134,6 +134,7 @@ export const RECORD_MODELS = {
   crm_lead: def(["Peluang", "Opportunity"], "/crm/leads/", "crm.read", "/leads"),
   support_ticket: def(["Tiket", "Ticket"], "/support/tickets/", "support.read", "/tickets"),
   project: def(["Proyek", "Project"], "/projects/", "project.read", "/projects"),
+  project_task: def(["Tugas proyek", "Project task"], "/projects/tasks/", "project.read", "/project-tasks"),
   pos_session: def(["Sesi kasir", "Register session"], "/pos/sessions/", "pos.read", "/pos/sessions"),
   pos_order: def(["Transaksi kasir", "Register sale"], "/pos/orders/", "pos.read", "/pos/orders"),
   dms_document: def(["Dokumen", "Document"], "/dms/documents/", "dms.read", "/dms/documents"),
