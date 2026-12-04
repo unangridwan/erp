@@ -651,9 +651,10 @@ export const APPS: App[] = [
     name: L("Proyek", "Projects"),
     area: "ops",
     home: "/projects",
-    prefixes: ["/projects", "/timesheets"],
+    prefixes: ["/projects", "/timesheets", "/docs"],
     menu: [
       link("Proyek", "Projects", "/projects", "project.read"),
+      link("Docs", "Docs", "/docs", "project.read"),
       link("Timesheet Saya", "My Timesheet", "/me/timesheets", ""),
       link("Timesheet & Persetujuan", "Timesheets & Approval", "/timesheets", "project.read"),
       link("Profitabilitas", "Profitability", "/projects/profitability", "project.read"),

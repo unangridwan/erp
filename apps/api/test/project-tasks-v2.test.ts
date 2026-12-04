@@ -129,6 +129,58 @@ describe.skipIf(!hasDb)(
       expect(text).toContain("Penanggung jawab: Sari");
 
       await viewer.patch(`/project-tasks/${t.id}`, { priority: "low" }).expect(403);
+
+      // Deskripsi berformat (editor Docs): disanitasi, teks polos ikut diisi untuk pencarian/KPI.
+      const doc = {
+        type: "doc",
+        content: [
+          { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Lingkup" }] },
+          {
+            type: "paragraph",
+            content: [
+              { type: "text", text: "Lihat " },
+              {
+                type: "text",
+                text: "brief",
+                marks: [{ type: "link", attrs: { href: "https://contoh.id" } }],
+              },
+            ],
+          },
+        ],
+      };
+      await a.patch(`/project-tasks/${t.id}`, { descriptionDoc: doc }).expect(200);
+      let detail = (await a.get(`/project-tasks/${t.id}`).expect(200)).body as {
+        description: string | null;
+        descriptionDoc: { content: unknown[] } | null;
+      };
+      expect(detail.descriptionDoc?.content).toHaveLength(2);
+      expect(detail.description).toContain("Lingkup");
+      expect(detail.description).toContain("brief");
+      await a
+        .patch(`/project-tasks/${t.id}`, {
+          descriptionDoc: {
+            type: "doc",
+            content: [
+              {
+                type: "paragraph",
+                content: [
+                  {
+                    type: "text",
+                    text: "x",
+                    marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }],
+                  },
+                ],
+              },
+            ],
+          },
+        })
+        .expect(400);
+      await a.patch(`/project-tasks/${t.id}`, { descriptionDoc: { type: "script" } }).expect(400);
+      // Mengubah lewat teks polos mengosongkan versi berformat.
+      await a.patch(`/project-tasks/${t.id}`, { description: "Teks biasa" }).expect(200);
+      detail = (await a.get(`/project-tasks/${t.id}`).expect(200)).body;
+      expect(detail.descriptionDoc).toBeNull();
+      expect(detail.description).toBe("Teks biasa");
     });
 
     it("field kustom: nilai divalidasi, pilihan yang dihapus dibersihkan, field dihapus", async () => {

@@ -269,6 +269,8 @@ export const taskPatchSchema = z
     dateDeadline: taskFields.dateDeadline,
     estimateHours: taskFields.estimateHours,
     description: taskFields.description,
+    /** Deskripsi kaya (dokumen Tiptap; divalidasi di server dengan `sanitizeDoc`). */
+    descriptionDoc: z.unknown(),
     tags: tagsSchema,
     customValues: z.record(z.string(), z.unknown()),
   })

@@ -65,6 +65,7 @@ export const TABLES: Record<RecordModel, { table: string; name: string; company?
   pos_session: { table: "pos_sessions", name: "t.name" },
   pos_order: { table: "pos_orders", name: "t.name" },
   dms_document: { table: "dms_documents", name: "t.number || ' ' || t.title" },
+  doc_page: { table: "doc_pages", name: "coalesce(nullif(t.title, ''), 'Tanpa judul')" },
 };
 
 type Direction = "upstream" | "downstream";

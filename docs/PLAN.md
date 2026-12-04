@@ -789,6 +789,12 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   proyek (warna & kategori, `is_done` tetap sinkron); panel detail tugas & halaman `/projects/tasks/:id`; E2E
   `project-work.spec.ts`. Berikutnya: P2 Docs/Wiki (Tiptap), P3 produktivitas, P4 ruang kerja & akses.
 
+- [x] Proyek kelas ClickUp/Notion P2 — Docs/Wiki (migrasi 0104): halaman bertingkat per perusahaan/proyek dengan
+  editor blok Tiptap (perintah `/`, menu format, tabel, checklist, callout, gambar, @mention orang/tugas/halaman,
+  sematan daftar tugas proyek, sub-halaman), simpan otomatis dengan deteksi konflik (409), pohon seret, favorit,
+  template, kunci, arsip/pulihkan, riwayat versi, pencarian & Ctrl K, diskusi; validasi isi daftar putih di server;
+  deskripsi tugas memakai editor yang sama; E2E `docs.spec.ts`. Berikutnya: P3 produktivitas, P4 ruang kerja & akses.
+
 - [x] Modul baru F1a — Dokumen/DMS (migrasi 0100): folder bertingkat dengan hak akses terbatas (pengguna/peran/
   departemen, diwariskan), unggah mentah tarik & lepas dengan cek tipe isi (magic bytes) & dedupe sha256, dokumen
   bernomor dengan jenis/tag/masa berlaku, versi (unduh/pulihkan), pratinjau PDF/gambar, pencarian & Ctrl K, tempat

@@ -138,6 +138,7 @@ export const RECORD_MODELS = {
   pos_session: def(["Sesi kasir", "Register session"], "/pos/sessions/", "pos.read", "/pos/sessions"),
   pos_order: def(["Transaksi kasir", "Register sale"], "/pos/orders/", "pos.read", "/pos/orders"),
   dms_document: def(["Dokumen", "Document"], "/dms/documents/", "dms.read", "/dms/documents"),
+  doc_page: def(["Halaman Docs", "Docs page"], "/docs/", "project.read", "/docs/pages"),
 } as const satisfies Record<string, RecordModelDef>;
 
 export type RecordModel = keyof typeof RECORD_MODELS;

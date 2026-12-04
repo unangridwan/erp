@@ -72,6 +72,21 @@ test("proyek: tugas di list, board, kalender, gantt & detail", async ({ page, te
   await detail.getByLabel("Butir checklist baru").fill("Kirim agenda rapat");
   await detail.getByLabel("Butir checklist baru").press("Enter");
   await expect(detail.locator(".checklist li", { hasText: "Kirim agenda rapat" })).toBeVisible();
+  // Deskripsi memakai editor Docs (format & perintah "/"), tersimpan saat keluar dari editor.
+  const desc = detail.locator(".ProseMirror");
+  await desc.click();
+  await page.keyboard.type("/checklist");
+  await page.locator(".doc-suggest button.active").waitFor();
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Siapkan akses sistem");
+  await detail.getByLabel("Butir checklist baru").click();
+  await expect
+    .poll(async () => {
+      const b = await tenant.call<{ tasks: { id: string; name: string }[] }>(`/projects/${project.id}/tasks`);
+      const id = b.tasks.find((t) => t.name === "Kickoff klien")!.id;
+      return (await tenant.call<{ description: string | null }>(`/project-tasks/${id}`)).description;
+    })
+    .toContain("Siapkan akses sistem");
   await page.keyboard.press("Escape");
 
   // Simpan view baru (Board tersimpan).

@@ -8,6 +8,10 @@ import {
 import { and, asc, eq, inArray, isNull, or, schema, sql, type Db } from "@erp/db";
 import {
   allowedFor,
+  DocValidationError,
+  extractText,
+  sanitizeDoc,
+  type DocNode,
   hasDependencyCycle,
   hasPermission,
   validateCustomValues,
@@ -328,8 +332,25 @@ export class TaskService {
         );
       }
     }
-    if (input.description !== undefined && (input.description ?? null) !== current.description) {
+    if (input.descriptionDoc !== undefined) {
+      let doc: DocNode | null = null;
+      if (input.descriptionDoc !== null) {
+        try {
+          doc = sanitizeDoc(input.descriptionDoc);
+        } catch (e) {
+          if (e instanceof DocValidationError) throw fieldError("descriptionDoc", e.message);
+          throw e;
+        }
+      }
+      const text = doc ? extractText(doc, 10000) : "";
+      if (JSON.stringify(doc) !== JSON.stringify(current.descriptionDoc ?? null)) {
+        set.descriptionDoc = doc && text ? doc : null;
+        set.description = text || null;
+        if (set.description !== current.description) notes.push("Deskripsi diubah");
+      }
+    } else if (input.description !== undefined && (input.description ?? null) !== current.description) {
       set.description = input.description ?? null;
+      set.descriptionDoc = null;
       notes.push("Deskripsi diubah");
     }
     if (input.tags !== undefined && input.tags.join("\u0000") !== current.tags.join("\u0000")) {
@@ -477,6 +498,7 @@ export class TaskService {
     });
     return {
       ...row!,
+      descriptionDoc: task.descriptionDoc ?? null,
       project: { id: project.id, code: project.code, name: project.name },
       parent: parent ?? null,
       checklist: checklist.map((c) => ({ ...c.item, assigneeName: c.assigneeName })),
