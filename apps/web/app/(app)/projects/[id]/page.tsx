@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { STATE_CLASS, errorText, type Project } from "../../../../components/project/common";
 import { ProjectForm } from "../../../../components/project/project-form";
 import { ProjectFinance } from "../../../../components/project/project-finance";
+import { ProjectAutomations } from "../../../../components/project/project-automations";
 import {
   ProjectMembers,
   ProjectSummary,
@@ -15,6 +16,7 @@ import {
 import { TaskWorkspace } from "../../../../components/project/views/task-workspace";
 import { ProjectSettings } from "../../../../components/project/views/project-settings";
 import { useMe } from "../../../../components/me-context";
+import { toast } from "../../../../components/feedback";
 import { RecordDocuments } from "../../../../components/dms/record-documents";
 import { Chatter } from "../../../../components/chatter";
 import { DocsWorkspace } from "../../../../components/docs/docs-workspace";
@@ -22,7 +24,16 @@ import { api } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
 
-type Tab = "summary" | "tasks" | "docs" | "members" | "timesheets" | "finance" | "details" | "settings";
+type Tab =
+  | "summary"
+  | "tasks"
+  | "docs"
+  | "automations"
+  | "members"
+  | "timesheets"
+  | "finance"
+  | "details"
+  | "settings";
 
 /** Proyek: ringkasan, kanban tugas, anggota, timesheet, dan data proyek. */
 export default function ProjectPage() {
@@ -39,7 +50,17 @@ export default function ProjectPage() {
     const t = new URLSearchParams(window.location.search).get("tab");
     if (
       t &&
-      ["summary", "tasks", "docs", "members", "timesheets", "finance", "details", "settings"].includes(t)
+      [
+        "summary",
+        "tasks",
+        "docs",
+        "automations",
+        "members",
+        "timesheets",
+        "finance",
+        "details",
+        "settings",
+      ].includes(t)
     )
       setTab(t as Tab);
     setDocPage(new URLSearchParams(window.location.search).get("page"));
@@ -66,6 +87,7 @@ export default function ProjectPage() {
     ["summary", l("Ringkasan", "Summary")],
     ["tasks", l("Tugas", "Tasks")],
     ["docs", l("Dokumen", "Docs")],
+    ["automations", l("Otomasi", "Automations")],
     ["members", l("Anggota", "Members")],
     ["timesheets", l("Timesheet", "Timesheets")],
     ["finance", l("Keuangan", "Finance")],
@@ -81,6 +103,33 @@ export default function ProjectPage() {
         <span className={`badge ${STATE_CLASS[project.state] ?? ""}`}>
           {l(PROJECT_STATE_LABEL[project.state][0], PROJECT_STATE_LABEL[project.state][1])}
         </span>
+        {project.isTemplate && <span className="badge">{l("Template", "Template")}</span>}
+        {project.canManage && (
+          <button
+            type="button"
+            className="link"
+            onClick={async () => {
+              try {
+                const p = await api<Project>(`/projects/${project.id}/template`, {
+                  method: "PUT",
+                  body: { isTemplate: !project.isTemplate },
+                });
+                setProject({ ...project, ...p });
+                toast.success(
+                  p.isTemplate
+                    ? l("Proyek dijadikan template", "Project marked as template")
+                    : l("Bukan template lagi", "No longer a template"),
+                );
+              } catch (e) {
+                toast.error(errorText(e));
+              }
+            }}
+          >
+            {project.isTemplate
+              ? l("Lepas template", "Unmark template")
+              : l("Jadikan template", "Save as template")}
+          </button>
+        )}
         <Link href="/projects">{l("Semua proyek", "All projects")}</Link>
       </header>
       <p className="muted">
@@ -111,6 +160,7 @@ export default function ProjectPage() {
         {tab === "summary" && <ProjectSummary projectId={project.id} />}
         {tab === "tasks" && <TaskWorkspace projectId={project.id} />}
         {tab === "docs" && <DocsWorkspace projectId={project.id} pageId={docPage} />}
+        {tab === "automations" && <ProjectAutomations projectId={project.id} />}
         {tab === "settings" && <ProjectSettings projectId={project.id} />}
         {tab === "members" && <ProjectMembers project={project} writable={writable} onSaved={setProject} />}
         {tab === "timesheets" && <TimesheetTable query={`projectId=${project.id}`} />}

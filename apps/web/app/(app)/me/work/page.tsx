@@ -1006,7 +1006,12 @@ function ProjectWork({ data, canRead }: { data: NonNullable<Work["projects"]>; c
           </Link>
         </p>
       )}
-      <h3>{l("Tugas proyek saya", "My project tasks")}</h3>
+      <h3>
+        {l("Tugas proyek saya", "My project tasks")}{" "}
+        <Link className="small" href="/me/tasks">
+          {l("Semua tugas saya →", "All my tasks →")}
+        </Link>
+      </h3>
       {data.tasks.length ? (
         <ul className="work-list">
           {data.tasks.map((t) => (

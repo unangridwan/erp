@@ -327,7 +327,8 @@ export class AlertEngine {
               where l.project_id = p.id and m.state = 'posted'
                 and a.account_type in ('expense', 'expense_direct_cost', 'expense_depreciation', 'expense_other')) as direct
           from projects p
-          where p.company_id = ${c} and p.state in ('active', 'on_hold') and coalesce(p.budget_cost, 0) > 0`);
+          where p.company_id = ${c} and p.state in ('active', 'on_hold') and not p.is_template
+            and coalesce(p.budget_cost, 0) > 0`);
         return [...rows]
           .map((r) => {
             const used = num(r.labor) + num(r.direct);
@@ -353,7 +354,7 @@ export class AlertEngine {
             (${today}::date - k.date_deadline) as days, e.user_id as assignee, p.manager_id
           from project_tasks k join projects p on p.id = k.project_id
           left join project_stages s on s.id = k.stage_id left join employees e on e.id = k.assignee_id
-          where p.company_id = ${c} and p.state = 'active' and k.date_deadline is not null
+          where p.company_id = ${c} and p.state = 'active' and not p.is_template and k.date_deadline is not null
             and not coalesce(s.is_done, false)
             and k.date_deadline < ${today}::date - ${params.graceDays!}::int
           order by days desc`);

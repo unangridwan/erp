@@ -14,6 +14,7 @@ import {
   type DocNode,
   hasDependencyCycle,
   hasPermission,
+  recurrenceSchema,
   validateCustomValues,
   type checklistItemSchema,
   type checklistPatchSchema,
@@ -45,6 +46,26 @@ const E = schema.employees;
 const L = schema.activityLogs;
 
 type Stage = typeof ST.$inferSelect;
+export type Task = typeof T.$inferSelect;
+
+/** Perubahan tugas untuk pendengar (pengikut, tugas berulang, otomasi), dijalankan di transaksi yang sama. */
+export interface TaskChangeEvent {
+  kind: "created" | "updated" | "checklist_completed";
+  task: Task;
+  before?: Task;
+  /** Status berubah (dari → ke). */
+  stage?: { from: Stage | null; to: Stage };
+  /** Karyawan yang baru ditambahkan sebagai penanggung jawab. */
+  addedAssignees?: string[];
+  /** Perubahan dibuat oleh aturan otomasi (otomasi tidak dipicu lagi agar tidak berantai). */
+  automated?: boolean;
+}
+export interface TaskChangeOpts {
+  log?: boolean;
+  /** false = tanpa pendengar (mis. salin template). */
+  events?: boolean;
+  automated?: boolean;
+}
 type CreateInput = z.infer<typeof projectTaskV2Schema>;
 type PatchInput = z.infer<typeof taskPatchSchema>;
 
@@ -62,6 +83,16 @@ export class TaskService {
     @Inject(ProjectService) private readonly projects: ProjectService,
     @Inject(ActivityService) private readonly activity: ActivityService,
   ) {}
+
+  private readonly listeners: ((tx: Db, e: TaskChangeEvent) => Promise<void>)[] = [];
+  /** Daftarkan pendengar perubahan tugas (dipanggil di transaksi yang sama, berurutan). */
+  onChange(fn: (tx: Db, e: TaskChangeEvent) => Promise<void>) {
+    this.listeners.push(fn);
+  }
+  private async emit(tx: Db, e: TaskChangeEvent, opts: TaskChangeOpts) {
+    if (opts.events === false) return;
+    for (const fn of this.listeners) await fn(tx, { ...e, automated: opts.automated });
+  }
 
   /* ───────────── Akses ───────────── */
 
@@ -216,7 +247,7 @@ export class TaskService {
 
   /* ───────────── Buat / ubah ───────────── */
 
-  async create(tx: Db, input: CreateInput) {
+  async create(tx: Db, input: CreateInput, opts: TaskChangeOpts = {}) {
     const ctx = currentContext();
     const project = await this.projects.find(tx, input.projectId);
     const stages = await this.projects.stages(tx, project.companyId, project.id);
@@ -249,12 +280,13 @@ export class TaskService {
         customValues: custom,
         sequence: (max?.seq ?? 0) + 10,
         doneAt: stage.isDone ? new Date() : null,
-        completedBy: stage.isDone ? ctx.userId : null,
-        createdBy: ctx.userId,
+        completedBy: stage.isDone ? ctx.userId || null : null,
+        createdBy: ctx.userId || null,
       })
       .returning();
     await this.setAssignees(tx, row!.id, assigneeIds);
     await this.activity.log(tx, { resModel: "project_task", resId: row!.id, action: "create" });
+    await this.emit(tx, { kind: "created", task: row!, addedAssignees: assigneeIds }, opts);
     return row!;
   }
 
@@ -262,7 +294,7 @@ export class TaskService {
    * Ubah sebagian field. Pindah ke status "selesai" ditolak selama tugas masih menunggu dependensi yang belum
    * selesai, kecuali `force` oleh pengelola proyek. Setiap perubahan dicatat di riwayat tugas.
    */
-  async patch(tx: Db, id: string, input: PatchInput, opts: { log?: boolean } = {}) {
+  async patch(tx: Db, id: string, input: PatchInput, opts: TaskChangeOpts = {}) {
     const ctx = currentContext();
     const current = await this.findTask(tx, id);
     const project = await this.projects.find(tx, current.projectId);
@@ -270,6 +302,8 @@ export class TaskService {
     const set: Partial<typeof T.$inferInsert> = {};
     const notes: string[] = [];
     const fmt = (v: unknown) => (v == null || v === "" ? "—" : String(v));
+    let stageChange: TaskChangeEvent["stage"];
+    let addedAssignees: string[] = [];
 
     if (input.name !== undefined && input.name !== current.name) {
       set.name = input.name;
@@ -290,12 +324,13 @@ export class TaskService {
           notes.push(`Diselesaikan paksa walau menunggu ${blockers.map((b) => b.name).join(", ")}`);
         }
         set.doneAt = new Date();
-        set.completedBy = ctx.userId;
+        set.completedBy = ctx.userId || null;
       } else if (!stage.isDone) {
         set.doneAt = null;
         set.completedBy = null;
       }
       set.stageId = stage.id;
+      stageChange = { from: was ?? null, to: stage };
       notes.push(`Status: ${was?.name ?? "—"} → ${stage.name}`);
     }
     if (input.parentId !== undefined && input.parentId !== current.parentId) {
@@ -353,6 +388,19 @@ export class TaskService {
       set.descriptionDoc = null;
       notes.push("Deskripsi diubah");
     }
+    if (input.recurrence !== undefined) {
+      let rule: Task["recurrence"] = null;
+      if (input.recurrence !== null) {
+        const parsed = recurrenceSchema.safeParse(input.recurrence);
+        if (!parsed.success)
+          throw fieldError("recurrence", parsed.error.issues[0]?.message ?? "Aturan berulang tidak valid");
+        rule = parsed.data;
+      }
+      if (JSON.stringify(rule) !== JSON.stringify(current.recurrence ?? null)) {
+        set.recurrence = rule;
+        notes.push(rule ? "Tugas dijadikan berulang" : "Tugas tidak lagi berulang");
+      }
+    }
     if (input.tags !== undefined && input.tags.join("\u0000") !== current.tags.join("\u0000")) {
       set.tags = input.tags;
       notes.push(`Tag: ${input.tags.join(", ") || "—"}`);
@@ -371,6 +419,7 @@ export class TaskService {
         await this.assertEmployees(tx, project, ids);
         await this.setAssignees(tx, id, ids);
         set.assigneeId = ids[0] ?? null;
+        addedAssignees = ids.filter((x) => !before.includes(x));
         const names = ids.length
           ? (await tx.select({ id: E.id, name: E.name }).from(E).where(inArray(E.id, ids)))
               .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
@@ -391,7 +440,14 @@ export class TaskService {
         action: "comment",
         message: notes.join(" · "),
       });
-    return this.findTask(tx, id);
+    const after = await this.findTask(tx, id);
+    if (notes.length)
+      await this.emit(
+        tx,
+        { kind: "updated", task: after, before: current, stage: stageChange, addedAssignees },
+        opts,
+      );
+    return after;
   }
 
   async remove(tx: Db, id: string) {
@@ -550,6 +606,14 @@ export class TaskService {
       })
       .where(eq(CL.id, id))
       .returning();
+    if (input.done && !item.done) {
+      const [left] = await tx
+        .select({ open: sql<number>`count(*) filter (where not ${CL.done})::int` })
+        .from(CL)
+        .where(eq(CL.taskId, item.taskId));
+      if (left && left.open === 0)
+        await this.emit(tx, { kind: "checklist_completed", task: await this.findTask(tx, item.taskId) }, {});
+    }
     return row!;
   }
 

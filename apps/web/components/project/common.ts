@@ -44,6 +44,7 @@ export interface Project {
   profitCenterId: string | null;
   description: string | null;
   canManage?: boolean;
+  isTemplate?: boolean;
   members?: {
     id: string;
     employeeId: string;

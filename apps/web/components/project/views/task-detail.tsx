@@ -19,6 +19,8 @@ import {
   StatusDot,
   TagsCell,
 } from "./cells";
+import { RecurrenceCell, WatchButton } from "./task-extras";
+import { TimerButton } from "../timer";
 import type { Board, BoardTask, TaskPatch } from "./types";
 
 const DocEditor = dynamic(() => import("../../docs/doc-editor"), {
@@ -168,6 +170,10 @@ export function TaskDetail({
               .join(", ")}
           </p>
         )}
+        <div className="task-detail-actions">
+          <TimerButton taskId={t.id} />
+          <WatchButton taskId={t.id} version={version} />
+        </div>
       </div>
 
       <dl className="task-props">
@@ -204,6 +210,14 @@ export function TaskDetail({
             overdue={!t.done && !!t.dateDeadline && t.dateDeadline < today}
             disabled={ro}
             onChange={(v) => void patch({ dateDeadline: v })}
+          />
+        </dd>
+        <dt>{l("Berulang", "Repeats")}</dt>
+        <dd>
+          <RecurrenceCell
+            value={t.recurrence ?? null}
+            disabled={ro}
+            onChange={(v) => void patch({ recurrence: v })}
           />
         </dd>
         <dt>{l("Prioritas", "Priority")}</dt>

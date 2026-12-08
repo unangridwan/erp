@@ -793,7 +793,16 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   editor blok Tiptap (perintah `/`, menu format, tabel, checklist, callout, gambar, @mention orang/tugas/halaman,
   sematan daftar tugas proyek, sub-halaman), simpan otomatis dengan deteksi konflik (409), pohon seret, favorit,
   template, kunci, arsip/pulihkan, riwayat versi, pencarian & Ctrl K, diskusi; validasi isi daftar putih di server;
-  deskripsi tugas memakai editor yang sama; E2E `docs.spec.ts`. Berikutnya: P3 produktivitas, P4 ruang kerja & akses.
+  deskripsi tugas memakai editor yang sama; E2E `docs.spec.ts`. 
+- [x] Proyek kelas ClickUp/Notion P3 — Produktivitas (migrasi 0105): **Tugas Saya** `/me/tasks` lintas proyek
+  (Terlambat/Hari ini/7 hari/Nanti/Tanpa tanggal, centang selesai, checklist milik saya, tambah cepat); **timer**
+  (satu per orang, widget bilah atas, tombol ▶ di tugas, berhenti → timesheet draf dibulatkan 0,25 jam, > 12 jam wajib
+  isi jam); **tugas berulang** harian/mingguan/bulanan (kejadian berikutnya saat selesai, checklist direset, batas
+  tanggal/jumlah); **pengikut tugas** (pembuat, penanggung jawab & pengomentar otomatis; notifikasi status, komentar,
+  tenggat besok); **otomasi proyek** "Ketika … maka …" (pemicu dibuat/status/penanggung jawab/checklist selesai/
+  tenggat mendekat/lewat tenggat; aksi status, tugaskan, prioritas, tag, pengikut, tenggat, notifikasi); **template
+  proyek** (3 bawaan + proyek yang ditandai template; tanggal digeser ke tanggal mulai baru). E2E
+  `project-productivity.spec.ts`. Berikutnya: P4 ruang kerja & akses.
 
 - [x] Modul baru F1a — Dokumen/DMS (migrasi 0100): folder bertingkat dengan hak akses terbatas (pengguna/peran/
   departemen, diwariskan), unggah mentah tarik & lepas dengan cek tipe isi (magic bytes) & dedupe sha256, dokumen

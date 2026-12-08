@@ -1,4 +1,4 @@
-import type { ProjectFieldType, ProjectViewKind, ViewConfig, ViewTask } from "@erp/shared";
+import type { Recurrence, ProjectFieldType, ProjectViewKind, ViewConfig, ViewTask } from "@erp/shared";
 
 export interface Stage {
   id: string;
@@ -52,6 +52,7 @@ export interface BoardTask extends ViewTask {
   blocking: string[];
   doneAt: string | null;
   createdAt: string;
+  recurrence?: Recurrence | null;
 }
 
 export interface Board {
@@ -80,5 +81,6 @@ export type TaskPatch = Partial<{
   descriptionDoc: unknown;
   tags: string[];
   customValues: Record<string, unknown>;
+  recurrence: Recurrence | null;
   force: boolean;
 }>;
