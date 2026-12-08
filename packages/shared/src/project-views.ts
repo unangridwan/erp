@@ -271,6 +271,8 @@ export const taskPatchSchema = z
     description: taskFields.description,
     /** Deskripsi kaya (dokumen Tiptap; divalidasi di server dengan `sanitizeDoc`). */
     descriptionDoc: z.unknown(),
+    /** Aturan tugas berulang (`recurrenceSchema`, divalidasi di server) atau null untuk berhenti. */
+    recurrence: z.unknown(),
     tags: tagsSchema,
     customValues: z.record(z.string(), z.unknown()),
   })

@@ -10,6 +10,7 @@ import { useTheme, useThemeLabels } from "../lib/theme";
 import { AppIcon } from "./app-icon";
 import { openCommandPalette } from "./command-palette";
 import { NotificationBell } from "./notification-bell";
+import { TimerWidget } from "./project/timer";
 
 /** Tutup dropdown saat klik di luar elemen, menekan Esc, atau setelah navigasi. */
 function useDropdown() {
@@ -131,6 +132,7 @@ export function Navbar({
             ))}
           </select>
         ) : null}
+        <TimerWidget />
         <NotificationBell />
         <div className="nav-dropdown nav-user">
           <button

@@ -1707,4 +1707,17 @@ export const MESSAGES_EN: Record<string, string> = {
   'Jenis blok "{}" tidak didukung': 'Block type "{0}" is not supported',
   'Format "{}" tidak didukung': 'Formatting "{0}" is not supported',
   "Atribut {} tidak valid": "Invalid attribute {0}",
+  "Hanya pengelola proyek yang bisa mengatur otomasi": "Only project managers can configure automations",
+  "Aturan otomasi tidak ditemukan": "Automation rule not found",
+  "Hanya penanggung jawab tugas yang bisa menandainya": "Only the task assignee can mark it",
+  "Proyek tidak punya status selesai": "The project has no done status",
+  "Timer sebelumnya berjalan lebih dari 12 jam; hentikan dulu dan isi jam sebenarnya":
+    "The previous timer ran for more than 12 hours; stop it first and enter the actual hours",
+  "Tidak ada timer yang berjalan": "No timer is running",
+  "Proyek ini adalah template": "This project is a template",
+  "Timer berjalan lebih dari 12 jam; isi jam kerja sebenarnya":
+    "The timer ran for more than 12 hours; enter the actual working hours",
+  "Proyek ini bukan template": "This project is not a template",
+  "Isi jumlah hari sebelum tenggat": "Enter the number of days before the deadline",
+  "Pilih satu template": "Choose one template",
 };

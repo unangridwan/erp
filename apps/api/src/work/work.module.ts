@@ -309,7 +309,7 @@ export class MyWorkController {
           k.date_deadline::text as deadline
         from project_tasks k join projects p on p.id = k.project_id left join project_stages s on s.id = k.stage_id
         where k.assignee_id = ${me.id} and p.company_id = ${companyId} and p.state in ('active', 'on_hold')
-          and not coalesce(s.is_done, false)
+          and not p.is_template and not coalesce(s.is_done, false)
         order by k.date_deadline nulls last, k.sequence
         limit 50`)),
     ].map((t) => ({

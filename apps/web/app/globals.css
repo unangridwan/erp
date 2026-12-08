@@ -8697,3 +8697,268 @@ table.task-list.table .name-col {
     padding-left: 0;
   }
 }
+
+/* ---- Proyek P3: timer, pengikut, berulang, Tugas Saya, otomasi, template ---- */
+.top-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 280px;
+  padding: 3px 4px 3px 10px;
+  border: 1px solid var(--ok);
+  border-radius: 999px;
+  background: var(--ok-soft);
+  font-size: 13px;
+}
+.top-timer-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ok);
+  animation: timer-pulse 1.6s ease-in-out infinite;
+}
+@keyframes timer-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top-timer-dot {
+    animation: none;
+  }
+}
+.top-timer-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.top-timer-clock {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--ok);
+}
+.topbar .top-timer-stop {
+  min-height: 0;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ok);
+  color: #fff;
+  font-size: 11px;
+}
+@media (max-width: 640px) {
+  .top-timer-name {
+    display: none;
+  }
+}
+.task-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.timer-btn,
+.watch-btn {
+  min-height: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+.timer-btn.running {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-variant-numeric: tabular-nums;
+}
+.timer-btn.compact {
+  padding: 2px 8px;
+}
+.watch-btn.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.recurrence-editor {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.weekday-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.weekday-toggle button {
+  min-height: 0;
+  padding: 3px 8px;
+  font-size: 12.5px;
+}
+.weekday-toggle button.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.my-task-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 220px) auto auto;
+  gap: 8px;
+}
+@media (max-width: 700px) {
+  .my-task-add {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .my-task-add input:first-child {
+    grid-column: 1 / -1;
+  }
+}
+.my-task-group {
+  align-self: stretch;
+  width: 100%;
+}
+.my-task-group + .my-task-group {
+  margin-top: 4px;
+}
+.my-task-head {
+  border: none;
+  background: none;
+  padding: 6px 0;
+  min-height: 0;
+  font-weight: 600;
+}
+.bucket-overdue .my-task-head {
+  color: var(--danger);
+}
+.my-task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.my-task-list > li {
+  padding: 8px 4px;
+  border-top: 1px solid var(--border);
+}
+.my-task-list > li.done .my-task-main > a {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.my-task-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.my-task-main {
+  flex: 1;
+  min-width: 0;
+}
+.my-task-main > a {
+  overflow-wrap: anywhere;
+}
+.my-task-due {
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+.my-task-due.late {
+  color: var(--danger);
+  font-weight: 600;
+}
+.my-task-checklist {
+  margin: 4px 0 0 28px;
+}
+@media (max-width: 600px) {
+  .my-task-row {
+    flex-wrap: wrap;
+  }
+  .my-task-main {
+    flex-basis: calc(100% - 40px);
+  }
+  .my-task-row .badge,
+  .my-task-due,
+  .my-task-row .timer-btn {
+    margin-left: 30px;
+  }
+  .my-task-row .badge ~ .my-task-due,
+  .my-task-due ~ .timer-btn {
+    margin-left: 0;
+  }
+}
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.automation-list {
+  align-self: stretch;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.automation-list > li {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.automation-list > li.inactive .automation-main {
+  opacity: 0.6;
+}
+.automation-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.automation-actions {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .automation-list > li {
+    flex-direction: column;
+  }
+}
+.automation-form fieldset {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.automation-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--border);
+}
+.automation-action input[type="number"] {
+  width: 70px;
+}
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+.template-card {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 12px;
+  min-height: 0;
+  border-radius: var(--radius);
+}
+.template-card.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.template-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  align-items: end;
+}

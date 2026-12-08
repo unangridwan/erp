@@ -1683,7 +1683,7 @@ function projectsDataset(): Dataset {
             where l.project_id = p.id and m.state = 'posted'
               and a.account_type in ('expense', 'expense_direct_cost', 'expense_depreciation', 'expense_other')) as direct
         from projects p left join partners pa on pa.id = p.partner_id left join users u on u.id = p.manager_id
-        where p.company_id = ${ctx.companyId}
+        where p.company_id = ${ctx.companyId} and not p.is_template
         order by p.code`);
       return [...rows].map((r) => {
         const labor = n(r.labor) ?? 0;
@@ -1762,7 +1762,7 @@ function projectTasksDataset(): Dataset {
           (select coalesce(sum(t.hours), 0) from timesheets t where t.task_id = k.id and t.state <> 'rejected') as hours
         from project_tasks k join projects p on p.id = k.project_id left join project_stages s on s.id = k.stage_id
         left join employees e on e.id = k.assignee_id
-        where p.company_id = ${ctx.companyId}
+        where p.company_id = ${ctx.companyId} and not p.is_template
         order by p.code, k.sequence`);
       const PRIORITY: Record<string, string> = {
         low: "Rendah",

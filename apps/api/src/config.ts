@@ -34,6 +34,8 @@ export interface AppConfig {
   /** Email pengingat HR harian (dokumen kedaluwarsa, kontrak PKWT berakhir). */
   hrReminder: { scheduler: boolean };
   dmsReminder: { scheduler: boolean };
+  /** Pengingat tenggat tugas & otomasi proyek berbasis tanggal. */
+  projectReminder: { scheduler: boolean };
   /** Penyimpanan isi file DMS: Postgres (`db`) atau bucket S3-compatible (`s3`). */
   storage: StorageConfig;
   /** Pool koneksi Postgres per instance API. */
@@ -107,6 +109,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       statementTimeoutMs: intEnv(env.DB_STATEMENT_TIMEOUT_MS, 60_000, 0, 3_600_000),
     },
     storage: storageConfig(env),
+    projectReminder: {
+      scheduler: env.PROJECT_REMINDER_SCHEDULER !== "off" && env.NODE_ENV !== "test" && !env.VITEST,
+    },
     dmsReminder: {
       scheduler: env.DMS_REMINDER_SCHEDULER !== "off" && env.NODE_ENV !== "test" && !env.VITEST,
     },

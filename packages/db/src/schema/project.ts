@@ -42,6 +42,8 @@ export const projects = pgTable("projects", {
   businessUnitId: uuid("business_unit_id"),
   profitCenterId: uuid("profit_center_id"),
   description: text("description"),
+  /** Template proyek: disembunyikan dari daftar biasa, dipakai untuk "Buat dari template". */
+  isTemplate: boolean("is_template").notNull().default(false),
   createdBy: uuid("created_by"),
   ...audit,
 });
@@ -92,6 +94,16 @@ export const projectTasks = pgTable("project_tasks", {
   descriptionDoc: jsonb("description_doc"),
   completedBy: uuid("completed_by"),
   doneAt: timestamp("done_at", { withTimezone: true }),
+  /** Aturan tugas berulang (lihat `recurrenceSchema`). */
+  recurrence: jsonb("recurrence").$type<{
+    freq: "daily" | "weekly" | "monthly";
+    interval: number;
+    weekdays?: number[];
+    until?: string | null;
+    count?: number | null;
+  }>(),
+  /** Akar rangkaian tugas berulang (null = tugas pertama / tidak berulang). */
+  recurrenceParentId: uuid("recurrence_parent_id"),
   createdBy: uuid("created_by"),
   ...audit,
 });
@@ -193,4 +205,50 @@ export const projectViews = pgTable("project_views", {
   sequence: integer("sequence").notNull().default(10),
   createdBy: uuid("created_by"),
   ...audit,
+});
+
+/** Timer kerja yang sedang berjalan (satu per pengguna); dihentikan → timesheet draf. */
+export const projectTimers = pgTable("project_timers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  userId: uuid("user_id").notNull(),
+  employeeId: uuid("employee_id").notNull(),
+  projectId: uuid("project_id").notNull(),
+  taskId: uuid("task_id"),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const projectTaskWatchers = pgTable("project_task_watchers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  taskId: uuid("task_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  createdAt: audit.createdAt,
+});
+
+/** Aturan otomasi per proyek ("Ketika … maka …"). */
+export const projectAutomations = pgTable("project_automations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  projectId: uuid("project_id").notNull(),
+  name: text("name").notNull(),
+  active: boolean("active").notNull().default(true),
+  trigger: jsonb("trigger")
+    .$type<{ type: string; stageId?: string | null; days?: number | null }>()
+    .notNull(),
+  conditions: jsonb("conditions").$type<{ priorities?: string[]; tags?: string[] }>().notNull().default({}),
+  actions: jsonb("actions").$type<Record<string, unknown>[]>().notNull(),
+  runCount: integer("run_count").notNull().default(0),
+  lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+  createdBy: uuid("created_by"),
+  ...audit,
+});
+
+/** De-dup pemberitahuan/pemicu tanggal per tugas per jenis per hari. */
+export const projectTaskNotices = pgTable("project_task_notices", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  taskId: uuid("task_id").notNull(),
+  kind: text("kind").notNull(),
+  sentOn: date("sent_on").notNull(),
 });

@@ -89,7 +89,7 @@ export class ActivityService {
     tx: Db,
     entry: { resModel: string; resId: string; action: ActivityAction; changes?: unknown; message?: string },
   ) {
-    await tx.insert(schema.activityLogs).values({ ...entry, userId: currentContext().userId });
+    await tx.insert(schema.activityLogs).values({ ...entry, userId: currentContext().userId || null });
   }
 }
 
@@ -128,6 +128,27 @@ export function registerActivityGuard(model: string, guard: (tx: Db, id: string)
 const guardRecord = async (tx: Db, model: string, id: string) => {
   await RECORD_GUARDS.get(model)?.(tx, id);
 };
+
+/**
+ * Kait komentar per model: `followers` = pengguna tambahan yang diberi tahu (mis. pengikut tugas), `onComment` dijalankan
+ * setelah komentar tersimpan (mis. penulis otomatis mengikuti).
+ */
+const COMMENT_HOOKS = new Map<
+  string,
+  {
+    followers?: (tx: Db, id: string) => Promise<string[]>;
+    onComment?: (tx: Db, id: string, userId: string) => Promise<void>;
+  }
+>();
+export function registerCommentHook(
+  model: string,
+  hook: {
+    followers?: (tx: Db, id: string) => Promise<string[]>;
+    onComment?: (tx: Db, id: string, userId: string) => Promise<void>;
+  },
+) {
+  COMMENT_HOOKS.set(model, hook);
+}
 
 /** Hak baca model log aktivitas; 403 bila pemanggil tidak berhak. */
 export function activityReadPermission(model: string): Permission {
@@ -197,8 +218,10 @@ export async function postComment(
     .select({ name: schema.users.name })
     .from(schema.users)
     .where(eq(schema.users.id, ctx.userId));
-  // Pemilik dokumen & peserta diskusi: hanya yang berhak membaca dokumen.
-  const others = [doc?.owner, ...participants.map((p) => p.userId)].filter(
+  const hook = COMMENT_HOOKS.get(input.model);
+  const hookFollowers = (await hook?.followers?.(tx, input.id)) ?? [];
+  // Pemilik dokumen, peserta diskusi & pengikut: hanya yang berhak membaca dokumen.
+  const others = [doc?.owner, ...participants.map((p) => p.userId), ...hookFollowers].filter(
     (u): u is string => !!u && !mentionIds.includes(u) && u !== ctx.userId,
   );
   const followers = others.length
@@ -237,6 +260,7 @@ export async function postComment(
   const title = input.title ?? `${who} berkomentar di${docName}`;
   if (withLink.length) await notifications.notify(tx, withLink, { kind, title, body, link });
   if (withoutLink.length) await notifications.notify(tx, withoutLink, { kind, title, body, link: null });
+  await hook?.onComment?.(tx, input.id, ctx.userId);
   const notified = mentioned.length + withLink.length + withoutLink.length;
   return { ...row!, userName: me?.name ?? null, notified };
 }

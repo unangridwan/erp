@@ -106,4 +106,5 @@ export * from "./supply-insight.js";
 export * from "./alerts.js";
 export * from "./password-policy.js";
 export * from "./project-views.js";
+export * from "./project-productivity.js";
 export * from "./docs.js";

@@ -654,6 +654,7 @@ export const APPS: App[] = [
     prefixes: ["/projects", "/timesheets", "/docs"],
     menu: [
       link("Proyek", "Projects", "/projects", "project.read"),
+      link("Tugas Saya", "My Tasks", "/me/tasks", ""),
       link("Docs", "Docs", "/docs", "project.read"),
       link("Timesheet Saya", "My Timesheet", "/me/timesheets", ""),
       link("Timesheet & Persetujuan", "Timesheets & Approval", "/timesheets", "project.read"),
@@ -695,6 +696,7 @@ export const APPS: App[] = [
     prefixes: ["/me"],
     menu: [
       link("Pekerjaan Saya", "My Work", "/me/work", ""),
+      link("Tugas Saya", "My Tasks", "/me/tasks", ""),
       link("Portal Saya", "My Portal", "/me", ""),
       link("Kalender Perusahaan", "Company Calendar", "/me/calendar", ""),
       link("Timesheet Saya", "My Timesheet", "/me/timesheets", ""),

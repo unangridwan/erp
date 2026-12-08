@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { STATE_CLASS, errorText, type Project } from "../../../components/project/common";
 import { useMe } from "../../../components/me-context";
+import { TemplateDialog } from "../../../components/project/template-dialog";
 import { api } from "../../../lib/api";
 import { formatDate } from "../../../lib/format";
 import { useI18n } from "../../../lib/i18n";
@@ -20,8 +21,9 @@ export default function ProjectsPage() {
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fromTemplate, setFromTemplate] = useState(false);
   useEffect(() => {
-    const p = new URLSearchParams({ state });
+    const p = new URLSearchParams(state === "template" ? { templates: "1" } : { state });
     if (q.trim()) p.set("q", q.trim());
     api<Row[]>(`/projects?${p}`).then(setRows, (e) => setError(errorText(e)));
   }, [state, q]);
@@ -32,11 +34,17 @@ export default function ProjectsPage() {
       <header className="toolbar">
         <h1>{l("Proyek", "Projects")}</h1>
         {can(me.permissions, "project.write") && (
-          <Link className="button primary" href="/projects/new">
-            {l("Proyek baru", "New project")}
-          </Link>
+          <>
+            <Link className="button primary" href="/projects/new">
+              {l("Proyek baru", "New project")}
+            </Link>
+            <button type="button" onClick={() => setFromTemplate(true)}>
+              {l("Dari template", "From template")}
+            </button>
+          </>
         )}
       </header>
+      {fromTemplate && <TemplateDialog open onClose={() => setFromTemplate(false)} />}
       <section className="panel stack">
         <div className="inline-panel">
           <label className="field">
@@ -48,6 +56,7 @@ export default function ProjectsPage() {
                   {l(id, en)}
                 </option>
               ))}
+              <option value="template">{l("Template proyek", "Project templates")}</option>
             </select>
           </label>
           <label className="field">

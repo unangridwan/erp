@@ -541,6 +541,30 @@ memakai status bawaan perusahaan) dan field kustom.
 | `GET/POST /projects/:id/fields`, `PUT/DELETE /project-fields/:id`                                            | Field kustom                                               |
 | `POST /projects/:id/views`, `PATCH/DELETE /project-views/:id`                                                | View tersimpan (pribadi atau dibagikan)                    |
 
+**Produktivitas proyek (migrasi 0105).** **Tugas Saya** (`/me/tasks`) mengumpulkan semua tugas yang Anda pegang (atau
+punya butir checklist untuk Anda) dari semua proyek, dikelompokkan Terlambat / Hari ini / 7 hari ke depan / Nanti /
+Tanpa tanggal; centang untuk menyelesaikan, tambah cepat langsung ditugaskan ke Anda. **Timer**: tombol ▶ di tugas
+memulai timer (satu per orang; memulai yang lain menghentikan yang lama), waktunya tampil di bilah atas; saat dihentikan
+tercatat sebagai timesheet **draf** (dibulatkan 0,25 jam; timer > 12 jam wajib diisi jam sebenarnya). **Tugas
+berulang** (harian/mingguan pada hari tertentu/bulanan, sampai tanggal atau sekian kali): saat diselesaikan, kejadian
+berikutnya dibuat dengan tanggal digeser dan checklist direset. **Pengikut**: pembuat, penanggung jawab, dan yang
+berkomentar otomatis mengikuti tugas dan mendapat notifikasi perubahan status, komentar baru, dan tenggat besok
+(penjadwal per jam, `PROJECT_REMINDER_SCHEDULER=off` untuk mematikan). Tab **Otomasi** di proyek berisi aturan "Ketika
+… maka …" (pemicu: tugas dibuat, status berubah, penanggung jawab berubah, semua checklist selesai, tenggat mendekat,
+lewat tenggat; aksi: ubah status, tugaskan, prioritas, tag, pengikut, tenggat, notifikasi). **Template proyek**: tombol
+**Dari template** di daftar proyek (Implementasi Klien, Peluncuran Produk, Kampanye Marketing, atau proyek sendiri yang
+ditandai "Jadikan template") menyalin status, field, view, tugas, checklist, dependensi, otomasi, dan halaman Docs dengan
+tanggal digeser ke tanggal mulai baru. Template tidak dihitung di BI, KPI, dan peringatan.
+
+| Endpoint                                                                                | Fungsi                                       |
+| --------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `GET/POST /me/tasks`, `POST /me/tasks/:id/complete`, `POST /me/tasks/checklist/:id`     | Tugas Saya, tambah cepat, selesai, checklist |
+| `GET /me/timer`, `POST /me/timer/start/:taskId`, `POST /me/timer/stop`                  | Timer → timesheet draf                       |
+| `GET /project-tasks/:id/watchers`, `PUT /project-tasks/:id/watch`                       | Pengikut tugas                               |
+| `GET/POST /projects/:id/automations`, `PATCH/DELETE /project-automations/:id`           | Otomasi proyek                               |
+| `GET /projects/templates`, `POST /projects/from-template`, `PUT /projects/:id/template` | Template proyek                              |
+| `POST /projects/reminders/run`                                                          | Jalankan pengingat & otomasi tanggal         |
+
 **Docs/Wiki ala Notion (migrasi 0104).** Menu **Docs** (`/docs`) dan tab **Dokumen** di setiap proyek berisi halaman
 bertingkat dengan editor blok (Tiptap): ketik `/` untuk judul 1–3, daftar, checklist, kutipan, catatan berwarna
 (callout), kode, tabel, pembatas, gambar, **sematan daftar tugas proyek** (mengikuti filter view tersimpan) dan daftar

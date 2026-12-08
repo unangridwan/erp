@@ -42,6 +42,14 @@ import {
   TasksController,
 } from "./task.controller.js";
 import { TaskService } from "./task.service.js";
+import { ProjectProductivityService, ProjectReminderScheduler } from "./productivity.js";
+import {
+  MyWorkTasksController,
+  ProjectAutomationController,
+  ProjectAutomationItemController,
+  TaskWatchController,
+} from "./productivity.controller.js";
+import { NotificationsModule } from "../notifications/notifications.module.js";
 import { AccountingModule } from "../accounting/accounting.module.js";
 
 const P = schema.projects;
@@ -91,7 +99,12 @@ class ProjectsController {
 
   @Get()
   @RequirePermission("project.read")
-  list(@Query("state") state?: string, @Query("q") q?: string, @Query("partnerId") partnerId?: string) {
+  list(
+    @Query("state") state?: string,
+    @Query("q") q?: string,
+    @Query("partnerId") partnerId?: string,
+    @Query("templates") templates?: string,
+  ) {
     return this.tenantDb.run(async (tx) => {
       const rows = await tx
         .select({
@@ -108,6 +121,7 @@ class ProjectsController {
         .where(
           and(
             eq(P.companyId, currentContext().companyId),
+            eq(P.isTemplate, templates === "1"),
             state && state !== "all" ? eq(P.state, state as "active") : undefined,
             q ? or(ilike(P.name, `%${q}%`), ilike(P.code, `%${q}%`)) : undefined,
             partnerId && /^[0-9a-f-]{36}$/i.test(partnerId) ? eq(P.partnerId, partnerId) : undefined,
@@ -611,9 +625,11 @@ class MyTimesheetsController {
 }
 
 @Module({
-  imports: [AccountingModule],
+  imports: [AccountingModule, NotificationsModule],
   controllers: [
     StagesController,
+    // Sebelum ProjectsController: rute tetap (/projects/templates) didahulukan dari /projects/:id.
+    ProjectAutomationController,
     ProjectsController,
     ProjectBoardController,
     TasksController,
@@ -622,8 +638,19 @@ class MyTimesheetsController {
     TimesheetsController,
     MyTimesheetsController,
     ProjectBillingController,
+    MyWorkTasksController,
+    TaskWatchController,
+    ProjectAutomationItemController,
   ],
-  providers: [ProjectService, ProjectBillingService, TaskService, SequenceService, ActivityService],
-  exports: [ProjectService, TaskService],
+  providers: [
+    ProjectService,
+    ProjectBillingService,
+    TaskService,
+    SequenceService,
+    ActivityService,
+    ProjectProductivityService,
+    ProjectReminderScheduler,
+  ],
+  exports: [ProjectService, TaskService, ProjectProductivityService],
 })
 export class ProjectModule {}
