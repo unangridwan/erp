@@ -370,6 +370,8 @@ export const docPageCreateSchema = z.object({
   icon: icon.optional(),
   parentId: z.string().uuid().nullable().optional(),
   projectId: z.string().uuid().nullable().optional(),
+  /** Halaman milik ruang kerja proyek (tidak bersamaan dengan `projectId`). */
+  spaceId: z.string().uuid().nullable().optional(),
   /** Template bawaan (`DOC_TEMPLATES.key`) atau halaman template (`fromPageId`). */
   template: z.string().max(40).optional(),
   fromPageId: z.string().uuid().optional(),

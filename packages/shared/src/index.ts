@@ -107,4 +107,5 @@ export * from "./alerts.js";
 export * from "./password-policy.js";
 export * from "./project-views.js";
 export * from "./project-productivity.js";
+export * from "./project-spaces.js";
 export * from "./docs.js";

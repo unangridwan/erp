@@ -50,6 +50,7 @@ import { QualityModule } from "./quality/quality.module.js";
 import { MaintenanceModule } from "./maintenance/maintenance.module.js";
 import { SupportModule } from "./support/support.module.js";
 import { ProjectModule } from "./project/project.module.js";
+import { ProjectPortalModule } from "./project/project-portal.module.js";
 import { PosModule } from "./pos/pos.module.js";
 import { DmsModule } from "./dms/dms.module.js";
 import { DocsModule } from "./docs/docs.module.js";
@@ -130,6 +131,7 @@ import { WebhookService } from "./oauth/webhook.service.js";
     MaintenanceModule,
     SupportModule,
     ProjectModule,
+    ProjectPortalModule,
     PosModule,
     DmsModule,
     DocsModule,

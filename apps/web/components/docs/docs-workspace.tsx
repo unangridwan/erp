@@ -57,16 +57,20 @@ const fmtTime = (iso: string, locale: string) =>
  */
 export function DocsWorkspace({
   projectId,
+  spaceId,
   pageId: initialPage,
 }: {
   projectId?: string;
+  /** Halaman milik ruang kerja (tab Dokumen ruang). */
+  spaceId?: string;
   pageId?: string | null;
 }) {
   const { l } = useI18n();
   const router = useRouter();
-  const embedded = !!projectId;
+  const embedded = !!projectId || !!spaceId;
   const [pageId, setPageId] = useState<string | null>(initialPage ?? null);
   const [scope, setScope] = useState<string | null>(projectId ?? null);
+  const [space, setSpace] = useState<string | null>(spaceId ?? null);
   const [tree, setTree] = useState<TreePage[] | null>(null);
   const [filter, setFilter] = useState("");
   const [creating, setCreating] = useState<{ parentId: string | null } | null>(null);
@@ -76,8 +80,13 @@ export function DocsWorkspace({
   useEffect(() => setPageId(initialPage ?? null), [initialPage]);
 
   const hrefOf: HrefOf = useCallback(
-    (id) => (embedded ? `/projects/${projectId}?tab=docs&page=${id}` : `/docs/${id}`),
-    [embedded, projectId],
+    (id) =>
+      projectId
+        ? `/projects/${projectId}?tab=docs&page=${id}`
+        : spaceId
+          ? `/projects/spaces/${spaceId}?tab=docs&page=${id}`
+          : `/docs/${id}`,
+    [projectId, spaceId],
   );
   const open = useCallback(
     (id: string | null) => {
@@ -96,6 +105,7 @@ export function DocsWorkspace({
   const loadTree = useCallback(async () => {
     const q = new URLSearchParams();
     if (scope) q.set("projectId", scope);
+    else if (space) q.set("spaceId", space);
     if (archived) q.set("archived", "1");
     try {
       setTree(await api<TreePage[]>(`/docs/pages?${q}`));
@@ -103,7 +113,7 @@ export function DocsWorkspace({
       toast.error(errorText(e));
       setTree([]);
     }
-  }, [scope, archived]);
+  }, [scope, space, archived]);
   useEffect(() => {
     void loadTree();
   }, [loadTree]);
@@ -116,6 +126,7 @@ export function DocsWorkspace({
           title: "",
           parentId: input.parentId,
           projectId: input.parentId ? undefined : scope,
+          spaceId: input.parentId || scope ? undefined : space,
           template: input.template,
           fromPageId: input.fromPageId,
         },
@@ -147,6 +158,10 @@ export function DocsWorkspace({
           {scope && !embedded ? (
             <Link href={`/projects/${scope}?tab=docs`} className="small">
               ← {l("Dokumen proyek", "Project docs")}
+            </Link>
+          ) : space && !embedded ? (
+            <Link href={`/projects/spaces/${space}?tab=docs`} className="small">
+              ← {l("Dokumen ruang", "Space docs")}
             </Link>
           ) : (
             !embedded && (
@@ -235,7 +250,11 @@ export function DocsWorkspace({
             id={pageId}
             hrefOf={hrefOf}
             onOpen={open}
-            onScope={(p) => !embedded && setScope(p)}
+            onScope={(p, s) => {
+              if (embedded) return;
+              setScope(p);
+              setSpace(s);
+            }}
             onTreeChange={() => void loadTree()}
           />
         ) : embedded ? (
@@ -462,7 +481,7 @@ function PageView({
   id: string;
   hrefOf: HrefOf;
   onOpen: (id: string | null) => void;
-  onScope: (projectId: string | null) => void;
+  onScope: (projectId: string | null, spaceId: string | null) => void;
   onTreeChange: () => void;
 }) {
   const { l, locale } = useI18n();
@@ -493,7 +512,7 @@ function PageView({
       setState("saved");
       setConflict(null);
       setEditorKey((k) => k + 1);
-      onScope(p.projectId);
+      onScope(p.projectId, p.spaceId);
     } catch (e) {
       setFailed(errorText(e));
     }

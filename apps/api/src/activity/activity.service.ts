@@ -150,6 +150,28 @@ export function registerCommentHook(
   COMMENT_HOOKS.set(model, hook);
 }
 
+/**
+ * Saringan pembaca per catatan (mis. proyek privat): dari daftar pengguna, kembalikan yang boleh melihat catatan itu.
+ * Dipakai untuk saran & validasi @mention dan penerima notifikasi komentar.
+ */
+const READER_FILTERS = new Map<string, (tx: Db, id: string, userIds: string[]) => Promise<Set<string>>>();
+export function registerReaderFilter(
+  model: string,
+  filter: (tx: Db, id: string, userIds: string[]) => Promise<Set<string>>,
+) {
+  READER_FILTERS.set(model, filter);
+}
+async function onlyReaders<R extends { id: string }>(tx: Db, model: string, id: string, rows: R[]) {
+  const filter = READER_FILTERS.get(model);
+  if (!filter || !rows.length) return rows;
+  const ok = await filter(
+    tx,
+    id,
+    rows.map((r) => r.id),
+  );
+  return rows.filter((r) => ok.has(r.id));
+}
+
 /** Hak baca model log aktivitas; 403 bila pemanggil tidak berhak. */
 export function activityReadPermission(model: string): Permission {
   const required = ACTIVITY_READ.get(model);
@@ -191,7 +213,9 @@ export async function postComment(
   const ctx = currentContext();
   const doc = await discussDoc(tx, input.model, input.id);
   const mentionIds = [...new Set(input.mentions)];
-  const mentioned = await companyReaders(tx, ctx.companyId, input.required, { ids: mentionIds });
+  const readers = async (ids: string[]) =>
+    onlyReaders(tx, input.model, input.id, await companyReaders(tx, ctx.companyId, input.required, { ids }));
+  const mentioned = await readers(mentionIds);
   if (mentioned.length !== mentionIds.length)
     throw new BadRequestException("Orang yang disebut tidak bisa melihat dokumen ini");
   const meta: CommentMeta = {
@@ -224,16 +248,14 @@ export async function postComment(
   const others = [doc?.owner, ...participants.map((p) => p.userId), ...hookFollowers].filter(
     (u): u is string => !!u && !mentionIds.includes(u) && u !== ctx.userId,
   );
-  const followers = others.length
-    ? await companyReaders(tx, ctx.companyId, input.required, { ids: [...new Set(others)] })
-    : [];
+  const followers = others.length ? await readers([...new Set(others)]) : [];
   // Penerima pengingat (pemegang & manajer departemen) cukup terdaftar di perusahaan; yang tidak berhak membaca
   // dokumen tetap mendapat isi pengingat tanpa tautan.
   const known = new Set([...mentionIds, ...followers.map((f) => f.id), ctx.userId]);
   const extraIds = [...new Set(input.notify ?? [])].filter((u) => !known.has(u));
   const extra = extraIds.length ? await companyReaders(tx, ctx.companyId, null, { ids: extraIds }) : [];
   const extraReaders = extraIds.length
-    ? new Set((await companyReaders(tx, ctx.companyId, input.required, { ids: extraIds })).map((r) => r.id))
+    ? new Set((await readers(extraIds)).map((r) => r.id))
     : new Set<string>();
   const link =
     recordHref(input.model, input.id) ?? (input.model === "applicant" ? `/hr/recruitment/${input.id}` : null);
@@ -274,19 +296,20 @@ export class ActivityController {
 
   /** Orang yang bisa disebut (@mention) di dokumen: pengguna lain di perusahaan aktif yang berhak membacanya. */
   @Get(":model/:id/people")
-  people(@Param("model") model: string, @Param("id", ParseUUIDPipe) _id: string, @Query("q") q?: string) {
+  people(@Param("model") model: string, @Param("id", ParseUUIDPipe) id: string, @Query("q") q?: string) {
     const required = activityReadPermission(model);
-    return this.tenantDb.run((tx) =>
-      companyReaders(tx, currentContext().companyId, required, {
+    return this.tenantDb.run(async (tx) => {
+      await guardRecord(tx, model, id);
+      const rows = await companyReaders(tx, currentContext().companyId, required, {
         q: q?.trim().slice(0, 60) || undefined,
-        limit: 21,
-      }).then((rows) =>
-        rows
-          .filter((r) => r.id !== currentContext().userId)
-          .slice(0, 20)
-          .map((r) => ({ id: r.id, name: r.name, department: r.department })),
-      ),
-    );
+        // Dengan saringan per catatan, ambil lebih banyak dulu supaya hasil akhirnya tidak kosong.
+        limit: READER_FILTERS.has(model) ? undefined : 21,
+      });
+      return (await onlyReaders(tx, model, id, rows))
+        .filter((r) => r.id !== currentContext().userId)
+        .slice(0, 20)
+        .map((r) => ({ id: r.id, name: r.name, department: r.department }));
+    });
   }
 
   /** Komentar pengguna di dokumen, dengan @mention → notifikasi. */

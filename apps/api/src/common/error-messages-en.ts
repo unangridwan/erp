@@ -1720,4 +1720,31 @@ export const MESSAGES_EN: Record<string, string> = {
   "Proyek ini bukan template": "This project is not a template",
   "Isi jumlah hari sebelum tenggat": "Enter the number of days before the deadline",
   "Pilih satu template": "Choose one template",
+  "Akses Anda di halaman ini hanya lihat & komentar": "Your access to this page is view & comment only",
+  "Pilih proyek atau ruang, bukan keduanya": "Choose a project or a space, not both",
+  "Akses Anda di proyek ini hanya lihat & komentar": "Your access to this project is view & comment only",
+  "Akses Anda di ruang ini hanya lihat & komentar": "Your access to this space is view & comment only",
+  "Hanya pemilik ruang yang bisa melakukan ini": "Only space owners can do this",
+  "Hanya pengelola proyek yang bisa mengganti manajer": "Only project owners can change the manager",
+  "Hanya pengelola proyek yang bisa mengubah anggota proyek terbatas":
+    "Only project owners can change members of a restricted project",
+  "Ruang tidak ditemukan": "Space not found",
+  "Folder tidak ditemukan di ruang ini": "Folder not found in this space",
+  "Ruang bawaan tidak bisa dihapus": "The default space can't be deleted",
+  "Ruang masih berisi proyek atau halaman; pindahkan atau hapus dulu":
+    "The space still contains projects or pages; move or delete them first",
+  "Hanya pengelola proyek yang bisa mengatur akses & letak proyek":
+    "Only project owners can manage project access & location",
+  "Tamu tidak ditemukan": "Guest not found",
+  "Tugas ini tidak ditampilkan ke tamu portal": "This task is not shown to portal guests",
+  "Akses Anda di proyek ini hanya melihat": "Your access to this project is view only",
+  "Nama ruang sudah dipakai": "Space name is already used",
+  "Ruang bawaan selalu terbuka untuk perusahaan": "The default space is always open to the company",
+  "Pengguna tidak ditemukan atau tidak punya hak baca proyek":
+    "User not found or has no project read permission",
+  "Anda harus tetap menjadi pemilik ruang ini": "You must remain an owner of this space",
+  "Nama folder sudah dipakai di ruang ini": "Folder name is already used in this space",
+  "Tamu proyek harus kontak pelanggan": "Project guests must be customer contacts",
+  "Belum punya akses ke proyek ini: {}": "No access to this project yet: {0}",
+  "Pengguna ganda": "Duplicate user",
 };

@@ -19,6 +19,7 @@ import {
   StatusDot,
   TagsCell,
 } from "./cells";
+import { GuestThread } from "./guest-thread";
 import { RecurrenceCell, WatchButton } from "./task-extras";
 import { TimerButton } from "../timer";
 import type { Board, BoardTask, TaskPatch } from "./types";
@@ -494,6 +495,12 @@ export function TaskDetail({
         </div>
       )}
 
+      <GuestThread
+        taskId={t.id}
+        version={version}
+        disabled={ro}
+        onToggle={(visibleToGuest) => void patch({ visibleToGuest })}
+      />
       <RecordDocuments model="project_task" id={t.id} />
       <Chatter model="project_task" id={t.id} version={version} labels={{}} />
     </div>

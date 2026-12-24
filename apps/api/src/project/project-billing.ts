@@ -24,6 +24,7 @@ import { RequirePermission } from "../auth/decorators.js";
 import { TenantDb } from "../common/database.js";
 import { currentContext } from "../common/request-context.js";
 import { parse } from "../common/zod.js";
+import { canSeeProject } from "./project-access.js";
 import { ProjectService, type Project } from "./project.service.js";
 
 const P = schema.projects;
@@ -330,7 +331,7 @@ export class ProjectBillingController {
   createMilestone(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
     const input = parse(projectMilestoneSchema, body);
     return this.tenantDb.run(async (tx) => {
-      await this.projects.find(tx, id);
+      this.projects.assertEdit(await this.projects.find(tx, id));
       const [row] = await tx
         .insert(MS)
         .values({
@@ -480,6 +481,7 @@ export class ProjectBillingController {
         .where(
           and(
             eq(P.companyId, currentContext().companyId),
+            canSeeProject(P.id),
             state && state !== "all" ? eq(P.state, state as "active") : undefined,
           ),
         )
@@ -522,6 +524,7 @@ export class ProjectBillingController {
       .innerJoin(P, eq(P.id, MS.projectId))
       .where(and(eq(MS.id, id), eq(P.companyId, currentContext().companyId)));
     if (!row) throw new NotFoundException("Milestone tidak ditemukan");
+    this.projects.assertEdit(await this.projects.find(tx, row.m.projectId));
     return row.m;
   }
 

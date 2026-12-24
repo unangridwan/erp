@@ -23,6 +23,14 @@ interface Order {
   amountTotal: string;
   companyName: string;
 }
+interface PortalProject {
+  id: string;
+  code: string;
+  name: string;
+  companyName: string;
+  tasks: number;
+  tasksDone: number;
+}
 interface Invoice {
   id: string;
   name: string;
@@ -40,6 +48,7 @@ export default function PortalHome() {
   const { l, locale } = useI18n();
   const [me, setMe] = useState<Me | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [projects, setProjects] = useState<PortalProject[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,8 +58,10 @@ export default function PortalHome() {
       portalApi<Me>("/portal/me"),
       portalApi<Order[]>("/portal/orders"),
       portalApi<Invoice[]>("/portal/invoices"),
+      portalApi<PortalProject[]>("/portal/projects"),
     ])
-      .then(([m, o, i]) => {
+      .then(([m, o, i, p]) => {
+        setProjects(p);
         setMe(m);
         setOrders(o);
         setInvoices(i);
@@ -82,6 +93,24 @@ export default function PortalHome() {
           <p>
             {l("Sisa tagihan", "Outstanding balance")}: <strong>{money(me.openBalance, locale)}</strong>
           </p>
+        </section>
+      )}
+      {projects.length > 0 && (
+        <section className="panel">
+          <h2>{l("Proyek", "Projects")}</h2>
+          <ul className="portal-tasks">
+            {projects.map((p) => (
+              <li key={p.id}>
+                <Link href={`/portal/projects/${p.id}`}>
+                  <strong>{p.code}</strong> {p.name}
+                </Link>
+                <small className="muted">
+                  {p.companyName} ·{" "}
+                  {l(`${p.tasksDone}/${p.tasks} tugas selesai`, `${p.tasksDone}/${p.tasks} tasks done`)}
+                </small>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       <h2>{l("Penawaran & pesanan", "Quotations & orders")}</h2>

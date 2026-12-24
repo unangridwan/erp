@@ -3,7 +3,6 @@ import {
   Body,
   Controller,
   Delete,
-  ForbiddenException,
   Get,
   HttpCode,
   Inject,
@@ -17,7 +16,8 @@ import {
 } from "@nestjs/common";
 import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, or, schema, sql, type Db } from "@erp/db";
 import {
-  hasPermission,
+  ACCESS_LEVEL,
+  projectPlaceSchema,
   projectMembersSchema,
   projectSchema,
   projectStageSchema,
@@ -33,7 +33,8 @@ import { TenantDb } from "../common/database.js";
 import { currentContext } from "../common/request-context.js";
 import { parse } from "../common/zod.js";
 import { SequenceService } from "../sequences/sequence.service.js";
-import { ProjectService, type Project } from "./project.service.js";
+import { canSeeProject, projectRole, spaceRole } from "./project-access.js";
+import { ProjectService } from "./project.service.js";
 import { ProjectBillingController, ProjectBillingService } from "./project-billing.js";
 import {
   ProjectBoardController,
@@ -49,6 +50,14 @@ import {
   ProjectAutomationItemController,
   TaskWatchController,
 } from "./productivity.controller.js";
+import {
+  ProjectAccessController,
+  ProjectSpacesController,
+  TaskGuestController,
+} from "./spaces.controller.js";
+import { ProjectSpaceService } from "./spaces.js";
+import { WorkloadService } from "./workload.js";
+import { WorkCalendarService } from "../hr/work-calendar.service.js";
 import { NotificationsModule } from "../notifications/notifications.module.js";
 import { AccountingModule } from "../accounting/accounting.module.js";
 
@@ -104,11 +113,19 @@ class ProjectsController {
     @Query("q") q?: string,
     @Query("partnerId") partnerId?: string,
     @Query("templates") templates?: string,
+    @Query("spaceId") spaceId?: string,
+    @Query("folderId") folderId?: string,
   ) {
+    const uuid = (v?: string) => (v && /^[0-9a-f-]{36}$/i.test(v) ? v : null);
     return this.tenantDb.run(async (tx) => {
       const rows = await tx
         .select({
           project: P,
+          // Nama ruang privat tidak dibocorkan ke orang yang hanya diberi akses per proyek.
+          spaceName: sql<
+            string | null
+          >`case when ${spaceRole(P.spaceId)} > 0 then ${schema.projectSpaces.name} end`,
+          favorite: sql<boolean>`exists (select 1 from project_favorites f where f.project_id = ${P.id} and f.user_id = ${currentContext().userId || null}::uuid)`,
           partnerName: schema.partners.name,
           managerName: schema.users.name,
           tasks: sql<number>`(select count(*)::int from ${T} t where t.project_id = ${P.id})`,
@@ -118,9 +135,13 @@ class ProjectsController {
         .from(P)
         .leftJoin(schema.partners, eq(schema.partners.id, P.partnerId))
         .leftJoin(schema.users, eq(schema.users.id, P.managerId))
+        .leftJoin(schema.projectSpaces, eq(schema.projectSpaces.id, P.spaceId))
         .where(
           and(
             eq(P.companyId, currentContext().companyId),
+            canSeeProject(P.id),
+            uuid(spaceId) ? eq(P.spaceId, uuid(spaceId)!) : undefined,
+            uuid(folderId) ? eq(P.folderId, uuid(folderId)!) : undefined,
             eq(P.isTemplate, templates === "1"),
             state && state !== "all" ? eq(P.state, state as "active") : undefined,
             q ? or(ilike(P.name, `%${q}%`), ilike(P.code, `%${q}%`)) : undefined,
@@ -130,6 +151,8 @@ class ProjectsController {
         .orderBy(desc(P.createdAt));
       return rows.map((r) => ({
         ...r.project,
+        spaceName: r.spaceName,
+        favorite: r.favorite,
         partnerName: r.partnerName,
         managerName: r.managerName,
         tasks: r.tasks,
@@ -149,7 +172,10 @@ class ProjectsController {
   @RequirePermission("project.write")
   create(@Body() body: unknown) {
     const input = parse(projectSchema, body);
-    return this.tenantDb.run(async (tx) => this.detail(tx, (await this.projects.create(tx, input)).id));
+    const place = parse(projectPlaceSchema, body);
+    return this.tenantDb.run(async (tx) =>
+      this.detail(tx, (await this.projects.create(tx, input, place)).id),
+    );
   }
 
   @Put(":id")
@@ -158,7 +184,15 @@ class ProjectsController {
     const input = parse(projectSchema, body);
     return this.tenantDb.run(async (tx) => {
       const current = await this.projects.find(tx, id);
-      this.assertManage(current);
+      this.projects.assertEdit(current);
+      // Di proyek/ruang terbatas, manajer = akses penuh, jadi hanya pengelola yang boleh menggantinya.
+      if (
+        current.restricted &&
+        input.managerId &&
+        input.managerId !== current.managerId &&
+        !this.projects.canManage(current)
+      )
+        throw fieldError("managerId", "Hanya pengelola proyek yang bisa mengganti manajer");
       await this.projects.validate(tx, input);
       const code = input.code?.trim() || current.code;
       if (code !== current.code) {
@@ -177,6 +211,7 @@ class ProjectsController {
           updatedAt: sql`now()`,
         })
         .where(eq(P.id, id));
+      if (current.restricted) await this.projects.keepAccessIf(tx, id, current.accessRole);
       await this.activity.log(tx, { resModel: "project", resId: id, action: "update" });
       return this.detail(tx, id);
     });
@@ -203,7 +238,9 @@ class ProjectsController {
     const input = parse(projectMembersSchema, body);
     return this.tenantDb.run(async (tx) => {
       const project = await this.projects.find(tx, id);
-      this.assertManage(project);
+      this.projects.assertEdit(project);
+      if (project.restricted && !this.projects.canManage(project))
+        throw fieldError("members", "Hanya pengelola proyek yang bisa mengubah anggota proyek terbatas");
       const ids = input.members.map((m) => m.employeeId);
       if (ids.length) {
         const found = await tx
@@ -240,11 +277,6 @@ class ProjectsController {
     return this.tenantDb.run(async (tx) => this.projects.summary(tx, await this.projects.find(tx, id)));
   }
 
-  private assertManage(project: Project) {
-    if (!this.projects.canManage(project) && !hasPermission(currentContext().permissions, "project.write"))
-      throw new ForbiddenException("Tidak berhak mengubah proyek ini");
-  }
-
   private async detail(tx: Db, id: string) {
     const project = await this.projects.find(tx, id);
     const members = await tx
@@ -253,6 +285,30 @@ class ProjectsController {
       .innerJoin(E, eq(E.id, PM.employeeId))
       .where(eq(PM.projectId, id))
       .orderBy(asc(E.name));
+    const [space] = project.spaceId
+      ? await tx
+          .select({ id: schema.projectSpaces.id, name: schema.projectSpaces.name })
+          .from(schema.projectSpaces)
+          .where(
+            and(eq(schema.projectSpaces.id, project.spaceId), sql`${spaceRole(schema.projectSpaces.id)} > 0`),
+          )
+      : [];
+    const [folder] =
+      space && project.folderId
+        ? await tx
+            .select({ id: schema.projectFolders.id, name: schema.projectFolders.name })
+            .from(schema.projectFolders)
+            .where(eq(schema.projectFolders.id, project.folderId))
+        : [];
+    const [favorite] = await tx
+      .select({ id: schema.projectFavorites.id })
+      .from(schema.projectFavorites)
+      .where(
+        and(
+          eq(schema.projectFavorites.projectId, id),
+          eq(schema.projectFavorites.userId, currentContext().userId),
+        ),
+      );
     const [partner] = project.partnerId
       ? await tx
           .select({ name: schema.partners.name })
@@ -270,6 +326,10 @@ class ProjectsController {
       partnerName: partner?.name ?? null,
       managerName: manager?.name ?? null,
       canManage: this.projects.canManage(project),
+      canEdit: this.projects.canEdit(project),
+      favorite: !!favorite,
+      space: space ?? null,
+      folder: folder ?? null,
       members: members.map((m) => ({
         ...m.member,
         name: m.name,
@@ -303,6 +363,7 @@ class TimesheetsController {
         tx,
         and(
           eq(TS.companyId, currentContext().companyId),
+          canSeeProject(TS.projectId),
           from && ISO.test(from) ? gte(TS.date, from) : undefined,
           to && ISO.test(to) ? lte(TS.date, to) : undefined,
           projectId && uuid.test(projectId) ? eq(TS.projectId, projectId) : undefined,
@@ -324,7 +385,7 @@ class TimesheetsController {
         and(
           eq(TS.companyId, ctx.companyId),
           eq(TS.state, "submitted"),
-          hasPermission(ctx.permissions, "project.manage") ? undefined : eq(P.managerId, ctx.userId),
+          sql`${projectRole(P.id)} >= ${ACCESS_LEVEL.owner}`,
         ),
       );
     });
@@ -630,6 +691,8 @@ class MyTimesheetsController {
     StagesController,
     // Sebelum ProjectsController: rute tetap (/projects/templates) didahulukan dari /projects/:id.
     ProjectAutomationController,
+    ProjectAccessController,
+    ProjectSpacesController,
     ProjectsController,
     ProjectBoardController,
     TasksController,
@@ -640,6 +703,7 @@ class MyTimesheetsController {
     ProjectBillingController,
     MyWorkTasksController,
     TaskWatchController,
+    TaskGuestController,
     ProjectAutomationItemController,
   ],
   providers: [
@@ -650,7 +714,10 @@ class MyTimesheetsController {
     ActivityService,
     ProjectProductivityService,
     ProjectReminderScheduler,
+    ProjectSpaceService,
+    WorkloadService,
+    WorkCalendarService,
   ],
-  exports: [ProjectService, TaskService, ProjectProductivityService],
+  exports: [ProjectService, TaskService, ProjectProductivityService, ProjectSpaceService],
 })
 export class ProjectModule {}

@@ -655,6 +655,7 @@ export const APPS: App[] = [
     menu: [
       link("Proyek", "Projects", "/projects", "project.read"),
       link("Tugas Saya", "My Tasks", "/me/tasks", ""),
+      link("Beban Kerja", "Workload", "/projects/workload", "project.read"),
       link("Docs", "Docs", "/docs", "project.read"),
       link("Timesheet Saya", "My Timesheet", "/me/timesheets", ""),
       link("Timesheet & Persetujuan", "Timesheets & Approval", "/timesheets", "project.read"),

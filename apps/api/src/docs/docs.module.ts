@@ -32,6 +32,7 @@ registerActivityModel("doc_page", "project.read");
 
 const treeQuery = z.object({
   projectId: z.string().uuid().optional(),
+  spaceId: z.string().uuid().optional(),
   archived: z.enum(["1", "0", "true", "false"]).optional(),
 });
 const qQuery = z.object({ q: z.string().max(200).default("") });
@@ -50,7 +51,11 @@ export class DocsController {
   tree(@Query() query: unknown) {
     const q = parse(treeQuery, query);
     return this.tenantDb.run((tx) =>
-      this.docs.tree(tx, { projectId: q.projectId, archived: q.archived === "1" || q.archived === "true" }),
+      this.docs.tree(tx, {
+        projectId: q.projectId,
+        spaceId: q.spaceId,
+        archived: q.archived === "1" || q.archived === "true",
+      }),
     );
   }
 

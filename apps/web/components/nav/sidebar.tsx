@@ -18,9 +18,11 @@ import {
   type MenuLink,
 } from "../../lib/apps";
 import { useI18n } from "../../lib/i18n";
+import { can } from "../../lib/resources";
 import { useFavorites, useRecent } from "../../lib/recent";
 import { AppIcon, AppsGlyph } from "../app-icon";
 import { AppLauncher } from "./app-launcher";
+import { ProjectTreeNav } from "./project-tree";
 import { useNavPrefsVersion } from "./use-nav-prefs";
 
 const initials = (name: string) =>
@@ -369,6 +371,7 @@ export function Sidebar({
                 )}
               </>
             )}
+            {app?.id === "project" && can(me.permissions, "project.read") && <ProjectTreeNav query={query} />}
           </nav>
         </div>
       </aside>

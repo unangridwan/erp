@@ -20,6 +20,7 @@ export interface DocPage {
   id: string;
   companyId: string;
   projectId: string | null;
+  spaceId: string | null;
   parentId: string | null;
   title: string;
   icon: string | null;

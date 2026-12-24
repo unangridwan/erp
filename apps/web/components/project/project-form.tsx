@@ -2,11 +2,13 @@
 
 import { PROJECT_BILLING_LABEL, PROJECT_STATE_LABEL } from "@erp/shared";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { RefSelect } from "../ref-select";
 import { errorText, type Project } from "./common";
+import { PlaceFields } from "./place-fields";
+import { projectTreeChanged } from "./spaces-api";
 
 type Form = Record<
   | "code"
@@ -54,6 +56,13 @@ export function ProjectForm({
   const { l } = useI18n();
   const router = useRouter();
   const [form, setForm] = useState<Form>(() => fromProject(project));
+  // Ruang & privasi hanya diisi saat membuat; sesudahnya diatur di tab Akses.
+  const [place, setPlace] = useState({ spaceId: "", folderId: "" });
+  const [isPrivate, setIsPrivate] = useState(false);
+  useEffect(() => {
+    const spaceId = new URLSearchParams(window.location.search).get("space");
+    if (!project && spaceId) setPlace({ spaceId, folderId: "" });
+  }, [project]);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const set = (k: keyof Form) => (v: string) => {
@@ -67,9 +76,20 @@ export function ProjectForm({
     try {
       const p = await api<Project>(project ? `/projects/${project.id}` : "/projects", {
         method: project ? "PUT" : "POST",
-        body: { ...body, name: form.name },
+        body: {
+          ...body,
+          name: form.name,
+          ...(project
+            ? {}
+            : {
+                spaceId: place.spaceId || null,
+                folderId: place.folderId || null,
+                privacy: isPrivate ? "private" : "space",
+              }),
+        },
       });
       setSaved(true);
+      projectTreeChanged();
       if (!project) router.replace(`/projects/${p.id}`);
       onSaved?.(p);
     } catch (err) {
@@ -87,6 +107,7 @@ export function ProjectForm({
       <div className="inline-panel">
         {input("name", l("Nama proyek *", "Project name *"), { required: true })}
         {input("code", l("Kode (kosong = otomatis)", "Code (empty = automatic)"))}
+        {!project && <PlaceFields {...place} onChange={setPlace} />}
         <label className="field">
           <span>{l("Pelanggan", "Customer")}</span>
           <RefSelect
@@ -162,6 +183,15 @@ export function ProjectForm({
           onChange={(e) => set("description")(e.target.value)}
         />
       </label>
+      {!project && (
+        <label className="check">
+          <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} /> 🔒{" "}
+          {l(
+            "Privat: hanya saya, anggota proyek, dan orang yang diberi akses",
+            "Private: only me, project members, and people given access",
+          )}
+        </label>
+      )}
       {error && (
         <p className="error" role="alert">
           {error}

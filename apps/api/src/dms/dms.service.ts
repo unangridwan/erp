@@ -25,6 +25,7 @@ import type { z } from "zod";
 import { fieldError } from "../accounting/context.js";
 import { ActivityService, registerActivityGuard } from "../activity/activity.service.js";
 import { currentContext } from "../common/request-context.js";
+import { canSeeLinkedRecord } from "../project/project-access.js";
 import { SequenceService } from "../sequences/sequence.service.js";
 import { blobKey, type ObjectStore } from "./object-store.js";
 
@@ -386,6 +387,10 @@ export class DmsService {
         and(
           eq(D.companyId, currentContext().companyId),
           inArray(D.folderId, readable),
+          or(
+            sql`${D.ownerId} = ${currentContext().userId || null}::uuid`,
+            canSeeLinkedRecord(D.resModel, D.resId),
+          ),
           q.trash ? isNotNull(D.deletedAt) : isNull(D.deletedAt),
           q.folderId ? eq(D.folderId, q.folderId) : undefined,
           q.kind ? eq(D.kind, q.kind) : undefined,
@@ -425,7 +430,17 @@ export class DmsService {
     const [doc] = await tx
       .select()
       .from(D)
-      .where(and(eq(D.id, id), eq(D.companyId, currentContext().companyId)));
+      .where(
+        and(
+          eq(D.id, id),
+          eq(D.companyId, currentContext().companyId),
+          // Lampiran proyek/tugas privat hanya untuk yang bisa membuka proyeknya (atau pemilik dokumen).
+          or(
+            sql`${D.ownerId} = ${currentContext().userId || null}::uuid`,
+            canSeeLinkedRecord(D.resModel, D.resId),
+          ),
+        ),
+      );
     if (!doc || (doc.deletedAt && !opts.trash)) throw new NotFoundException("Dokumen tidak ditemukan");
     const { folder, acc } = await this.folderLevel(tx, doc.folderId, need);
     return { doc, folder, level: acc.level(doc.folderId) };

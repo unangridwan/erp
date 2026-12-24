@@ -7,6 +7,7 @@ export const docPages = pgTable("doc_pages", {
   tenantId: tenantId(),
   companyId: uuid("company_id").notNull(),
   projectId: uuid("project_id"),
+  spaceId: uuid("space_id"),
   parentId: uuid("parent_id"),
   title: text("title").notNull().default(""),
   icon: text("icon"),

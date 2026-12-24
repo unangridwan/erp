@@ -414,6 +414,9 @@ export const projectFromTemplateSchema = z
     /** Salin anggota & penanggung jawab tugas (template proyek saja). */
     includeMembers: z.boolean().default(true),
     includeDocs: z.boolean().default(true),
+    /** Letak proyek baru; kosong = ruang proyek template (bila boleh) atau ruang bawaan. */
+    spaceId: uuid.nullish(),
+    folderId: uuid.nullish(),
   })
   .superRefine((v, ctx) => {
     if (!v.template === !v.sourceId)

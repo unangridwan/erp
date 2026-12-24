@@ -37,6 +37,7 @@ import { FlowService } from "../flow/flow.service.js";
 import { HrModule } from "../hr/hr.module.js";
 import { ScheduleService } from "../hr/schedule.service.js";
 import { ReportsModule, ReportsService } from "../reports/reports.module.js";
+import { canSeeProject, projectRole } from "../project/project-access.js";
 import { AutoGoalService, ScorecardController } from "./scorecard.js";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -287,11 +288,10 @@ export class MyWorkController {
   private async projectWork(tx: Db, userId: string, companyId: string, today: string) {
     const [me] = await tx.execute<{ id: string }>(sql`
       select id from employees where user_id = ${userId} and company_id = ${companyId} and active limit 1`);
-    const manage = hasPermission(currentContext().permissions, "project.manage");
     const [pending] = await tx.execute<{ n: number }>(sql`
       select count(*)::int as n from timesheets t join projects p on p.id = t.project_id
       where t.company_id = ${companyId} and t.state = 'submitted'
-        and (${manage} or p.manager_id = ${userId})
+        and ${projectRole(sql`p.id`)} >= 3
         and ${me ? sql`t.employee_id <> ${me.id}` : sql`true`}`);
     const toApprove = pending?.n ?? 0;
     if (!me) return toApprove ? { tasks: [], week: null, toApprove } : null;
@@ -309,7 +309,7 @@ export class MyWorkController {
           k.date_deadline::text as deadline
         from project_tasks k join projects p on p.id = k.project_id left join project_stages s on s.id = k.stage_id
         where k.assignee_id = ${me.id} and p.company_id = ${companyId} and p.state in ('active', 'on_hold')
-          and not p.is_template and not coalesce(s.is_done, false)
+          and not p.is_template and not coalesce(s.is_done, false) and ${canSeeProject(sql`p.id`)}
         order by k.date_deadline nulls last, k.sequence
         limit 50`)),
     ].map((t) => ({

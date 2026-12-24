@@ -13,7 +13,6 @@ import {
   sanitizeDoc,
   type DocNode,
   hasDependencyCycle,
-  hasPermission,
   recurrenceSchema,
   validateCustomValues,
   type checklistItemSchema,
@@ -30,6 +29,7 @@ import type { z } from "zod";
 import { fieldError } from "../accounting/context.js";
 import { ActivityService } from "../activity/activity.service.js";
 import { currentContext } from "../common/request-context.js";
+import { assertProjectEditor, canSeeProject, projectReaders, projectRole } from "./project-access.js";
 import { ProjectService, type Project } from "./project.service.js";
 
 const P = schema.projects;
@@ -69,6 +69,9 @@ export interface TaskChangeOpts {
 type CreateInput = z.infer<typeof projectTaskV2Schema>;
 type PatchInput = z.infer<typeof taskPatchSchema>;
 
+/** Dependensi ke tugas di proyek yang tidak boleh dilihat: tetap ada, namanya disamarkan. */
+const HIDDEN_TASK = "(tugas di proyek privat)";
+
 const PRIORITY_ID: Record<string, string> = {
   low: "Rendah",
   normal: "Normal",
@@ -96,22 +99,23 @@ export class TaskService {
 
   /* ───────────── Akses ───────────── */
 
-  /** Pengelola proyek (manajer / project.manage) atau pemegang project.write. */
   canEditProject(project: Project) {
-    return this.projects.canManage(project) || hasPermission(currentContext().permissions, "project.write");
+    return this.projects.canEdit(project);
   }
 
   assertEditProject(project: Project) {
-    if (!this.canEditProject(project)) throw new ForbiddenException("Tidak berhak mengubah proyek ini");
+    this.projects.assertEdit(project);
   }
 
-  async findTask(tx: Db, id: string) {
+  /** Tugas di proyek yang boleh dilihat (404 bila tidak); `edit` = peran minimal editor (viewer ditolak 403). */
+  async findTask(tx: Db, id: string, need: "read" | "edit" = "read") {
     const [row] = await tx
-      .select({ task: T })
+      .select({ task: T, role: projectRole(P.id) })
       .from(T)
       .innerJoin(P, eq(P.id, T.projectId))
       .where(and(eq(T.id, id), eq(P.companyId, currentContext().companyId)));
-    if (!row) throw new NotFoundException("Tugas tidak ditemukan");
+    if (!row || !row.role) throw new NotFoundException("Tugas tidak ditemukan");
+    if (need === "edit") assertProjectEditor(row.role);
     return row.task;
   }
 
@@ -236,6 +240,10 @@ export class TaskService {
                 sql`${E.resignDate} >= current_date`,
                 inArray(E.id, extra.length ? extra : [project.id]),
               ),
+              // Proyek terbatas: hanya karyawan yang punya akses (pengelola tetap bisa ditugaskan lewat pencarian).
+              project.restricted
+                ? sql`(project_role(${project.id}::uuid, ${E.userId}, false) > 0 or ${inArray(E.id, extra.length ? extra : [project.id])})`
+                : undefined,
             ),
           )
           .limit(500);
@@ -250,6 +258,7 @@ export class TaskService {
   async create(tx: Db, input: CreateInput, opts: TaskChangeOpts = {}) {
     const ctx = currentContext();
     const project = await this.projects.find(tx, input.projectId);
+    assertProjectEditor(project.accessRole);
     const stages = await this.projects.stages(tx, project.companyId, project.id);
     const stage = input.stageId
       ? stages.find((s) => s.id === input.stageId)
@@ -296,7 +305,7 @@ export class TaskService {
    */
   async patch(tx: Db, id: string, input: PatchInput, opts: TaskChangeOpts = {}) {
     const ctx = currentContext();
-    const current = await this.findTask(tx, id);
+    const current = await this.findTask(tx, id, "edit");
     const project = await this.projects.find(tx, current.projectId);
     const stages = await this.projects.stages(tx, project.companyId, project.id);
     const set: Partial<typeof T.$inferInsert> = {};
@@ -401,6 +410,10 @@ export class TaskService {
         notes.push(rule ? "Tugas dijadikan berulang" : "Tugas tidak lagi berulang");
       }
     }
+    if (input.visibleToGuest !== undefined && input.visibleToGuest !== current.visibleToGuest) {
+      set.visibleToGuest = input.visibleToGuest;
+      notes.push(input.visibleToGuest ? "Ditampilkan ke tamu portal" : "Disembunyikan dari tamu portal");
+    }
     if (input.tags !== undefined && input.tags.join("\u0000") !== current.tags.join("\u0000")) {
       set.tags = input.tags;
       notes.push(`Tag: ${input.tags.join(", ") || "—"}`);
@@ -416,7 +429,12 @@ export class TaskService {
       const ids = [...new Set(input.assigneeIds)];
       const before = await this.assigneeIds(tx, id);
       if (ids.join() !== before.join()) {
-        await this.assertEmployees(tx, project, ids);
+        // Hanya yang baru ditambahkan: penanggung jawab lama yang aksesnya dicabut tidak menghalangi perubahan.
+        await this.assertEmployees(
+          tx,
+          project,
+          ids.filter((x) => !before.includes(x)),
+        );
         await this.setAssignees(tx, id, ids);
         set.assigneeId = ids[0] ?? null;
         addedAssignees = ids.filter((x) => !before.includes(x));
@@ -451,7 +469,7 @@ export class TaskService {
   }
 
   async remove(tx: Db, id: string) {
-    await this.findTask(tx, id);
+    await this.findTask(tx, id, "edit");
     const [used] = await tx
       .select({ id: TS.id })
       .from(TS)
@@ -476,6 +494,7 @@ export class TaskService {
     if (rows.length !== new Set(ids).size) throw new NotFoundException("Tugas tidak ditemukan");
     if (new Set(rows.map((r) => r.projectId)).size > 1)
       throw new BadRequestException("Urutkan tugas dalam satu proyek saja");
+    if (rows[0]) assertProjectEditor((await this.projects.find(tx, rows[0].projectId)).accessRole);
     if (stageId) for (const id of ids) await this.patch(tx, id, { stageId });
     for (const [i, id] of ids.entries())
       await tx
@@ -530,7 +549,12 @@ export class TaskService {
       .where(eq(CL.taskId, id))
       .orderBy(asc(CL.sequence), asc(CL.createdAt));
     const depRows = await tx
-      .select({ dep: DEP, other: T, done: sql<boolean>`coalesce(${ST.isDone}, false)` })
+      .select({
+        dep: DEP,
+        other: T,
+        visible: canSeeProject(T.projectId),
+        done: sql<boolean>`coalesce(${ST.isDone}, false)`,
+      })
       .from(DEP)
       .innerJoin(
         T,
@@ -548,7 +572,7 @@ export class TaskService {
     const dep = (d: (typeof depRows)[number]) => ({
       id: d.dep.id,
       taskId: d.other.id,
-      name: d.other.name,
+      name: d.visible ? d.other.name : HIDDEN_TASK,
       done: !!d.done,
       projectId: d.other.projectId,
     });
@@ -567,7 +591,7 @@ export class TaskService {
   /* ───────────── Checklist ───────────── */
 
   async addChecklist(tx: Db, taskId: string, input: z.infer<typeof checklistItemSchema>) {
-    const task = await this.findTask(tx, taskId);
+    const task = await this.findTask(tx, taskId, "edit");
     if (input.assigneeId)
       await this.assertEmployees(tx, await this.projects.find(tx, task.projectId), [input.assigneeId]);
     const [max] = await tx
@@ -625,7 +649,7 @@ export class TaskService {
   private async findChecklist(tx: Db, id: string) {
     const [row] = await tx.select().from(CL).where(eq(CL.id, id));
     if (!row) throw new NotFoundException("Butir checklist tidak ditemukan");
-    await this.findTask(tx, row.taskId);
+    await this.findTask(tx, row.taskId, "edit");
     return row;
   }
 
@@ -634,7 +658,7 @@ export class TaskService {
   /** `taskId` menunggu `dependsOnId` selesai; keduanya di perusahaan yang sama, tanpa siklus. */
   async addDependency(tx: Db, taskId: string, dependsOnId: string) {
     if (taskId === dependsOnId) throw fieldError("dependsOnId", "Tugas tidak bisa menunggu dirinya sendiri");
-    await this.findTask(tx, taskId);
+    await this.findTask(tx, taskId, "edit");
     await this.findTask(tx, dependsOnId).catch(() => {
       throw fieldError("dependsOnId", "Tugas yang ditunggu tidak ditemukan");
     });
@@ -660,7 +684,7 @@ export class TaskService {
   }
 
   async removeDependency(tx: Db, taskId: string, depId: string) {
-    await this.findTask(tx, taskId);
+    await this.findTask(tx, taskId, "edit");
     const [row] = await tx
       .delete(DEP)
       .where(and(eq(DEP.id, depId), or(eq(DEP.taskId, taskId), eq(DEP.dependsOnId, taskId))))
@@ -670,7 +694,10 @@ export class TaskService {
 
   private openBlockers(tx: Db, taskId: string) {
     return tx
-      .select({ id: T.id, name: T.name })
+      .select({
+        id: T.id,
+        name: sql<string>`case when ${canSeeProject(T.projectId)} then ${T.name} else ${HIDDEN_TASK} end`,
+      })
       .from(DEP)
       .innerJoin(T, eq(T.id, DEP.dependsOnId))
       .leftJoin(ST, eq(ST.id, T.stageId))
@@ -931,11 +958,21 @@ export class TaskService {
   private async assertEmployees(tx: Db, project: Project, ids: string[]) {
     if (!ids.length) return;
     const found = await tx
-      .select({ id: E.id })
+      .select({ id: E.id, name: E.name, userId: E.userId })
       .from(E)
       .where(and(inArray(E.id, ids), eq(E.companyId, project.companyId)));
     if (found.length !== new Set(ids).size)
       throw fieldError("assigneeIds", "Karyawan tidak ditemukan di perusahaan ini");
+    if (!project.restricted) return;
+    // Proyek terbatas: penanggung jawab harus bisa membuka tugasnya (karyawan tanpa akun dilewati).
+    const users = found.flatMap((e) => (e.userId ? [e.userId] : []));
+    const ok = await projectReaders(tx, project.id, project.companyId, users);
+    const blocked = found.filter((e) => e.userId && !ok.has(e.userId));
+    if (blocked.length)
+      throw fieldError(
+        "assigneeIds",
+        `Belum punya akses ke proyek ini: ${blocked.map((e) => e.name).join(", ")}`,
+      );
   }
 
   /** Induk harus di proyek yang sama dan bukan turunan tugas ini (mencegah lingkaran induk). */
