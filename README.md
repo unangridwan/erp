@@ -587,6 +587,31 @@ dan hanya bisa dibuka oleh yang berhak membaca halamannya. Deskripsi tugas proye
 | `GET/POST /docs/pages/:id/versions`, `GET/POST /docs/versions/:vid[/restore]`       | Riwayat versi                                    |
 | `POST /docs/pages/:id/files`, `GET /docs/files/:fileId`, `GET /docs/mention-search` | Gambar halaman, saran `@`                        |
 
+**Ruang kerja & akses proyek (migrasi 0106).** Proyek tersusun dalam **Ruang › Folder › Proyek** dan tampil sebagai
+pohon di menu kiri aplikasi Proyek, bersama proyek favorit masing-masing pengguna. Proyek lama masuk ruang bawaan
+**Umum**. Ruang bisa terbuka untuk semua pengguna proyek atau privat; proyek mengikuti ruangnya atau dijadikan privat.
+
+- **Peran**: pemilik (mengatur akses), editor, dan lihat & komentar. Urutannya: `project.manage`/manajer proyek →
+  pemilik ruang → akses per orang di proyek → anggota proyek (editor) → proyek privat tertutup → anggota ruang → ruang
+  terbuka (editor). Mengubah data tetap butuh `project.write`. Tanpa akses, API membalas 404. Aturannya ada di satu
+  tempat, fungsi SQL `project_role`, dan dipakai daftar, tugas, Docs, lampiran DMS, komentar, notifikasi, timesheet, dan
+  tautan dokumen.
+- **BI, KPI, dan peringatan** tetap memakai `project.read` dan menghitung semua proyek, termasuk yang privat.
+- **Tamu portal**: kontak pelanggan yang ditambahkan di tab **Akses** melihat progres, milestone (tanpa nilai uang), dan
+  tugas yang ditandai "Tampilkan ke tamu", serta bercakap dengan tim. Komentar internal tidak pernah terlihat.
+- **Beban Kerja** (`/projects/workload`): sisa estimasi per orang × minggu dibanding kapasitas dari jadwal kerja, hari
+  libur, dan cuti yang disetujui. Tugas dialihkan dengan menyeret atau memilih orang.
+
+| Endpoint                                                                                                                       | Fungsi                                   |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| `GET/POST /project-spaces`, `GET/PUT/DELETE /project-spaces/:id`, `PUT /project-spaces/:id/members`                            | Pohon, ruang & anggotanya                |
+| `POST /project-spaces/:id/folders`, `PUT/DELETE /project-spaces/folders/:id`                                                   | Folder                                   |
+| `PUT /projects/:id/location`, `PUT /projects/:id/favorite`                                                                     | Letak & favorit                          |
+| `GET/PUT /projects/:id/access`, `POST /projects/:id/guests`, `POST /projects/:id/guests/:partnerId/remove`                     | Privasi, akses per orang & tamu          |
+| `GET /projects/workload?from=&weeks=&spaceId=`                                                                                 | Beban kerja (1–12 minggu)                |
+| `GET/POST /project-tasks/:id/guest-thread`                                                                                     | Percakapan pelanggan di tugas (sisi tim) |
+| `GET /portal/projects`, `GET /portal/projects/:id`, `GET /portal/project-tasks/:id`, `POST /portal/project-tasks/:id/comments` | Portal pelanggan                         |
+
 ### Dokumen / DMS (migrasi 0100)
 
 Aplikasi **Dokumen** untuk arsip perusahaan: SOP, kontrak, izin usaha, sertifikat, legalitas, notulen, dan lainnya.

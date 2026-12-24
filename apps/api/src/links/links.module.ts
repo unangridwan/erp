@@ -12,6 +12,7 @@ import { sql, type Db, type SQL } from "@erp/db";
 import { isRecordModel, RECORD_MODELS, type RecordModel, type RecordModelDef } from "@erp/shared";
 import { TenantDb } from "../common/database.js";
 import { companiesWith } from "../common/request-context.js";
+import { canSeeDocScope, canSeeLinkedRecord, canSeeProject } from "../project/project-access.js";
 
 /** Tabel & ekspresi nama tiap model (konstanta, bukan masukan pengguna; alias tabel `t`). */
 export const TABLES: Record<RecordModel, { table: string; name: string; company?: string }> = {
@@ -66,6 +67,14 @@ export const TABLES: Record<RecordModel, { table: string; name: string; company?
   pos_order: { table: "pos_orders", name: "t.name" },
   dms_document: { table: "dms_documents", name: "t.number || ' ' || t.title" },
   doc_page: { table: "doc_pages", name: "coalesce(nullif(t.title, ''), 'Tanpa judul')" },
+};
+
+/** Saringan akses per catatan (proyek/ruang privat): yang tidak boleh dilihat diperlakukan seperti tidak ada. */
+const RECORD_FILTER: Partial<Record<RecordModel, () => SQL>> = {
+  project: () => canSeeProject(sql`t.id`),
+  project_task: () => canSeeProject(sql`t.project_id`),
+  doc_page: () => canSeeDocScope(sql`t.project_id`, sql`t.space_id`),
+  dms_document: () => canSeeLinkedRecord(sql`t.res_model`, sql`t.res_id`),
 };
 
 type Direction = "upstream" | "downstream";
@@ -480,7 +489,7 @@ export class LinksService {
       where t.id in (${sql.join(
         ids.map((x) => sql`${x}::uuid`),
         sql`, `,
-      )})`);
+      )}) and ${RECORD_FILTER[model]?.() ?? sql`true`}`);
   }
 
   private readable(def: RecordModelDef, companyId: string | null) {

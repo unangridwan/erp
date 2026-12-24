@@ -3,10 +3,12 @@
 import { PROJECT_STATE_LABEL } from "@erp/shared";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { STATE_CLASS, errorText, type Project } from "../../../../components/project/common";
 import { ProjectForm } from "../../../../components/project/project-form";
 import { ProjectFinance } from "../../../../components/project/project-finance";
+import { ProjectAccess } from "../../../../components/project/project-access";
+import { projectTreeChanged } from "../../../../components/project/spaces-api";
 import { ProjectAutomations } from "../../../../components/project/project-automations";
 import {
   ProjectMembers,
@@ -33,6 +35,7 @@ type Tab =
   | "timesheets"
   | "finance"
   | "details"
+  | "access"
   | "settings";
 
 /** Proyek: ringkasan, kanban tugas, anggota, timesheet, dan data proyek. */
@@ -59,17 +62,19 @@ export default function ProjectPage() {
         "timesheets",
         "finance",
         "details",
+        "access",
         "settings",
       ].includes(t)
     )
       setTab(t as Tab);
     setDocPage(new URLSearchParams(window.location.search).get("page"));
   }, []);
-  useEffect(() => {
+  const load = useCallback(() => {
     if (isNew) return;
     api<Project>(`/projects/${id}`).then(setProject, (e) => setError(errorText(e)));
   }, [id, isNew]);
-  const writable = can(me.permissions, "project.write") || !!project?.canManage;
+  useEffect(load, [load]);
+  const writable = !!project?.canEdit;
   if (isNew)
     return (
       <>
@@ -92,14 +97,40 @@ export default function ProjectPage() {
     ["timesheets", l("Timesheet", "Timesheets")],
     ["finance", l("Keuangan", "Finance")],
     ["details", l("Data proyek", "Details")],
+    ["access", l("Akses", "Access")],
     ["settings", l("Pengaturan tugas", "Task settings")],
   ];
   return (
     <>
       <header className="toolbar">
         <h1>
+          {project.privacy === "private" && "🔒 "}
           <small className="muted">{project.code}</small> {project.name}
         </h1>
+        <button
+          type="button"
+          className="link"
+          aria-pressed={!!project.favorite}
+          aria-label={
+            project.favorite
+              ? l("Lepas dari proyek favorit", "Remove from favorite projects")
+              : l("Jadikan proyek favorit", "Add to favorite projects")
+          }
+          onClick={async () => {
+            try {
+              const r = await api<{ favorite: boolean }>(`/projects/${project.id}/favorite`, {
+                method: "PUT",
+                body: { favorite: !project.favorite },
+              });
+              setProject({ ...project, favorite: r.favorite });
+              projectTreeChanged();
+            } catch (e) {
+              toast.error(errorText(e));
+            }
+          }}
+        >
+          {project.favorite ? "★" : "☆"}
+        </button>
         <span className={`badge ${STATE_CLASS[project.state] ?? ""}`}>
           {l(PROJECT_STATE_LABEL[project.state][0], PROJECT_STATE_LABEL[project.state][1])}
         </span>
@@ -133,6 +164,13 @@ export default function ProjectPage() {
         <Link href="/projects">{l("Semua proyek", "All projects")}</Link>
       </header>
       <p className="muted">
+        {project.space && (
+          <>
+            <Link href={`/projects/spaces/${project.space.id}`}>{project.space.name}</Link>
+            {project.folder && ` › ${project.folder.name}`}
+            {(project.partnerName || project.managerName) && " · "}
+          </>
+        )}
         {[project.partnerName, project.managerName && `${l("Manajer", "Manager")}: ${project.managerName}`]
           .filter(Boolean)
           .join(" · ")}
@@ -161,6 +199,7 @@ export default function ProjectPage() {
         {tab === "tasks" && <TaskWorkspace projectId={project.id} />}
         {tab === "docs" && <DocsWorkspace projectId={project.id} pageId={docPage} />}
         {tab === "automations" && <ProjectAutomations projectId={project.id} />}
+        {tab === "access" && <ProjectAccess project={project} onChanged={load} />}
         {tab === "settings" && <ProjectSettings projectId={project.id} />}
         {tab === "members" && <ProjectMembers project={project} writable={writable} onSaved={setProject} />}
         {tab === "timesheets" && <TimesheetTable query={`projectId=${project.id}`} />}

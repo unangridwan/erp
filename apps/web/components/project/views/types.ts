@@ -53,6 +53,7 @@ export interface BoardTask extends ViewTask {
   doneAt: string | null;
   createdAt: string;
   recurrence?: Recurrence | null;
+  visibleToGuest?: boolean;
 }
 
 export interface Board {
@@ -82,5 +83,6 @@ export type TaskPatch = Partial<{
   tags: string[];
   customValues: Record<string, unknown>;
   recurrence: Recurrence | null;
+  visibleToGuest: boolean;
   force: boolean;
 }>;

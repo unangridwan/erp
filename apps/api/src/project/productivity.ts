@@ -31,13 +31,19 @@ import {
 } from "@erp/shared";
 import type { z } from "zod";
 import { fieldError } from "../accounting/context.js";
-import { ActivityService, registerCommentHook } from "../activity/activity.service.js";
+import {
+  ActivityService,
+  registerActivityGuard,
+  registerCommentHook,
+  registerReaderFilter,
+} from "../activity/activity.service.js";
 import { CONFIG, type AppConfig } from "../config.js";
 import { OWNER_DB, TenantDb } from "../common/database.js";
 import { reportError } from "../common/error-reporting.js";
 import { currentContext, runWithContext } from "../common/request-context.js";
 import { NotificationService } from "../notifications/notification.service.js";
 import { ProjectService, type Project } from "./project.service.js";
+import { canSeeProject, projectReaders, projectRole } from "./project-access.js";
 import { TaskService, type Task, type TaskChangeEvent } from "./task.service.js";
 
 const P = schema.projects;
@@ -86,6 +92,12 @@ export class ProjectProductivityService implements OnModuleInit {
 
   onModuleInit() {
     this.tasks.onChange((tx, e) => this.handle(tx, e));
+    registerActivityGuard("project", (tx, id) => this.projects.find(tx, id));
+    registerActivityGuard("project_task", (tx, id) => this.tasks.findTask(tx, id));
+    registerReaderFilter("project", (tx, id, users) =>
+      projectReaders(tx, id, currentContext().companyId, users),
+    );
+    registerReaderFilter("project_task", async (tx, id, users) => new Set(await this.readers(tx, id, users)));
     registerCommentHook("project_task", {
       followers: (tx, id) => this.watcherIds(tx, id),
       onComment: (tx, id, userId) => this.watch(tx, id, [userId]),
@@ -143,9 +155,26 @@ export class ProjectProductivityService implements OnModuleInit {
 
   /* ───────────── Pengikut ───────────── */
 
+  /** Pengikut yang masih bisa melihat tugas (yang aksesnya dicabut tidak diberi tahu lagi). */
   async watcherIds(tx: Db, taskId: string) {
     const rows = await tx.select({ userId: W.userId }).from(W).where(eq(W.taskId, taskId));
-    return rows.map((r) => r.userId);
+    return this.readers(
+      tx,
+      taskId,
+      rows.map((r) => r.userId),
+    );
+  }
+
+  private async readers(tx: Db, taskId: string, userIds: string[]) {
+    if (!userIds.length) return [];
+    const [p] = await tx
+      .select({ id: P.id, companyId: P.companyId })
+      .from(T)
+      .innerJoin(P, eq(P.id, T.projectId))
+      .where(eq(T.id, taskId));
+    if (!p) return [];
+    const ok = await projectReaders(tx, p.id, p.companyId, userIds);
+    return userIds.filter((u) => ok.has(u));
   }
 
   async watch(tx: Db, taskId: string, userIds: string[]) {
@@ -219,7 +248,12 @@ export class ProjectProductivityService implements OnModuleInit {
     );
     await tx
       .update(T)
-      .set({ recurrence: rule, recurrenceParentId: root, descriptionDoc: task.descriptionDoc })
+      .set({
+        recurrence: rule,
+        recurrenceParentId: root,
+        descriptionDoc: task.descriptionDoc,
+        visibleToGuest: task.visibleToGuest,
+      })
       .where(eq(T.id, row.id));
     const items = await tx.select().from(CL).where(eq(CL.taskId, task.id)).orderBy(asc(CL.sequence));
     if (items.length)
@@ -387,8 +421,9 @@ export class ProjectProductivityService implements OnModuleInit {
               if (a.to.includes("manager") && p?.managerId) to.add(p.managerId);
               if (a.to.includes("creator") && t.createdBy) to.add(t.createdBy);
             }
-            if (to.size)
-              await this.notifications.notify(tx, [...to], {
+            const readers = await this.readers(tx, t.id, [...to]);
+            if (readers.length)
+              await this.notifications.notify(tx, readers, {
                 kind: "task_automation",
                 title: `${t.name}`.slice(0, 200),
                 body: a.message,
@@ -438,7 +473,11 @@ export class ProjectProductivityService implements OnModuleInit {
     for (const r of due) {
       await tx.insert(NT).values({ taskId: r.id, kind: "due", sentOn: today });
       const users = new Set([
-        ...(await this.employeeUsers(tx, await this.tasks.assigneeIds(tx, r.id))),
+        ...(await this.readers(
+          tx,
+          r.id,
+          await this.employeeUsers(tx, await this.tasks.assigneeIds(tx, r.id)),
+        )),
         ...(await this.watcherIds(tx, r.id)),
       ]);
       if (!users.size) continue;
@@ -505,6 +544,7 @@ export class ProjectProductivityService implements OnModuleInit {
               eq(P.companyId, ctx.companyId),
               eq(P.isTemplate, false),
               inArray(P.state, ["active", "on_hold", "draft"]),
+              sql`${projectRole(P.id)} >= 2`,
             ),
           )
           .orderBy(asc(P.code))
@@ -514,6 +554,7 @@ export class ProjectProductivityService implements OnModuleInit {
       select k.id from project_tasks k join projects p on p.id = k.project_id
       left join project_stages s on s.id = k.stage_id
       where p.company_id = ${ctx.companyId} and not p.is_template and p.state not in ('done', 'cancel')
+        and ${canSeeProject(sql`p.id`)}
         and (exists (select 1 from project_task_assignees a where a.task_id = k.id and a.employee_id = ${me.id})
           or exists (select 1 from project_task_checklists c where c.task_id = k.id and c.assignee_id = ${me.id}
             and not c.done))
@@ -714,7 +755,7 @@ export class ProjectProductivityService implements OnModuleInit {
         tasks: sql<number>`(select count(*)::int from ${T} t where t.project_id = ${P.id})`,
       })
       .from(P)
-      .where(and(eq(P.companyId, currentContext().companyId), eq(P.isTemplate, true)))
+      .where(and(eq(P.companyId, currentContext().companyId), eq(P.isTemplate, true), canSeeProject(P.id)))
       .orderBy(asc(P.name));
     return {
       builtin: BUILTIN_PROJECT_TEMPLATES.map((t) => ({
@@ -753,6 +794,11 @@ export class ProjectProductivityService implements OnModuleInit {
     }
     const src = await this.projects.find(tx, input.sourceId!);
     if (!src.isTemplate) throw fieldError("sourceId", "Proyek ini bukan template");
+    if (!input.spaceId && src.spaceId) {
+      // Bawaan: ruang yang sama dengan template, selama pemanggil boleh menambah proyek di sana.
+      const own = await this.projects.findSpace(tx, src.spaceId, 2).catch(() => null);
+      if (own) return this.copyProject(tx, src, { ...input, spaceId: own.id, folderId: src.folderId });
+    }
     return this.copyProject(tx, src, input);
   }
 
@@ -767,7 +813,7 @@ export class ProjectProductivityService implements OnModuleInit {
       state: "active",
       billingType: input.partnerId ? (extra.billingType ?? "none") : "none",
     });
-    return this.projects.create(tx, parsed);
+    return this.projects.create(tx, parsed, { spaceId: input.spaceId, folderId: input.folderId });
   }
 
   private async fromBuiltin(tx: Db, tpl: (typeof BUILTIN_PROJECT_TEMPLATES)[number], input: FromTemplate) {
@@ -945,6 +991,7 @@ export class ProjectProductivityService implements OnModuleInit {
           tags: t.tags,
           customValues: remapJson(t.customValues, ids),
           recurrence: t.recurrence,
+          visibleToGuest: t.visibleToGuest,
           sequence: t.sequence,
           createdBy: ctx.userId || null,
         })

@@ -9,6 +9,7 @@ import {
 } from "@nestjs/common";
 import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, schema, sql, type Db } from "@erp/db";
 import {
+  ACCESS_LEVEL,
   DOC_TEMPLATES,
   DocValidationError,
   EMPTY_DOC,
@@ -24,12 +25,23 @@ import {
 } from "@erp/shared";
 import type { z } from "zod";
 import { fieldError } from "../accounting/context.js";
-import { ActivityService, registerActivityGuard } from "../activity/activity.service.js";
+import {
+  ActivityService,
+  registerActivityGuard,
+  registerReaderFilter,
+} from "../activity/activity.service.js";
 import { companyReaders } from "../activity/readers.js";
 import { currentContext } from "../common/request-context.js";
 import { DmsStorage } from "../dms/dms.service.js";
 import { NotificationService } from "../notifications/notification.service.js";
-import { ProjectService, type Project } from "../project/project.service.js";
+import {
+  assertProjectEditor,
+  canSeeDocScope,
+  canSeeProject,
+  projectReaders,
+  spaceReaders,
+} from "../project/project-access.js";
+import { ProjectService } from "../project/project.service.js";
 
 const DP = schema.docPages;
 const DV = schema.docPageVersions;
@@ -60,11 +72,18 @@ export class DocsService implements OnModuleInit {
 
   onModuleInit() {
     registerActivityGuard("doc_page", (tx, id) => this.find(tx, id));
+    registerReaderFilter("doc_page", async (tx, id, users) => {
+      const [page] = await tx.select().from(DP).where(eq(DP.id, id));
+      return page ? this.readers(tx, page, users) : new Set();
+    });
   }
 
   /* ───────────── Akses ───────────── */
 
-  /** Halaman di perusahaan aktif (termasuk yang diarsipkan); halaman proyek mengikuti akses proyek. */
+  /**
+   * Halaman di perusahaan aktif (termasuk yang diarsipkan) beserta peran pemanggil: mengikuti proyek atau ruangnya;
+   * halaman perusahaan bisa diubah semua pembaca Docs dan dikelola pemegang project.manage.
+   */
   async find(tx: Db, id: string) {
     const [page] = await tx
       .select()
@@ -72,38 +91,54 @@ export class DocsService implements OnModuleInit {
       .where(and(eq(DP.id, id), eq(DP.companyId, currentContext().companyId)));
     if (!page) throw new NotFoundException("Halaman tidak ditemukan");
     const project = page.projectId ? await this.projects.find(tx, page.projectId) : null;
-    return { page, project };
+    const space = page.spaceId ? await this.projects.findSpace(tx, page.spaceId) : null;
+    const role: number =
+      (project ?? space)?.accessRole ??
+      (hasPermission(currentContext().permissions, "project.manage")
+        ? ACCESS_LEVEL.owner
+        : ACCESS_LEVEL.editor);
+    return { page, project, space, role };
   }
 
-  /** Pengelola halaman: pembuatnya, manajer proyek (halaman proyek), atau pemegang project.manage. */
-  canManage(page: DocPage, project: Project | null) {
-    const ctx = currentContext();
-    if (page.createdBy === ctx.userId) return true;
-    if (project) return this.projects.canManage(project);
-    return hasPermission(ctx.permissions, "project.manage");
+  /** Pengguna yang boleh melihat halaman (halaman perusahaan: semua). */
+  private async readers(tx: Db, page: Pick<DocPage, "projectId" | "spaceId" | "companyId">, users: string[]) {
+    if (page.projectId) return projectReaders(tx, page.projectId, page.companyId, users);
+    if (page.spaceId) return spaceReaders(tx, page.spaceId, page.companyId, users);
+    return new Set(users);
   }
 
-  canEdit(page: DocPage, project: Project | null) {
-    return !page.archivedAt && (!page.locked || this.canManage(page, project));
+  /** Pengelola halaman: pembuatnya (selama masih editor), atau pengelola proyek/ruang/perusahaan. */
+  canManage(page: DocPage, role: number) {
+    return (
+      role >= ACCESS_LEVEL.owner ||
+      (role >= ACCESS_LEVEL.editor && page.createdBy === currentContext().userId)
+    );
   }
 
-  private assertEdit(page: DocPage, project: Project | null) {
+  canEdit(page: DocPage, role: number) {
+    return !page.archivedAt && role >= ACCESS_LEVEL.editor && (!page.locked || this.canManage(page, role));
+  }
+
+  private assertEdit(page: DocPage, role: number) {
     if (page.archivedAt) throw new BadRequestException("Halaman ada di arsip; pulihkan dulu");
-    if (!this.canEdit(page, project))
+    if (role < ACCESS_LEVEL.editor)
+      throw new ForbiddenException("Akses Anda di halaman ini hanya lihat & komentar");
+    if (!this.canEdit(page, role))
       throw new ForbiddenException("Halaman dikunci; hanya pembuat atau pengelola yang bisa mengubah");
   }
 
-  private assertManage(page: DocPage, project: Project | null) {
-    if (!this.canManage(page, project))
+  private assertManage(page: DocPage, role: number) {
+    if (!this.canManage(page, role))
       throw new ForbiddenException("Hanya pembuat halaman atau pengelola yang bisa melakukan ini");
   }
 
   /* ───────────── Pohon & halaman ───────────── */
 
   /** Pohon halaman (ringkas) untuk perusahaan (`projectId` kosong) atau satu proyek. */
-  async tree(tx: Db, opts: { projectId?: string | null; archived?: boolean }) {
+  async tree(tx: Db, opts: { projectId?: string | null; spaceId?: string | null; archived?: boolean }) {
     const ctx = currentContext();
     if (opts.projectId) await this.projects.find(tx, opts.projectId);
+    if (opts.spaceId) await this.projects.findSpace(tx, opts.spaceId);
     const rows = await tx
       .select({
         id: DP.id,
@@ -122,6 +157,7 @@ export class DocsService implements OnModuleInit {
         and(
           eq(DP.companyId, ctx.companyId),
           opts.projectId ? eq(DP.projectId, opts.projectId) : isNull(DP.projectId),
+          opts.spaceId ? eq(DP.spaceId, opts.spaceId) : isNull(DP.spaceId),
           opts.archived ? isNotNull(DP.archivedAt) : isNull(DP.archivedAt),
         ),
       )
@@ -140,7 +176,11 @@ export class DocsService implements OnModuleInit {
       projectName: schema.projects.name,
       updatedAt: DP.updatedAt,
     };
-    const base = and(eq(DP.companyId, ctx.companyId), isNull(DP.archivedAt));
+    const base = and(
+      eq(DP.companyId, ctx.companyId),
+      isNull(DP.archivedAt),
+      canSeeDocScope(DP.projectId, DP.spaceId),
+    );
     const favorites = await tx
       .select(cols)
       .from(DF)
@@ -160,7 +200,7 @@ export class DocsService implements OnModuleInit {
 
   async get(tx: Db, id: string) {
     const ctx = currentContext();
-    const { page, project } = await this.find(tx, id);
+    const { page, project, space, role } = await this.find(tx, id);
     const crumbs: { id: string; title: string; icon: string | null }[] = [];
     let parentId = page.parentId;
     for (let i = 0; parentId && i < 30; i++) {
@@ -190,24 +230,33 @@ export class DocsService implements OnModuleInit {
       project: project ? { id: project.id, code: project.code, name: project.name } : null,
       createdByName: page.createdBy ? (people.get(page.createdBy) ?? null) : null,
       updatedByName: page.updatedBy ? (people.get(page.updatedBy) ?? null) : null,
-      canEdit: this.canEdit(page, project),
-      canManage: this.canManage(page, project),
+      space: space ? { id: space.id, name: space.name } : null,
+      canEdit: this.canEdit(page, role),
+      canManage: this.canManage(page, role),
     };
   }
 
   async create(tx: Db, input: z.infer<typeof docPageCreateSchema>) {
     const ctx = currentContext();
     let projectId = input.projectId ?? null;
+    let spaceId = input.spaceId ?? null;
+    if (projectId && spaceId) throw fieldError("spaceId", "Pilih proyek atau ruang, bukan keduanya");
     let parentId = input.parentId ?? null;
     if (parentId) {
-      const { page: parent, project } = await this.find(tx, parentId);
+      const { page: parent, role } = await this.find(tx, parentId);
+      if (role < ACCESS_LEVEL.editor)
+        throw new ForbiddenException("Akses Anda di halaman ini hanya lihat & komentar");
       if (parent.archivedAt) throw fieldError("parentId", "Halaman induk ada di arsip");
-      if (input.projectId !== undefined && (input.projectId ?? null) !== parent.projectId)
+      if (
+        (input.projectId !== undefined && projectId !== parent.projectId) ||
+        (input.spaceId !== undefined && spaceId !== parent.spaceId)
+      )
         throw fieldError("parentId", "Halaman induk ada di ruang lain");
       projectId = parent.projectId;
+      spaceId = parent.spaceId;
       parentId = parent.id;
-      void project;
-    } else if (projectId) await this.projects.find(tx, projectId);
+    } else if (projectId) assertProjectEditor((await this.projects.find(tx, projectId)).accessRole);
+    else if (spaceId) await this.projects.findSpace(tx, spaceId, ACCESS_LEVEL.editor);
 
     let title = input.title;
     let icon = input.icon ?? null;
@@ -227,12 +276,13 @@ export class DocsService implements OnModuleInit {
     const [{ next } = { next: 10 }] = await tx
       .select({ next: sql<number>`coalesce(max(${DP.sequence}), 0) + 10` })
       .from(DP)
-      .where(this.siblings(ctx.companyId, projectId, parentId));
+      .where(this.siblings({ companyId: ctx.companyId, projectId, spaceId }, parentId));
     const [row] = await tx
       .insert(DP)
       .values({
         companyId: ctx.companyId,
         projectId,
+        spaceId,
         parentId,
         title,
         icon,
@@ -253,10 +303,14 @@ export class DocsService implements OnModuleInit {
     return row!;
   }
 
-  private siblings(companyId: string, projectId: string | null, parentId: string | null) {
+  private siblings(
+    { companyId, projectId, spaceId }: Pick<DocPage, "companyId" | "projectId" | "spaceId">,
+    parentId: string | null,
+  ) {
     return and(
       eq(DP.companyId, companyId),
       projectId ? eq(DP.projectId, projectId) : isNull(DP.projectId),
+      spaceId ? eq(DP.spaceId, spaceId) : isNull(DP.spaceId),
       parentId ? eq(DP.parentId, parentId) : isNull(DP.parentId),
     );
   }
@@ -267,14 +321,14 @@ export class DocsService implements OnModuleInit {
    */
   async patch(tx: Db, id: string, input: z.infer<typeof docPagePatchSchema>) {
     const ctx = currentContext();
-    const { page, project } = await this.find(tx, id);
+    const { page, role } = await this.find(tx, id);
     const meta = input.locked !== undefined || input.isTemplate !== undefined;
     if (meta) {
       if (page.archivedAt) throw new BadRequestException("Halaman ada di arsip; pulihkan dulu");
-      this.assertManage(page, project);
+      this.assertManage(page, role);
     }
     const editsBody = input.content !== undefined || input.title !== undefined || input.icon !== undefined;
-    if (editsBody) this.assertEdit(page, project);
+    if (editsBody) this.assertEdit(page, role);
     if (
       editsBody &&
       input.baseUpdatedAt &&
@@ -322,7 +376,12 @@ export class DocsService implements OnModuleInit {
       const readers = mentioned.length
         ? await companyReaders(tx, ctx.companyId, READ, { ids: mentioned })
         : [];
-      const valid = readers.map((r) => r.id);
+      const allowed = await this.readers(
+        tx,
+        page,
+        readers.map((r) => r.id),
+      );
+      const valid = readers.map((r) => r.id).filter((u) => allowed.has(u));
       const fresh = valid.filter((u) => !page.mentionIds.includes(u) && u !== ctx.userId);
       set.mentionIds = valid;
       if (fresh.length) {
@@ -407,12 +466,12 @@ export class DocsService implements OnModuleInit {
 
   /** Pindah halaman ke induk lain (atau akar) & posisi di antara saudara. */
   async move(tx: Db, id: string, input: z.infer<typeof docPageMoveSchema>) {
-    const { page, project } = await this.find(tx, id);
-    this.assertEdit(page, project);
+    const { page, role } = await this.find(tx, id);
+    this.assertEdit(page, role);
     if (input.parentId) {
       if (input.parentId === id) throw fieldError("parentId", "Halaman tidak bisa jadi induk dirinya");
       const { page: parent } = await this.find(tx, input.parentId);
-      if (parent.projectId !== page.projectId)
+      if (parent.projectId !== page.projectId || parent.spaceId !== page.spaceId)
         throw fieldError("parentId", "Halaman induk ada di ruang lain");
       if (parent.archivedAt) throw fieldError("parentId", "Halaman induk ada di arsip");
       const [cycle] = await tx.execute<{ hit: boolean }>(sql`
@@ -426,13 +485,7 @@ export class DocsService implements OnModuleInit {
     const sibs = await tx
       .select({ id: DP.id })
       .from(DP)
-      .where(
-        and(
-          this.siblings(page.companyId, page.projectId, input.parentId),
-          isNull(DP.archivedAt),
-          sql`${DP.id} <> ${id}`,
-        ),
-      )
+      .where(and(this.siblings(page, input.parentId), isNull(DP.archivedAt), sql`${DP.id} <> ${id}`))
       .orderBy(asc(DP.sequence), asc(DP.createdAt));
     const order = sibs.map((s) => s.id);
     order.splice(Math.min(input.index, order.length), 0, id);
@@ -456,8 +509,8 @@ export class DocsService implements OnModuleInit {
 
   /** Arsipkan halaman beserta sub-halamannya. */
   async archive(tx: Db, id: string) {
-    const { page, project } = await this.find(tx, id);
-    this.assertEdit(page, project);
+    const { page, role } = await this.find(tx, id);
+    this.assertEdit(page, role);
     const ids = await this.subtree(tx, id);
     await tx
       .update(DP)
@@ -469,7 +522,9 @@ export class DocsService implements OnModuleInit {
 
   /** Pulihkan dari arsip (beserta sub-halaman); bila induknya masih diarsipkan, pindah ke akar. */
   async restore(tx: Db, id: string) {
-    const { page } = await this.find(tx, id);
+    const { page, role } = await this.find(tx, id);
+    if (role < ACCESS_LEVEL.editor)
+      throw new ForbiddenException("Akses Anda di halaman ini hanya lihat & komentar");
     if (!page.archivedAt) return { ok: true };
     const ids = await this.subtree(tx, id);
     await tx.update(DP).set({ archivedAt: null }).where(inArray(DP.id, ids));
@@ -483,9 +538,9 @@ export class DocsService implements OnModuleInit {
 
   /** Hapus permanen halaman yang sudah diarsipkan (beserta sub-halaman, versi, & gambar). Kunci objek → hapus setelah commit. */
   async purge(tx: Db, id: string) {
-    const { page, project } = await this.find(tx, id);
+    const { page, role } = await this.find(tx, id);
     if (!page.archivedAt) throw new BadRequestException("Arsipkan halaman dulu sebelum menghapus permanen");
-    this.assertManage(page, project);
+    this.assertManage(page, role);
     const ids = await this.subtree(tx, id);
     const files = await tx.select({ blobId: FL.blobId }).from(FL).where(inArray(FL.pageId, ids));
     await tx.delete(DP).where(eq(DP.id, id));
@@ -499,6 +554,7 @@ export class DocsService implements OnModuleInit {
       title: `${page.title || "Tanpa judul"} (salinan)`,
       parentId: page.parentId,
       projectId: page.projectId,
+      spaceId: page.spaceId,
       fromPageId: page.id,
       icon: page.icon,
     });
@@ -538,16 +594,16 @@ export class DocsService implements OnModuleInit {
 
   /** Simpan versi manual dari isi saat ini. */
   async saveVersion(tx: Db, id: string) {
-    const { page, project } = await this.find(tx, id);
-    this.assertEdit(page, project);
+    const { page, role } = await this.find(tx, id);
+    this.assertEdit(page, role);
     const v = await this.snapshot(tx, page, true);
     return { id: v.id, createdAt: v.createdAt };
   }
 
   /** Pulihkan isi dari versi lama; isi saat ini disimpan dulu sebagai versi. */
   async restoreVersion(tx: Db, vid: string) {
-    const { version, page, project } = await this.findVersion(tx, vid);
-    this.assertEdit(page, project);
+    const { version, page, role } = await this.findVersion(tx, vid);
+    this.assertEdit(page, role);
     await this.snapshot(tx, page, false);
     const [row] = await tx
       .update(DP)
@@ -602,6 +658,7 @@ export class DocsService implements OnModuleInit {
           eq(DP.companyId, ctx.companyId),
           isNull(DP.archivedAt),
           or(ilike(DP.title, like(term)), ilike(DP.contentText, like(term))),
+          canSeeDocScope(DP.projectId, DP.spaceId),
         ),
       )
       .orderBy(sql`(${DP.title} ilike ${like(term)}) desc`, desc(DP.updatedAt))
@@ -620,7 +677,12 @@ export class DocsService implements OnModuleInit {
       .select({ id: DP.id, title: DP.title, icon: DP.icon, projectId: DP.projectId })
       .from(DP)
       .where(
-        and(eq(DP.companyId, currentContext().companyId), eq(DP.isTemplate, true), isNull(DP.archivedAt)),
+        and(
+          eq(DP.companyId, currentContext().companyId),
+          eq(DP.isTemplate, true),
+          isNull(DP.archivedAt),
+          canSeeDocScope(DP.projectId, DP.spaceId),
+        ),
       )
       .orderBy(asc(DP.title));
     return {
@@ -640,7 +702,13 @@ export class DocsService implements OnModuleInit {
       .select({ id: T.id, name: T.name, projectName: P.name })
       .from(T)
       .innerJoin(P, eq(P.id, T.projectId))
-      .where(and(eq(P.companyId, ctx.companyId), term ? ilike(T.name, like(term)) : undefined))
+      .where(
+        and(
+          eq(P.companyId, ctx.companyId),
+          canSeeProject(P.id),
+          term ? ilike(T.name, like(term)) : undefined,
+        ),
+      )
       .orderBy(desc(T.createdAt))
       .limit(6);
     const pages = await tx
@@ -650,6 +718,7 @@ export class DocsService implements OnModuleInit {
         and(
           eq(DP.companyId, ctx.companyId),
           isNull(DP.archivedAt),
+          canSeeDocScope(DP.projectId, DP.spaceId),
           term ? ilike(DP.title, like(term)) : undefined,
         ),
       )
@@ -665,8 +734,8 @@ export class DocsService implements OnModuleInit {
   /* ───────────── Gambar ───────────── */
 
   async upload(tx: Db, pageId: string, data: Buffer, fileName: string) {
-    const { page, project } = await this.find(tx, pageId);
-    this.assertEdit(page, project);
+    const { page, role } = await this.find(tx, pageId);
+    this.assertEdit(page, role);
     const name = (fileName || "gambar").trim().slice(0, 255);
     if (!data.length) throw new BadRequestException("File kosong");
     const mime = sniffMime(data, name);

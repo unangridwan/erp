@@ -44,6 +44,11 @@ export interface Project {
   profitCenterId: string | null;
   description: string | null;
   canManage?: boolean;
+  canEdit?: boolean;
+  privacy?: "space" | "private";
+  favorite?: boolean;
+  space?: { id: string; name: string } | null;
+  folder?: { id: string; name: string } | null;
   isTemplate?: boolean;
   members?: {
     id: string;

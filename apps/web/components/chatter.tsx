@@ -16,6 +16,9 @@ interface Entry {
   userName: string | null;
 }
 
+/** Nama tamu portal bila pesan ditulis pelanggan. */
+const guestOf = (e: Entry) => (e.changes as { guest?: { name?: string } } | null)?.guest?.name;
+
 interface Person {
   id: string;
   name: string;
@@ -85,7 +88,11 @@ export function Chatter(props: {
               className={`chatter-msg${e.changes?.reminder || e.changes?.escalation ? " reminder" : ""}`}
             >
               <div>
-                <strong>{e.userName ?? t("chatter.system")}</strong>
+                <strong>{e.userName ?? guestOf(e) ?? t("chatter.system")}</strong>
+                {guestOf(e) && <span className="badge ok">{l("Pelanggan", "Customer")}</span>}
+                {e.changes && "guestReply" in e.changes && (
+                  <span className="badge">{l("Balasan ke pelanggan", "Reply to customer")}</span>
+                )}
                 {e.changes?.reminder && <span className="badge warn">{l("Pengingat", "Reminder")}</span>}
                 {e.changes?.escalation && <span className="badge danger">{l("Eskalasi", "Escalation")}</span>}
                 <time className="muted"> · {dateFmt.format(new Date(e.createdAt))}</time>

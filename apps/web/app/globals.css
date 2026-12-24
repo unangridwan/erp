@@ -8962,3 +8962,271 @@ table.task-list.table .name-col {
   gap: 10px;
   align-items: end;
 }
+
+/* ---- Ruang kerja, akses proyek, beban kerja ---- */
+.space-dot {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+.space-dot.big {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  font-size: 16px;
+}
+.tree-caret {
+  flex: none;
+  width: 24px;
+  min-height: 0;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  font-size: 12px;
+  color: var(--side-muted);
+}
+.tree-caret[aria-expanded="true"] {
+  transform: rotate(90deg);
+}
+.tree-space-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 4px;
+  font-weight: 500;
+}
+.tree-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tree-children {
+  margin-left: 22px;
+}
+.tree-folder {
+  padding: 6px 10px 6px 12px;
+  font-weight: 500;
+}
+.pre-wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.text-danger {
+  color: var(--danger);
+}
+.color-picks,
+.radio-set {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: none;
+}
+.color-picks {
+  display: flex;
+  flex-wrap: wrap;
+}
+.color-picks legend,
+.radio-set legend {
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--label);
+}
+.color-pick {
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  color: #fff !important;
+}
+.access-panel > section + section {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.people-role-list,
+.space-projects,
+.workload-tasks,
+.portal-tasks,
+.people-suggest {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.people-role-list > li,
+.space-projects > li,
+.workload-tasks > li,
+.portal-tasks > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.stack > .space-cards,
+.stack > .space-projects,
+.stack > .space-folder,
+.stack > .people-role-list,
+.stack > section,
+.stack.people-roles {
+  width: 100%;
+}
+.people-role-name,
+.space-projects > li > a,
+.workload-task-main,
+.portal-tasks > li > :first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.people-role-list select,
+.space-projects select,
+.workload-tasks select {
+  width: auto;
+  max-width: 190px;
+}
+.people-add {
+  max-width: 420px;
+}
+.people-suggest {
+  margin-top: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.people-suggest button {
+  width: 100%;
+  border: none;
+  background: none;
+  text-align: left;
+}
+.space-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.space-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 4px 0 14px;
+}
+.space-stats dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.space-stats dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+.space-folder-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.space-folder-head h3 {
+  margin: 0;
+}
+.space-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.space-cards > li {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.workload {
+  width: 100%;
+}
+.stack > .table-scroll:has(> .workload) {
+  width: 100%;
+}
+.workload-nav {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+.workload th[scope="row"] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 130px;
+  background: var(--card);
+  text-align: left;
+}
+.workload th[scope="row"] small {
+  display: block;
+  font-weight: 400;
+}
+.workload thead th {
+  white-space: nowrap;
+}
+.workload tr.drop > * {
+  background: var(--accent-soft);
+}
+.load-cell {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-width: 128px;
+  padding: 8px 10px;
+  border-color: transparent;
+  text-align: left;
+  font-weight: 400;
+}
+.load-cell.load-none {
+  background: none;
+  color: var(--muted);
+}
+.load-cell.load-ok {
+  background: var(--ok-soft);
+}
+.load-cell.load-full {
+  background: var(--warn-soft);
+}
+.load-cell.load-over {
+  background: var(--danger-soft);
+}
+.load-bar {
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+  overflow: hidden;
+}
+.load-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+.load-full .load-bar > span {
+  background: var(--warn);
+}
+.load-over .load-bar > span {
+  background: var(--danger);
+}
+.workload-tasks > li[draggable="true"] {
+  cursor: grab;
+}
+.workload-task-main small {
+  display: block;
+}
+@media (hover: none) {
+  .drag-hint {
+    display: none;
+  }
+}

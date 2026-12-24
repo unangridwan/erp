@@ -2,8 +2,11 @@
 
 import { PROJECT_STATE_LABEL } from "@erp/shared";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { STATE_CLASS, errorText, type Project } from "../../../components/project/common";
+import { SpaceDialog } from "../../../components/project/space-dialog";
+import { useProjectTree } from "../../../components/project/spaces-api";
 import { useMe } from "../../../components/me-context";
 import { TemplateDialog } from "../../../components/project/template-dialog";
 import { api } from "../../../lib/api";
@@ -11,7 +14,7 @@ import { formatDate } from "../../../lib/format";
 import { useI18n } from "../../../lib/i18n";
 import { can } from "../../../lib/resources";
 
-type Row = Project & { tasks: number; hours: number; cost: number };
+type Row = Project & { spaceName: string | null; tasks: number; hours: number; cost: number };
 
 /** Daftar proyek perusahaan aktif dengan jam & biaya tercatat. */
 export default function ProjectsPage() {
@@ -21,12 +24,17 @@ export default function ProjectsPage() {
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [spaceId, setSpaceId] = useState("");
+  const [newSpace, setNewSpace] = useState(false);
+  const router = useRouter();
+  const tree = useProjectTree();
   const [fromTemplate, setFromTemplate] = useState(false);
   useEffect(() => {
     const p = new URLSearchParams(state === "template" ? { templates: "1" } : { state });
     if (q.trim()) p.set("q", q.trim());
+    if (spaceId) p.set("spaceId", spaceId);
     api<Row[]>(`/projects?${p}`).then(setRows, (e) => setError(errorText(e)));
-  }, [state, q]);
+  }, [state, q, spaceId]);
   const nf = (v: number) =>
     v.toLocaleString(locale === "id" ? "id-ID" : "en-US", { maximumFractionDigits: 2 });
   return (
@@ -41,10 +49,19 @@ export default function ProjectsPage() {
             <button type="button" onClick={() => setFromTemplate(true)}>
               {l("Dari template", "From template")}
             </button>
+            <button type="button" onClick={() => setNewSpace(true)}>
+              {l("Ruang baru", "New space")}
+            </button>
           </>
         )}
       </header>
       {fromTemplate && <TemplateDialog open onClose={() => setFromTemplate(false)} />}
+      {newSpace && (
+        <SpaceDialog
+          onClose={() => setNewSpace(false)}
+          onSaved={(s) => router.push(`/projects/spaces/${s.id}`)}
+        />
+      )}
       <section className="panel stack">
         <div className="inline-panel">
           <label className="field">
@@ -57,6 +74,17 @@ export default function ProjectsPage() {
                 </option>
               ))}
               <option value="template">{l("Template proyek", "Project templates")}</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>{l("Ruang", "Space")}</span>
+            <select value={spaceId} onChange={(e) => setSpaceId(e.target.value)}>
+              <option value="">{l("Semua", "All")}</option>
+              {tree?.spaces.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
             </select>
           </label>
           <label className="field">
@@ -80,6 +108,7 @@ export default function ProjectsPage() {
               <thead>
                 <tr>
                   <th>{l("Proyek", "Project")}</th>
+                  <th>{l("Ruang", "Space")}</th>
                   <th>{l("Pelanggan", "Customer")}</th>
                   <th>{l("Manajer", "Manager")}</th>
                   <th>{l("Periode", "Period")}</th>
@@ -93,9 +122,11 @@ export default function ProjectsPage() {
                   <tr key={r.id}>
                     <td>
                       <Link href={`/projects/${r.id}`}>
+                        {r.privacy === "private" && "🔒 "}
                         <strong>{r.code}</strong> {r.name}
                       </Link>
                     </td>
+                    <td>{r.spaceName ?? "—"}</td>
                     <td>{r.partnerName ?? "—"}</td>
                     <td>{r.managerName ?? "—"}</td>
                     <td>

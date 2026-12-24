@@ -15,6 +15,8 @@ export function RefSelect(props: {
   value: string;
   required?: boolean;
   disabled?: boolean;
+  /** Saring opsi yang ditampilkan (mis. hanya kontak pelanggan). */
+  filter?: (row: Record<string, unknown>) => boolean;
   onChange: (value: string) => void;
 }) {
   const [options, setOptions] = useState<Row[]>([]);
@@ -37,7 +39,7 @@ export function RefSelect(props: {
       onChange={(e) => props.onChange(e.target.value)}
     >
       <option value="">—</option>
-      {options.map((o) => (
+      {(props.filter ? options.filter(props.filter) : options).map((o) => (
         <option key={String(o[key])} value={String(o[key])}>
           {String(o[props.display])}
         </option>

@@ -7,6 +7,8 @@ import { useI18n } from "../../lib/i18n";
 import { Modal, toast } from "../feedback";
 import { RefSelect } from "../ref-select";
 import { errorText, todayIso } from "./common";
+import { PlaceFields } from "./place-fields";
+import { projectTreeChanged } from "./spaces-api";
 
 interface Templates {
   builtin: {
@@ -32,6 +34,7 @@ export function TemplateDialog({ open, onClose }: { open: boolean; onClose: () =
   const [partnerId, setPartnerId] = useState("");
   const [includeMembers, setIncludeMembers] = useState(true);
   const [includeDocs, setIncludeDocs] = useState(true);
+  const [place, setPlace] = useState({ spaceId: "", folderId: "" });
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -53,9 +56,12 @@ export function TemplateDialog({ open, onClose }: { open: boolean; onClose: () =
           partnerId: partnerId || null,
           includeMembers,
           includeDocs,
+          spaceId: place.spaceId || null,
+          folderId: place.folderId || null,
         },
       });
       toast.success(l("Proyek dibuat dari template", "Project created from template"));
+      projectTreeChanged();
       router.push(`/projects/${p.id}?tab=tasks`);
     } catch (err) {
       toast.error(errorText(err));
@@ -157,6 +163,7 @@ export function TemplateDialog({ open, onClose }: { open: boolean; onClose: () =
                   onChange={setPartnerId}
                 />
               </label>
+              <PlaceFields {...place} onChange={setPlace} />
               {pick.sourceId && (
                 <label className="check">
                   <input

@@ -802,7 +802,12 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   tenggat besok); **otomasi proyek** "Ketika … maka …" (pemicu dibuat/status/penanggung jawab/checklist selesai/
   tenggat mendekat/lewat tenggat; aksi status, tugaskan, prioritas, tag, pengikut, tenggat, notifikasi); **template
   proyek** (3 bawaan + proyek yang ditandai template; tanggal digeser ke tanggal mulai baru). E2E
-  `project-productivity.spec.ts`. Berikutnya: P4 ruang kerja & akses.
+  `project-productivity.spec.ts`.
+- [x] Proyek kelas ClickUp/Notion P4 — Ruang kerja & akses (migrasi 0106): Ruang › Folder › Proyek di menu kiri, proyek
+  favorit, ruang & proyek privat, peran pemilik/editor/lihat per ruang dan per proyek (satu fungsi SQL `project_role`
+  untuk semua pintu, tanpa akses = 404), Docs milik ruang, tamu portal pelanggan (tugas bertanda, milestone tanpa nilai,
+  percakapan terpisah dari komentar internal), dan Beban Kerja per orang × minggu. BI/KPI/peringatan tetap menghitung
+  semua proyek. Test `project-access.test.ts` dan E2E `project-access.spec.ts`. Rangkaian P1–P4 selesai.
 
 - [x] Modul baru F1a — Dokumen/DMS (migrasi 0100): folder bertingkat dengan hak akses terbatas (pengguna/peran/
   departemen, diwariskan), unggah mentah tarik & lepas dengan cek tipe isi (magic bytes) & dedupe sha256, dokumen

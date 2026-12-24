@@ -275,6 +275,8 @@ export const taskPatchSchema = z
     recurrence: z.unknown(),
     tags: tagsSchema,
     customValues: z.record(z.string(), z.unknown()),
+    /** Tampil di portal pelanggan bagi tamu proyek. */
+    visibleToGuest: z.boolean(),
   })
   .partial()
   .extend({ force: z.boolean().optional() });

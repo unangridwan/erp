@@ -20,6 +20,10 @@ export const PROJECT_FIELD_TYPES = [
 ] as const;
 export const PROJECT_VIEW_KINDS = ["list", "board", "calendar", "gantt", "table"] as const;
 
+export const PROJECT_PRIVACIES = ["space", "private"] as const;
+export const SPACE_PRIVACIES = ["company", "private"] as const;
+export const PROJECT_ACCESS_ROLES = ["owner", "editor", "viewer"] as const;
+
 /** Proyek: pelanggan, manajer, anggaran jam & biaya, cara penagihan, dimensi akuntansi. */
 export const projects = pgTable("projects", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -44,6 +48,10 @@ export const projects = pgTable("projects", {
   description: text("description"),
   /** Template proyek: disembunyikan dari daftar biasa, dipakai untuk "Buat dari template". */
   isTemplate: boolean("is_template").notNull().default(false),
+  spaceId: uuid("space_id"),
+  folderId: uuid("folder_id"),
+  /** `space` = mengikuti akses ruang; `private` = manajer, anggota, dan yang diberi akses saja. */
+  privacy: text("privacy", { enum: PROJECT_PRIVACIES }).notNull().default("space"),
   createdBy: uuid("created_by"),
   ...audit,
 });
@@ -104,6 +112,8 @@ export const projectTasks = pgTable("project_tasks", {
   }>(),
   /** Akar rangkaian tugas berulang (null = tugas pertama / tidak berulang). */
   recurrenceParentId: uuid("recurrence_parent_id"),
+  /** Tampil di portal pelanggan bagi tamu proyek. */
+  visibleToGuest: boolean("visible_to_guest").notNull().default(false),
   createdBy: uuid("created_by"),
   ...audit,
 });
@@ -251,4 +261,66 @@ export const projectTaskNotices = pgTable("project_task_notices", {
   taskId: uuid("task_id").notNull(),
   kind: text("kind").notNull(),
   sentOn: date("sent_on").notNull(),
+});
+
+/** Ruang kerja: kelompok proyek teratas (Ruang › Folder › Proyek) dengan anggota & privasi sendiri. */
+export const projectSpaces = pgTable("project_spaces", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  companyId: uuid("company_id").notNull(),
+  name: text("name").notNull(),
+  icon: text("icon"),
+  color: text("color").notNull().default("#2563eb"),
+  privacy: text("privacy", { enum: SPACE_PRIVACIES }).notNull().default("company"),
+  sequence: integer("sequence").notNull().default(10),
+  isDefault: boolean("is_default").notNull().default(false),
+  createdBy: uuid("created_by"),
+  ...audit,
+});
+
+export const projectSpaceMembers = pgTable("project_space_members", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  spaceId: uuid("space_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  role: text("role", { enum: PROJECT_ACCESS_ROLES }).notNull(),
+  createdAt: audit.createdAt,
+});
+
+export const projectFolders = pgTable("project_folders", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  spaceId: uuid("space_id").notNull(),
+  name: text("name").notNull(),
+  sequence: integer("sequence").notNull().default(10),
+  ...audit,
+});
+
+/** Akses per pengguna di satu proyek (termasuk yang bukan karyawan). */
+export const projectAccess = pgTable("project_access", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  projectId: uuid("project_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  role: text("role", { enum: PROJECT_ACCESS_ROLES }).notNull(),
+  createdAt: audit.createdAt,
+});
+
+/** Tamu proyek: kontak pelanggan dengan akun portal. */
+export const projectGuests = pgTable("project_guests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  projectId: uuid("project_id").notNull(),
+  partnerId: uuid("partner_id").notNull(),
+  canComment: boolean("can_comment").notNull().default(true),
+  createdBy: uuid("created_by"),
+  createdAt: audit.createdAt,
+});
+
+export const projectFavorites = pgTable("project_favorites", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  projectId: uuid("project_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  createdAt: audit.createdAt,
 });

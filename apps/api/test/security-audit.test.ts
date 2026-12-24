@@ -31,6 +31,9 @@ GET /portal/me
 GET /portal/orders
 GET /portal/orders/:id
 GET /portal/orders/:id/pdf
+GET /portal/project-tasks/:id
+GET /portal/projects
+GET /portal/projects/:id
 GET /portal/tickets
 GET /portal/tickets/:id
 GET /public/contracts/verify/:code
@@ -53,6 +56,7 @@ POST /portal/articles/:id/view
 POST /portal/auth/accept
 POST /portal/auth/login
 POST /portal/orders/:id/accept
+POST /portal/project-tasks/:id/comments
 POST /portal/tickets
 POST /portal/tickets/:id/messages
 POST /portal/tickets/:id/rating
