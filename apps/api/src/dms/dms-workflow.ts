@@ -448,14 +448,16 @@ export class DmsShareController {
   async info(@Param("token") token: string, @Req() req: Request) {
     await this.limiter.consume(`dms-share:${req.ip ?? "unknown"}`, 120, 15 * 60_000);
     const r = await this.load(token);
+    // Berkata sandi: identitas dokumen baru diketahui setelah kata sandi benar (lewat unduhan).
+    const open = !r.share.passwordHash;
     return {
-      title: r.doc.title,
-      number: r.doc.number,
+      title: open ? r.doc.title : null,
+      number: open ? r.doc.number : null,
       company: r.company,
-      fileName: r.version.fileName,
-      size: r.size,
-      mime: r.mime,
-      version: r.version.version,
+      fileName: open ? r.version.fileName : null,
+      size: open ? r.size : null,
+      mime: open ? r.mime : null,
+      version: open ? r.version.version : null,
       protected: !!r.share.passwordHash,
       expiresAt: r.share.expiresAt,
       downloadsLeft: r.share.maxDownloads ? r.share.maxDownloads - r.share.downloads : null,
@@ -475,8 +477,14 @@ export class DmsShareController {
     await this.limiter.consume(`dms-share-dl:${req.ip ?? "unknown"}`, 30, 15 * 60_000);
     const input = parse(dmsShareDownloadSchema, body ?? {});
     const r = await this.load(token);
-    if (r.share.passwordHash && !(await verifyPassword(input.password ?? "", r.share.passwordHash)))
-      throw new ForbiddenException("Kata sandi salah");
+    if (r.share.passwordHash) {
+      // Selain per IP, percobaan dibatasi per tautan agar tebakan dari banyak alamat juga berhenti.
+      const key = `dms-share-pw:${r.share.id}`;
+      await this.limiter.consume(key, 20, 15 * 60_000);
+      if (!(await verifyPassword(input.password ?? "", r.share.passwordHash)))
+        throw new ForbiddenException("Kata sandi salah");
+      await this.limiter.reset(key);
+    }
     const [blob] = await this.db
       .select({ data: B.data, storageKey: B.storageKey })
       .from(B)

@@ -380,7 +380,29 @@ export class PortalService {
       .orderBy(desc(M.date), desc(M.name));
   }
 
+  /** Detail faktur untuk pelanggan: hanya kolom yang memang ditampilkan, bukan seluruh baris jurnal. */
   async invoice(tx: Db, p: PortalPrincipal, id: string) {
+    const { move, lines, taxes } = await this.invoiceData(tx, p, id);
+    return {
+      id: move.id,
+      name: move.name,
+      moveType: move.moveType,
+      date: move.date,
+      dueDate: move.dueDate,
+      ref: move.ref,
+      narration: move.narration,
+      currencyCode: move.currencyCode,
+      amountUntaxed: move.amountUntaxed,
+      amountTax: move.amountTax,
+      amountTotal: move.amountTotal,
+      amountResidual: move.amountResidual,
+      paymentState: move.paymentState,
+      lines,
+      taxes,
+    };
+  }
+
+  private async invoiceData(tx: Db, p: PortalPrincipal, id: string) {
     const M = schema.accountMoves;
     const [move] = await tx
       .select()
@@ -399,7 +421,7 @@ export class PortalService {
       .orderBy(asc(schema.accountMoveLines.sequence));
     const uoms = await tx.select({ id: schema.uoms.id, name: schema.uoms.name }).from(schema.uoms);
     return {
-      ...move,
+      move,
       lines: lines
         .filter((l) => l.displayType === "product")
         .map((l) => ({
@@ -417,7 +439,7 @@ export class PortalService {
   }
 
   async invoicePdf(tx: Db, p: PortalPrincipal, id: string) {
-    const inv = await this.invoice(tx, p, id);
+    const { move: inv, lines, taxes } = await this.invoiceData(tx, p, id);
     return this.pdf(tx, inv.companyId, inv.partnerId!, {
       title: inv.moveType === "out_refund" ? "Nota Kredit" : "Faktur",
       name: inv.name ?? "",
@@ -425,8 +447,8 @@ export class PortalService {
       validityDate: inv.dueDate,
       clientOrderRef: inv.ref,
       currencyCode: inv.currencyCode,
-      lines: inv.lines,
-      taxes: inv.taxes,
+      lines,
+      taxes,
       amountUntaxed: inv.amountUntaxed,
       amountTotal: inv.amountTotal,
       note: inv.narration,

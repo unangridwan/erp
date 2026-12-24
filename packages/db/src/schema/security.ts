@@ -42,6 +42,21 @@ export const invitations = pgTable("invitations", {
   createdAt: audit.createdAt,
 });
 
+/** Tautan sekali pakai untuk mengatur ulang kata sandi pengguna internal. */
+export const passwordResets = pgTable("password_resets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  /** Admin yang meminta tautan; kosong = diminta sendiri. */
+  requestedBy: uuid("requested_by").references(() => users.id, { onDelete: "set null" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: audit.createdAt,
+});
+
 /** Wilayah administrasi Indonesia (global). Level 1 provinsi, 2 kab/kota, 3 kecamatan, 4 desa/kelurahan. */
 export const regions = pgTable("regions", {
   code: text("code").primaryKey(),

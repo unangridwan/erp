@@ -12,6 +12,7 @@ import {
 } from "@erp/shared";
 import { Decimal } from "decimal.js";
 import { Mailer } from "../common/mailer.js";
+import { ownedScope } from "../crm/checks.js";
 import { FxService } from "../master/fx.controller.js";
 import { SequenceService } from "../sequences/sequence.service.js";
 import { renderDunningPdf } from "./dunning-pdf.js";
@@ -40,7 +41,7 @@ export class CreditService {
   // ---------- Batas kredit ----------
 
   async getLimit(tx: Db, companyId: string, partnerId: string) {
-    await this.partner(tx, partnerId);
+    await this.visiblePartner(tx, companyId, partnerId);
     const [row] = await tx
       .select()
       .from(L)
@@ -55,7 +56,7 @@ export class CreditService {
   }
 
   async saveLimit(tx: Db, companyId: string, partnerId: string, input: PartnerCreditInput) {
-    await this.partner(tx, partnerId);
+    await this.visiblePartner(tx, companyId, partnerId);
     const values = {
       creditLimit: input.creditLimit ?? null,
       overdueWarnDays: input.overdueWarnDays ?? null,
@@ -154,7 +155,12 @@ export class CreditService {
         partnerId: schema.saleOrders.partnerId,
       })
       .from(schema.saleOrders)
-      .where(eq(schema.saleOrders.id, orderId));
+      .where(
+        and(
+          eq(schema.saleOrders.id, orderId),
+          ownedScope(schema.saleOrders.companyId, schema.saleOrders.userId, "sales.all"),
+        ),
+      );
     if (!order) throw new NotFoundException("Pesanan tidak ditemukan");
     const status = await this.status(tx, order.companyId, order.partnerId, { orderId });
     return { ...status, warnings: creditWarnings(status) };
@@ -509,6 +515,13 @@ export class CreditService {
   }
 
   // ---------- Bantuan ----------
+
+  /** Kontak bersama atau milik `companyId`; kontak khusus perusahaan lain dianggap tidak ada. */
+  private async visiblePartner(tx: Db, companyId: string, id: string) {
+    const row = await this.partner(tx, id);
+    if (row.companyId && row.companyId !== companyId) throw new NotFoundException("Kontak tidak ditemukan");
+    return row;
+  }
 
   private async partner(tx: Db, id: string) {
     const [row] = await tx.select().from(schema.partners).where(eq(schema.partners.id, id));

@@ -7,19 +7,24 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { assignEmployeeTasks } from "../hr/checklist.service.js";
-import { and, eq, gt, isNull, schema, sql, type Db } from "@erp/db";
+import { and, eq, gt, isNull, lt, or, schema, sql, type Db } from "@erp/db";
 import {
   ALL_PERMISSIONS,
   effectivePermissions,
   type AccessGrants,
   type acceptInviteSchema,
   type LoginInput,
+  type passwordChangeSchema,
+  type passwordForgotSchema,
+  type passwordResetSchema,
   type SignupInput,
 } from "@erp/shared";
 import { SignJWT, jwtVerify } from "jose";
 import { randomUUID } from "node:crypto";
 import type { z } from "zod";
 import { CONFIG, type AppConfig } from "../config.js";
+import { reportError } from "../common/error-reporting.js";
+import { Mailer } from "../common/mailer.js";
 import { decrypt, encrypt, issueTenantToken, parseTenantToken } from "../common/crypto.js";
 import { OWNER_DB, TenantDb } from "../common/database.js";
 import { RateLimiter } from "../common/rate-limiter.js";
@@ -35,6 +40,8 @@ const signupLimit = () => Math.max(1, Number(process.env.SIGNUP_RATE_LIMIT) || 1
 export interface TokenClaims {
   sub: string;
   tid: string;
+  /** Waktu terbit (detik); token yang terbit sebelum ganti kata sandi ditolak. */
+  iat?: number;
   /** Token aplikasi terhubung: `oauth` = login user (hanya profil), `service` = akun layanan (API). */
   typ?: "oauth" | "service";
   /** id aplikasi terhubung (oauth_clients.id). */
@@ -75,6 +82,8 @@ export interface Principal {
 }
 
 const MINUTE = 60_000;
+/** Masa berlaku tautan atur ulang kata sandi. */
+const RESET_TTL_MINUTES = 60;
 
 @Injectable()
 export class AuthService {
@@ -85,6 +94,7 @@ export class AuthService {
     @Inject(RateLimiter) private readonly limiter: RateLimiter,
     @Inject(UsersService) private readonly users: UsersService,
     @Inject(BillingService) private readonly billing: BillingService,
+    @Inject(Mailer) private readonly mailer: Mailer,
   ) {}
 
   /** Daftarkan tenant baru beserta perusahaan holding dan user admin pertama. */
@@ -267,6 +277,152 @@ export class AuthService {
     });
   }
 
+  // ---- Kata sandi ----
+
+  /** Ganti kata sandi sendiri: semua sesi lama dicabut, sesi baru dikembalikan untuk perangkat ini. */
+  async changePassword(
+    p: { tenantId: string; userId: string },
+    input: z.infer<typeof passwordChangeSchema>,
+    meta: ClientMeta,
+  ): Promise<Session> {
+    const key = `password-change:${p.userId}`;
+    await this.limiter.consume(key, 10, 15 * MINUTE);
+    const [user] = await this.tenantDb.runAs(p.tenantId, (tx) =>
+      tx.select().from(schema.users).where(eq(schema.users.id, p.userId)),
+    );
+    if (!user?.passwordHash)
+      throw new BadRequestException("Akun ini masuk lewat SSO dan tidak memakai kata sandi");
+    if (!(await verifyPassword(input.currentPassword, user.passwordHash)))
+      throw new BadRequestException({
+        message: "Validasi gagal",
+        errors: [{ path: "currentPassword", message: "Kata sandi saat ini salah" }],
+      });
+    if (input.password === input.currentPassword)
+      throw new BadRequestException({
+        message: "Validasi gagal",
+        errors: [{ path: "password", message: "Kata sandi baru harus berbeda" }],
+      });
+    assertPasswordContext(input.password, { email: user.email });
+    const passwordHash = await hashPassword(input.password);
+    const session = await this.tenantDb.runAs(p.tenantId, async (tx) => {
+      await this.setPassword(tx, user.id, passwordHash);
+      return this.issueSession(tx, { sub: user.id, tid: p.tenantId }, meta);
+    });
+    await this.limiter.reset(key);
+    this.notifyPasswordChanged(user.email, user.name);
+    return session;
+  }
+
+  /**
+   * "Lupa kata sandi": jawabannya selalu sama, terdaftar atau tidak, dan email dikirim di latar agar keberadaan akun
+   * tidak bisa ditebak dari lamanya respons. Akun tanpa kata sandi (hanya SSO) dilewati.
+   */
+  async forgotPassword(input: z.infer<typeof passwordForgotSchema>, meta: ClientMeta) {
+    await this.limiter.consume(`password-forgot-ip:${meta.ip}`, 20, 15 * MINUTE);
+    await this.limiter.consume(`password-forgot:${input.tenantSlug}:${input.email}`, 5, 60 * MINUTE);
+    const work = async () => {
+      const tenantId = await this.tenantIdBySlug(input.tenantSlug);
+      if (!tenantId) return;
+      const [user] = await this.tenantDb.runAs(tenantId, (tx) =>
+        tx
+          .select({
+            id: schema.users.id,
+            email: schema.users.email,
+            name: schema.users.name,
+            passwordHash: schema.users.passwordHash,
+          })
+          .from(schema.users)
+          .where(
+            and(
+              eq(schema.users.email, input.email),
+              eq(schema.users.active, true),
+              eq(schema.users.kind, "human"),
+            ),
+          ),
+      );
+      if (user?.passwordHash) await this.sendPasswordReset(tenantId, user, null);
+    };
+    void work().catch((e) => reportError(e, { job: "password-forgot" }));
+  }
+
+  /** Buat tautan sekali pakai (tautan lama hangus) dan kirim ke email pengguna. */
+  async sendPasswordReset(
+    tenantId: string,
+    user: { id: string; email: string; name: string },
+    requestedBy: string | null,
+  ) {
+    const { token, hash } = issueTenantToken(tenantId);
+    const R = schema.passwordResets;
+    await this.tenantDb.runAs(tenantId, async (tx) => {
+      await tx.delete(R).where(eq(R.userId, user.id));
+      await tx.insert(R).values({
+        userId: user.id,
+        tokenHash: hash,
+        requestedBy,
+        expiresAt: new Date(Date.now() + RESET_TTL_MINUTES * MINUTE),
+      });
+    });
+    const link = `${this.config.webOrigin}/reset-password#token=${encodeURIComponent(token)}`;
+    await this.mailer.send({
+      to: user.email,
+      subject: "Atur ulang kata sandi ERP",
+      text: `Halo ${user.name},\n\n${
+        requestedBy ? "Admin mengirim tautan" : "Kami menerima permintaan"
+      } untuk mengatur ulang kata sandi akun Anda. Buka tautan berikut (berlaku ${RESET_TTL_MINUTES} menit, sekali pakai):\n\n${link}\n\nAbaikan email ini bila Anda tidak memintanya; kata sandi Anda tidak berubah.\n`,
+    });
+  }
+
+  /** Simpan kata sandi baru dari tautan. Tidak langsung masuk: login (termasuk 2FA) tetap dilalui. */
+  async resetPassword(input: z.infer<typeof passwordResetSchema>, meta: ClientMeta) {
+    await this.limiter.consume(`password-reset:${meta.ip}`, 20, 15 * MINUTE);
+    const invalid = new GoneException("Tautan tidak valid atau sudah kedaluwarsa");
+    const parsed = parseTenantToken(input.token);
+    if (!parsed) throw invalid;
+    const passwordHash = await hashPassword(input.password);
+    const R = schema.passwordResets;
+    const user = await this.tenantDb.runAs(parsed.tenantId, async (tx) => {
+      const [reset] = await tx
+        .update(R)
+        .set({ usedAt: sql`now()` })
+        .where(and(eq(R.tokenHash, parsed.hash), isNull(R.usedAt), gt(R.expiresAt, sql`now()`)))
+        .returning({ userId: R.userId });
+      if (!reset) throw invalid;
+      const [user] = await tx
+        .select({ id: schema.users.id, email: schema.users.email, name: schema.users.name })
+        .from(schema.users)
+        .where(and(eq(schema.users.id, reset.userId), eq(schema.users.active, true)));
+      if (!user) throw invalid;
+      assertPasswordContext(input.password, { email: user.email });
+      await this.setPassword(tx, user.id, passwordHash);
+      return user;
+    });
+    this.notifyPasswordChanged(user.email, user.name);
+  }
+
+  /** Simpan hash baru, cabut semua sesi (termasuk aplikasi terhubung), dan hanguskan tautan yang belum dipakai. */
+  private async setPassword(tx: Db, userId: string, passwordHash: string) {
+    await tx
+      .update(schema.users)
+      .set({ passwordHash, passwordChangedAt: new Date(), updatedAt: sql`now()` })
+      .where(eq(schema.users.id, userId));
+    for (const t of [schema.refreshTokens, schema.oauthRefreshTokens])
+      await tx
+        .update(t)
+        .set({ revokedAt: sql`now()` })
+        .where(and(eq(t.userId, userId), isNull(t.revokedAt)));
+    await tx.delete(schema.passwordResets).where(eq(schema.passwordResets.userId, userId));
+  }
+
+  private notifyPasswordChanged(to: string, name: string) {
+    void this.mailer
+      .send({
+        to,
+        subject: "Kata sandi ERP Anda diganti",
+        text: `Halo ${name},\n\nKata sandi akun Anda baru saja diganti dan semua sesi lain dikeluarkan. Bila bukan Anda, segera hubungi admin.\n`,
+      })
+      .catch((e) => reportError(e, { job: "password-changed" }));
+  }
+
   // ---- Undangan ----
 
   /** Info publik undangan untuk halaman terima undangan. */
@@ -383,11 +539,12 @@ export class AuthService {
           sub: payload.sub,
           tid: payload.tid,
           typ: payload.typ,
+          iat: payload.iat,
           cid: String(payload.cid ?? ""),
           ...(typeof payload.scope === "string" ? { scope: payload.scope } : {}),
         };
       if (payload.typ !== undefined) throw new Error("jenis token tidak dikenal");
-      return { sub: payload.sub, tid: payload.tid };
+      return { sub: payload.sub, tid: payload.tid, iat: payload.iat };
     } catch {
       throw new UnauthorizedException("Token tidak valid atau kedaluwarsa");
     }
@@ -406,10 +563,14 @@ export class AuthService {
           email: schema.users.email,
           totpEnabled: schema.users.totpEnabled,
           platformAdmin: schema.users.platformAdmin,
+          passwordChangedAt: schema.users.passwordChangedAt,
         })
         .from(schema.users)
         .where(and(eq(schema.users.id, claims.sub), eq(schema.users.active, true)));
       if (!user) return undefined;
+      // `iat` berpresisi detik: sesi yang terbit di detik yang sama dengan penggantian tetap berlaku.
+      if (user.passwordChangedAt && (claims.iat ?? 0) < Math.floor(user.passwordChangedAt.getTime() / 1000))
+        return undefined;
 
       const grants = await this.accessGrants(tx, user.id);
       // Admin ('*') tanpa batas perusahaan otomatis dapat mengakses semua perusahaan dalam grup.
@@ -516,7 +677,23 @@ export class AuthService {
         twoFactorRequired: true,
       });
     }
-    await tx.update(schema.users).set({ totpLastStep: step }).where(eq(schema.users.id, user.id));
+    // Diperiksa ulang saat menyimpan: dua permintaan bersamaan tidak bisa memakai kode yang sama.
+    const [used] = await tx
+      .update(schema.users)
+      .set({ totpLastStep: step })
+      .where(
+        and(
+          eq(schema.users.id, user.id),
+          or(isNull(schema.users.totpLastStep), lt(schema.users.totpLastStep, step)),
+        ),
+      )
+      .returning({ id: schema.users.id });
+    if (!used)
+      throw new UnauthorizedException({
+        statusCode: 401,
+        message: "Kode 2FA salah",
+        twoFactorRequired: true,
+      });
   }
 
   private async pendingInvitation(tx: Db, hash: string, lock = false) {

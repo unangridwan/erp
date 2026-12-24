@@ -3,7 +3,7 @@
 import QRCode from "qrcode";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useMe } from "../../../../components/me-context";
-import { api } from "../../../../lib/api";
+import { api, ApiError, session, type Session } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
 
 export default function SecurityPage() {
@@ -85,8 +85,83 @@ export default function SecurityPage() {
           {error}
         </p>
       )}
+      <PasswordForm />
       <Sessions />
     </div>
+  );
+}
+
+/** Ganti kata sandi: sesi di perangkat lain dikeluarkan, perangkat ini memakai sesi baru. */
+function PasswordForm() {
+  const { l } = useI18n();
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    setErrors({});
+    setError(null);
+    setDone(false);
+    if (data.password !== data.repeat)
+      return setErrors({ repeat: l("Kata sandi tidak sama", "Passwords do not match") });
+    setBusy(true);
+    try {
+      const next = await api<Session>("/auth/password/change", {
+        method: "POST",
+        body: { currentPassword: data.currentPassword, password: data.password },
+      });
+      session.set(next);
+      form.reset();
+      setDone(true);
+    } catch (err) {
+      const fields = err instanceof ApiError ? err.fieldErrors : {};
+      setErrors(fields);
+      if (!Object.keys(fields).length) setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const field = (name: string, label: string, autoComplete: string) => (
+    <label className="field">
+      <span>{label}</span>
+      <input name={name} type="password" required autoComplete={autoComplete} />
+      {errors[name] && <small className="error">{errors[name]}</small>}
+    </label>
+  );
+
+  return (
+    <section>
+      <h2>{l("Kata sandi", "Password")}</h2>
+      <p className="muted small">
+        {l(
+          "Minimal 10 karakter. Setelah diganti, semua perangkat lain harus login ulang.",
+          "At least 10 characters. After changing it, every other device must sign in again.",
+        )}
+      </p>
+      <form className="stack" onSubmit={submit}>
+        {field("currentPassword", l("Kata sandi saat ini", "Current password"), "current-password")}
+        {field("password", l("Kata sandi baru", "New password"), "new-password")}
+        {field("repeat", l("Ulangi kata sandi baru", "Repeat new password"), "new-password")}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {done && (
+          <p className="success" role="status">
+            {l("Kata sandi diganti.", "Password changed.")}
+          </p>
+        )}
+        <button className="primary" disabled={busy}>
+          {l("Ganti kata sandi", "Change password")}
+        </button>
+      </form>
+    </section>
   );
 }
 

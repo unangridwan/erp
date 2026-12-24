@@ -153,6 +153,25 @@ export default function UserDetailPage() {
               {l("Aktifkan", "Activate")}
             </button>
           ))}
+        {writable && user.active && (
+          <button
+            type="button"
+            onClick={async () =>
+              (await ask(
+                l(
+                  `Kirim tautan atur ulang kata sandi ke ${user.email}?`,
+                  `Send a password reset link to ${user.email}?`,
+                ),
+              )) &&
+              run(
+                () => api(`/users/${id}/reset-password`, { method: "POST" }),
+                l("Tautan atur ulang dikirim lewat email.", "Reset link sent by email."),
+              )
+            }
+          >
+            {l("Reset kata sandi", "Reset password")}
+          </button>
+        )}
         {writable && user.twoFactorEnabled && (
           <button
             type="button"

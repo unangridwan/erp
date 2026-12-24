@@ -17,6 +17,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { CONFIG, type AppConfig } from "../config.js";
 import { TenantDb } from "../common/database.js";
+import { assertAllCompanies } from "../common/request-context.js";
 import { parse } from "../common/zod.js";
 import { AllowInactive, Public, RequirePermission } from "./decorators.js";
 import { SsoService } from "./sso.service.js";
@@ -135,6 +136,7 @@ export class SsoController {
   @Put("config")
   @RequirePermission("settings.manage")
   saveConfig(@Body() body: unknown) {
+    assertAllCompanies("Pengaturan SSO hanya dapat diubah admin semua perusahaan");
     const input = parse(ssoConfigSchema, body);
     return this.tenantDb.run((tx) => this.sso.saveConfig(tx, input));
   }
@@ -143,6 +145,7 @@ export class SsoController {
   @HttpCode(204)
   @RequirePermission("settings.manage")
   async deleteConfig() {
+    assertAllCompanies("Pengaturan SSO hanya dapat diubah admin semua perusahaan");
     await this.tenantDb.run((tx) => this.sso.deleteConfig(tx));
   }
 

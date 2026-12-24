@@ -20,7 +20,7 @@ import { RequirePermission } from "../auth/decorators.js";
 import { assertRefsVisible } from "../common/crud.js";
 import { encrypt, randomToken, sha256 } from "../common/crypto.js";
 import { OWNER_DB, TenantDb } from "../common/database.js";
-import { companiesWith, currentContext } from "../common/request-context.js";
+import { assertAllCompanies, companiesWith, currentContext } from "../common/request-context.js";
 import { assertPublicUrl } from "../common/safe-fetch.js";
 import { parse, parsePartial } from "../common/zod.js";
 import { CONFIG, type AppConfig } from "../config.js";
@@ -32,6 +32,9 @@ const C = schema.oauthClients;
 const W = schema.webhookDeliveries;
 const U = schema.users;
 
+/** Aplikasi & akun layanannya berlaku di semua perusahaan, dan rahasianya membuka hak akun layanan itu. */
+const assertTenantAdmin = () =>
+  assertAllCompanies("Aplikasi terhubung hanya dapat dikelola admin semua perusahaan");
 const newSecret = () => randomToken(32);
 
 /** Pengaturan › Aplikasi Terhubung: klien login, akun layanan API, webhook (hanya admin penuh). */
@@ -64,6 +67,7 @@ export class ConnectedAppsController {
   @Post("connected-apps")
   @RequirePermission("integration.manage")
   create(@Body() body: unknown) {
+    assertTenantAdmin();
     const input = parse(connectedAppSchema, body);
     if (input.webhookUrl) assertPublicUrl(input.webhookUrl);
     const ctx = currentContext();
@@ -129,6 +133,7 @@ export class ConnectedAppsController {
   @Patch("connected-apps/:id")
   @RequirePermission("integration.manage")
   update(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
+    assertTenantAdmin();
     const input = parsePartial(connectedAppSchema.omit({ serviceRoleIds: true }), body);
     if (input.webhookUrl) assertPublicUrl(input.webhookUrl);
     return this.tenantDb.run(async (tx) => {
@@ -169,6 +174,7 @@ export class ConnectedAppsController {
   @RequirePermission("integration.manage")
   @HttpCode(204)
   async remove(@Param("id", ParseUUIDPipe) id: string) {
+    assertTenantAdmin();
     await this.tenantDb.run(async (tx) => {
       const app = await this.find(tx, id);
       await tx.delete(C).where(eq(C.id, id));
@@ -191,6 +197,7 @@ export class ConnectedAppsController {
   @RequirePermission("integration.manage")
   @HttpCode(200)
   rotateSecret(@Param("id", ParseUUIDPipe) id: string) {
+    assertTenantAdmin();
     const clientSecret = newSecret();
     return this.tenantDb.run(async (tx) => {
       await this.find(tx, id);
@@ -212,6 +219,7 @@ export class ConnectedAppsController {
   @RequirePermission("integration.manage")
   @HttpCode(200)
   rotateWebhookSecret(@Param("id", ParseUUIDPipe) id: string) {
+    assertTenantAdmin();
     const webhookSecret = newSecret();
     return this.tenantDb.run(async (tx) => {
       await this.find(tx, id);

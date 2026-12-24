@@ -213,11 +213,18 @@ Bawaan, isi file modul Dokumen disimpan di Postgres. Untuk data besar, simpan di
 - **Kata sandi**: akun baru (signup, undangan, pembuatan user, portal pelanggan) minimal 10 karakter, bukan kata sandi
   umum/pola mudah (urutan angka/keyboard, karakter berulang), dan tidak memuat bagian email, slug tenant, atau nama
   perusahaan. Akun lama tidak dipaksa ganti.
+  - Pengguna menggantinya di **Pengaturan → Keamanan**, atau lewat **Lupa kata sandi?** di halaman masuk (tautan sekali
+    pakai lewat email, berlaku 60 menit; butuh `MAIL_TRANSPORT` yang berfungsi). Admin dapat mengirim tautan yang sama
+    dari detail pengguna. Migrasi `0107`.
+  - Setelah diganti, semua sesi lain langsung ditolak dan pengguna diberi tahu lewat email. 2FA tetap berlaku.
+- **Admin per perusahaan**: hak `*` yang dibatasi ke satu perusahaan tidak bisa meluas. SSO dan Aplikasi Terhubung hanya
+  bisa diubah admin semua perusahaan; mengubah isi peran atau menambah perusahaan ke akun memeriksa hak pengubah di
+  setiap perusahaan yang terdampak.
 - **Audit rute** (`security-audit.test.ts`): rute `@Public` harus sama dengan daftar yang sudah ditinjau; rute publik
   wajib memakai pembatas percobaan (`RateLimiter`), guard sendiri, atau alasan pengecualian tertulis; rute non-publik
   wajib `@RequirePermission` kecuali controller yang ditandai cukup-login (data milik sendiri / cek per catatan).
-- Dependensi: `pnpm audit --prod` dijalankan di CI (saat ini tanpa kerentanan yang diketahui; zod 4, NestJS 11 /
-  Express 5).
+- Dependensi: `pnpm audit --prod` dijalankan di CI (terlihat di log, tidak memblokir merge; terakhir
+  bersih 24 Des 2026). Versi minimum paket turunan dipaksa lewat `pnpm.overrides` di `package.json`.
 - Rate limit login/refresh/undangan/SSO disimpan di Redis bila `REDIS_URL` di-set (berlaku lintas instance); tanpa
   Redis berbasis memori per instance (pakai sticky session bila menjalankan lebih dari satu instance). Compose produksi
   sudah menyertakan layanan `redis` (AOF, tanpa port publik) dan mengisi `REDIS_URL` untuk API.

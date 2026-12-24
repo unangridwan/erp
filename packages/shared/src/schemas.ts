@@ -65,6 +65,13 @@ export const loginSchema = z.object({
 export const refreshSchema = z.object({ refreshToken: z.string().min(20) });
 export const totpCodeSchema = z.object({ code: totpCode });
 
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1),
+  password: passwordSchema,
+});
+export const passwordForgotSchema = loginSchema.pick({ tenantSlug: true, email: true });
+export const passwordResetSchema = z.object({ token: z.string().min(20), password: passwordSchema });
+
 export const inviteSchema = z.object({
   name: z.string().trim().min(2).max(200),
   email: z.string().trim().toLowerCase().email(),

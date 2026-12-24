@@ -7,13 +7,14 @@ import { formatDate } from "../../../lib/format";
 import { useI18n } from "../../../lib/i18n";
 
 interface Info {
-  title: string;
-  number: string;
+  /** Kosong bila tautan berkata sandi: identitas dokumen tidak ditampilkan sebelum kata sandi benar. */
+  title: string | null;
+  number: string | null;
   company: string;
-  fileName: string;
-  size: number;
-  mime: string;
-  version: number;
+  fileName: string | null;
+  size: number | null;
+  mime: string | null;
+  version: number | null;
   protected: boolean;
   expiresAt: string | null;
   downloadsLeft: number | null;
@@ -21,6 +22,13 @@ interface Info {
 
 const size = (n: number) =>
   n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
+
+/** Nama file dari header unduhan (UTF-8 lebih dulu, lalu nama biasa). */
+function fileNameFrom(header: string | null) {
+  const utf8 = header?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  if (utf8) return decodeURIComponent(utf8);
+  return header?.match(/filename="?([^";]+)"?/i)?.[1] ?? "dokumen";
+}
 
 /** Halaman unduh dokumen lewat tautan berbagi (tanpa login), dengan kata sandi bila diatur pengirim. */
 export default function SharePage() {
@@ -78,7 +86,7 @@ export default function SharePage() {
       const url = URL.createObjectURL(await r.blob());
       const a = document.createElement("a");
       a.href = url;
-      a.download = info.fileName;
+      a.download = info.fileName ?? fileNameFrom(r.headers.get("Content-Disposition"));
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setDone(true);
@@ -101,14 +109,17 @@ export default function SharePage() {
         {info && (
           <>
             <div>
-              <strong>{info.title}</strong>
+              <strong>{info.title ?? l("Dokumen berkata sandi", "Password-protected document")}</strong>
               <div className="muted small">
-                {info.company} · {info.number} · {l("versi", "version")} {info.version}
+                {info.company}
+                {info.number && ` · ${info.number} · ${l("versi", "version")} ${info.version}`}
               </div>
             </div>
-            <p>
-              {info.fileName} <span className="muted small">{size(info.size)}</span>
-            </p>
+            {info.fileName && (
+              <p>
+                {info.fileName} <span className="muted small">{size(info.size ?? 0)}</span>
+              </p>
+            )}
             <p className="muted small">
               {info.expiresAt && `${l("Berlaku s.d.", "Valid until")} ${formatDate(info.expiresAt, locale)}`}
               {info.downloadsLeft !== null &&

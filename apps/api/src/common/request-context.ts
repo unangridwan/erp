@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { ForbiddenException } from "@nestjs/common";
 import { allowedFor } from "@erp/shared";
 
 /** Identitas pemanggil untuk satu request; diisi oleh AuthGuard. */
@@ -55,6 +56,11 @@ export function contextSlot(): { ctx?: RequestContext } | undefined {
 export function hasAllCompanies(): boolean {
   const ctx = currentContext();
   return !!ctx.allCompanies || (!ctx.permissionsByCompany && ctx.permissions.includes("*"));
+}
+
+/** Pengaturan tingkat tenant (SSO, aplikasi terhubung) berdampak ke semua perusahaan. */
+export function assertAllCompanies(message: string) {
+  if (!hasAllCompanies()) throw new ForbiddenException(message);
 }
 
 export function companiesWith(permission: string, path: string, method = "GET"): string[] {

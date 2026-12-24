@@ -1747,4 +1747,16 @@ export const MESSAGES_EN: Record<string, string> = {
   "Tamu proyek harus kontak pelanggan": "Project guests must be customer contacts",
   "Belum punya akses ke proyek ini: {}": "No access to this project yet: {0}",
   "Pengguna ganda": "Duplicate user",
+  "Akun ini masuk lewat SSO dan tidak memakai kata sandi":
+    "This account signs in with SSO and has no password",
+  "Tautan tidak valid atau sudah kedaluwarsa": "The link is invalid or has expired",
+  "Tidak ada perubahan yang dikirim": "No changes were submitted",
+  "Kata sandi saat ini salah": "The current password is incorrect",
+  "Kata sandi baru harus berbeda": "The new password must be different",
+  "Pengaturan SSO hanya dapat diubah admin semua perusahaan":
+    "Only an all-company administrator can change SSO settings",
+  "Aplikasi terhubung hanya dapat dikelola admin semua perusahaan":
+    "Only an all-company administrator can manage connected apps",
+  "Peran bawaan SSO hanya dapat diubah admin semua perusahaan":
+    "Only an all-company administrator can change the SSO default role",
 };
