@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { api, API_URL, ApiError, pendingNext, safeNext, session, type Session } from "../../lib/api";
 import { LocaleSwitch, useI18n, type MessageKey } from "../../lib/i18n";
 import { ThemeSwitch } from "../../lib/theme";
+import { useHydrated } from "../../lib/use-hydrated";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
@@ -14,6 +15,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [needCode, setNeedCode] = useState(false);
   const [busy, setBusy] = useState(false);
+  const hydrated = useHydrated();
   const [tenant, setTenant] = useState("");
   const [sso, setSso] = useState<{ enabled: boolean; label?: string; enforce?: boolean } | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -133,7 +135,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             </p>
           </>
         )}
-        <button className={mode === "login" && sso?.enforce ? "" : "primary"} disabled={busy}>
+        <button className={mode === "login" && sso?.enforce ? "" : "primary"} disabled={busy || !hydrated}>
           {busy ? t("auth.processing") : mode === "login" ? t("auth.login") : t("auth.signupButton")}
         </button>
         {mode === "login" && !needCode && (

@@ -4,12 +4,14 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useI18n } from "../../../lib/i18n";
 import { portalApi, portalSession } from "../../../lib/portal-api";
+import { useHydrated } from "../../../lib/use-hydrated";
 
 export default function PortalLoginPage() {
   const router = useRouter();
   const { l } = useI18n();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const hydrated = useHydrated();
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -50,7 +52,7 @@ export default function PortalLoginPage() {
           <span>Password</span>
           <input name="password" type="password" required autoComplete="current-password" />
         </label>
-        <button className="primary" disabled={busy}>
+        <button className="primary" disabled={busy || !hydrated}>
           {busy ? l("Memproses…", "Processing…") : l("Masuk", "Sign in")}
         </button>
         {error && (

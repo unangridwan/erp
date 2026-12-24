@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../../lib/api";
 import { useI18n } from "../../../lib/i18n";
+import { useHydrated } from "../../../lib/use-hydrated";
 
 /** Minta tautan atur ulang kata sandi. Jawabannya sama, terdaftar atau tidak, agar akun tidak bisa ditebak. */
 export default function ForgotPasswordPage() {
@@ -12,6 +13,7 @@ export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const hydrated = useHydrated();
 
   useEffect(() => {
     setTenant(new URLSearchParams(window.location.search).get("tenant") ?? "");
@@ -66,7 +68,7 @@ export default function ForgotPasswordPage() {
                 {error}
               </p>
             )}
-            <button className="primary" disabled={busy}>
+            <button className="primary" disabled={busy || !hydrated}>
               {busy ? t("auth.processing") : l("Kirim tautan", "Send link")}
             </button>
           </>
