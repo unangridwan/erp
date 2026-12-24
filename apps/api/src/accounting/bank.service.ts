@@ -135,6 +135,8 @@ export class BankService {
   async suggestions(tx: Db, lineId: string) {
     const line = await this.openLine(tx, lineId);
     const inbound = dec(line.amount).gt(0);
+    const ref = line.paymentRef.toUpperCase();
+    const amount = dec(line.amount).abs();
     const rows = await tx
       .select({
         id: schema.accountMoveLines.id,
@@ -162,9 +164,16 @@ export class BankService {
             : sql`${schema.accountMoveLines.amountResidual} < 0`,
         ),
       )
+      // Kandidat terkuat lebih dulu agar pasangan yang cocok tidak terpotong batas saat baris terbuka sangat banyak.
+      .orderBy(
+        sql`(case when ${schema.accountMoves.name} <> '' and strpos(${ref}, upper(${schema.accountMoves.name})) > 0 then 4 else 0 end
+          + case when length(${schema.accountMoves.ref}) >= 4 and strpos(${ref}, upper(${schema.accountMoves.ref})) > 0 then 2 else 0 end
+          + case when abs(${schema.accountMoveLines.amountResidual}) = ${amount.toFixed(2)}::numeric then 3 else 0 end
+          + case when ${schema.accountMoveLines.partnerId} = ${line.partnerId}::uuid then 2
+              when ${schema.partners.name} <> '' and strpos(${ref}, upper(${schema.partners.name})) > 0 then 1 else 0 end) desc`,
+        asc(schema.accountMoves.date),
+      )
       .limit(500);
-    const ref = line.paymentRef.toUpperCase();
-    const amount = dec(line.amount).abs();
     return rows
       .map((r) => {
         let score = 0;
@@ -298,7 +307,7 @@ export class BankService {
   async undo(tx: Db, lineId: string) {
     const [line] = await this.lineWithStatement(tx, lineId);
     if (!line?.moveId) throw new BadRequestException("Baris mutasi belum direkonsiliasi");
-    await this.reconcile.unreconcileMove(tx, line.moveId);
+    await this.reconcile.unreconcileMove(tx, line.moveId, line.date);
     await this.moves.reverse(tx, line.moveId, line.date);
     await tx
       .update(schema.bankStatementLines)

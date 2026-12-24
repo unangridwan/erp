@@ -1,4 +1,4 @@
-import { boolean, integer, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, integer, jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { audit, tenantId } from "./core.js";
 
 export const POS_PAYMENT_KINDS = ["cash", "bank", "qris", "card", "transfer"] as const;
@@ -78,6 +78,9 @@ export const posOrders = pgTable("pos_orders", {
   pickingId: uuid("picking_id"),
   invoiceMoveId: uuid("invoice_move_id"),
   refundOfId: uuid("refund_of_id"),
+  /** Setelan harga saat transaksi & rincian PPN per tarif; dasar jurnal penutupan sesi dan retur. */
+  pricesIncludeTax: boolean("prices_include_tax"),
+  taxes: jsonb("taxes").$type<{ taxId: string; amount: string }[]>(),
   note: text("note"),
   ...audit,
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { businessToday } from "@erp/shared";
 import { useState } from "react";
 import { download } from "../accounting/download";
 import { api } from "../../lib/api";
@@ -32,9 +33,7 @@ export function ProbationPanel({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   if (!contract.probationEnd) return null;
-  const days = Math.round(
-    (Date.parse(contract.probationEnd) - Date.parse(new Date().toISOString().slice(0, 10))) / 86_400_000,
-  );
+  const days = Math.round((Date.parse(contract.probationEnd) - Date.parse(businessToday())) / 86_400_000);
   const decide = async (result: "passed" | "failed") => {
     const ok = await ask({
       title:

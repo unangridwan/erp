@@ -1,5 +1,6 @@
 "use client";
 
+import { businessToday } from "@erp/shared";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useOptions, type AccountOption } from "../../../../components/accounting/use-options";
@@ -62,7 +63,7 @@ interface Run {
   reversalMoveId: string | null;
 }
 
-const thisMonth = () => new Date().toISOString().slice(0, 7);
+const thisMonth = () => businessToday().slice(0, 7);
 const emptyCycle = (): Omit<Cycle, "id"> => ({
   code: "",
   name: "",

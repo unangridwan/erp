@@ -1,6 +1,7 @@
+import { businessToday } from "./dates.js";
 import { expect, overflowX, signIn, test } from "./support.js";
 
-const iso = (days: number) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
+const iso = (days: number) => businessToday(new Date(Date.now() + days * 864e5));
 
 /**
  * Produktivitas proyek: Tugas Saya (kelompok tenggat, tambah cepat, centang selesai) → timer dari tugas → widget

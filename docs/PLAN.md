@@ -808,6 +808,9 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   untuk semua pintu, tanpa akses = 404), Docs milik ruang, tamu portal pelanggan (tugas bertanda, milestone tanpa nilai,
   percakapan terpisah dari komentar internal), dan Beban Kerja per orang × minggu. BI/KPI/peringatan tetap menghitung
   semua proyek. Test `project-access.test.ts` dan E2E `project-access.spec.ts`. Rangkaian P1–P4 selesai.
+- [x] Perbaikan audit bug (migrasi 0108): membalik jurnal payroll/penyusutan/pembayaran valas ikut memulihkan dokumen
+  asalnya, aksi bersamaan tidak lagi ganda, uang muka kumulatif, laporan valas dalam mata uang perusahaan, tanggal
+  bisnis WIB (`bug-audit-fixes.test.ts`)
 - [x] Tugas Saya: tampilan kalender bulan/minggu (komponen yang sama dengan kalender proyek), geser tanggal dengan seret
   atau lewat daftar hari, hak ubah per tugas (`canEdit` di `GET /me/tasks`).
 

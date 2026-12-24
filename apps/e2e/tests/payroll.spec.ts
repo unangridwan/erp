@@ -1,9 +1,10 @@
+import { businessToday } from "./dates.js";
 import { expect, signIn, test } from "./support.js";
 
 /** Payroll ringkas: karyawan berkontrak → payroll run → hitung ulang → posting → slip terlihat. */
 test("payroll: hitung & posting", async ({ page, tenant, problems }) => {
   void problems;
-  const period = new Date().toISOString().slice(0, 7);
+  const period = businessToday().slice(0, 7);
   for (const [name, wage] of [
     ["Budi Santoso", 6_000_000],
     ["Sari Lestari", 7_500_000],

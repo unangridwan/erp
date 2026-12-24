@@ -70,6 +70,13 @@ const O = schema.saleOrders;
 const OL = schema.saleOrderLines;
 const scope = () => ownedScope(O.companyId, O.userId, "sales.all");
 const dec = (v: Decimal.Value) => new Decimal(v);
+const taxKey = (taxIds: string[]) => [...taxIds].sort().join(",");
+const lineValue = (l: { priceUnit: string; discount: string }, quantity: Decimal.Value, decimals: number) =>
+  dec(quantity)
+    .times(l.priceUnit)
+    .times(dec(100).minus(l.discount))
+    .div(100)
+    .toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP);
 
 /**
  * Kuantitas tertagih per baris pesanan: faktur menambah, nota kredit (termasuk pembalikan faktur) mengurangi.
@@ -548,6 +555,7 @@ export class SaleOrderService implements OnModuleInit {
       taxIds: string[];
     };
     const invLines: InvLine[] = [];
+    const open = await this.openValue(tx, lines, decimals);
     const dpAccount = () => {
       const accountId = books.settings.downPaymentAccountId;
       if (!accountId)
@@ -574,44 +582,81 @@ export class SaleOrderService implements OnModuleInit {
         });
       }
       if (!invLines.length) throw new BadRequestException("Tidak ada kuantitas yang perlu ditagih");
-      // Potong uang muka yang sudah ditagih (kuantitas negatif → kuantitas tertagih DP kembali 0).
-      for (const l of lines.filter((x) => x.isDownpayment && dec(x.qtyInvoiced).gt(0))) {
-        invLines.push({
-          saleLineId: l.id,
-          productId: null,
-          accountId: dpAccount(),
-          name: `Potongan ${l.name}`,
-          quantity: dec(l.qtyInvoiced).negated().toFixed(4),
-          priceUnit: l.priceUnit,
-          discount: "0",
-          taxIds: l.taxIds,
-        });
+      // Potong uang muka yang sudah ditagih (kuantitas negatif → kuantitas tertagih DP berkurang sampai 0).
+      const invoiced = new Map<string, Decimal>();
+      for (const l of invLines) {
+        const key = taxKey(l.taxIds);
+        invoiced.set(key, (invoiced.get(key) ?? dec(0)).plus(lineValue(l, l.quantity, decimals)));
+      }
+      for (const [key, value] of invoiced) {
+        const group = open.get(key);
+        if (!group?.downPayment.gt(0)) continue;
+        // Uang muka yang tidak muat di faktur sebagian dipotong sebanding nilai yang ditagih; sisanya di faktur berikut.
+        const deduct = group.downPayment.lt(value)
+          ? group.downPayment
+          : group.remaining.gt(value)
+            ? Decimal.min(
+                value,
+                group.downPayment
+                  .times(value)
+                  .div(group.remaining)
+                  .toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP),
+              )
+            : value;
+        let left = deduct;
+        for (const { line, value: outstanding } of group.downPaymentLines) {
+          const take = Decimal.min(outstanding, left);
+          if (take.lte(0)) continue;
+          left = left.minus(take);
+          const qty = dec(line.qtyInvoiced);
+          const all = take.equals(outstanding);
+          // Porsi kuantitas dibulatkan 4 desimal; harga disesuaikan agar nilai potongannya tepat.
+          const part = all
+            ? qty
+            : Decimal.max(
+                "0.0001",
+                Decimal.min(qty.minus("0.0001"), qty.times(take).div(outstanding).toDecimalPlaces(4)),
+              );
+          invLines.push({
+            saleLineId: line.id,
+            productId: null,
+            accountId: dpAccount(),
+            name: `Potongan ${line.name}`,
+            quantity: part.negated().toFixed(4),
+            priceUnit: take.div(part).toFixed(4),
+            discount: "0",
+            taxIds: line.taxIds,
+          });
+        }
       }
     } else {
-      const regular = lines.filter((l) => !l.isDownpayment);
-      const untaxed = regular.reduce((sum, l) => sum.plus(l.priceSubtotal), dec(0));
+      const untaxed = lines
+        .filter((l) => !l.isDownpayment)
+        .reduce((sum, l) => sum.plus(l.priceSubtotal), dec(0));
       if (untaxed.lte(0)) throw new BadRequestException("Nilai pesanan nol");
       const target =
         input.method === "percentage" ? untaxed.times(input.percentage).div(100) : dec(input.amount);
       if (target.gt(untaxed)) throw fieldError("amount", "Uang muka melebihi nilai pesanan sebelum pajak");
-      // Kelompokkan per kombinasi pajak agar PPN uang muka sesuai baris pesanannya.
-      const groups = new Map<string, { taxIds: string[]; subtotal: Decimal }>();
-      for (const l of regular) {
-        const key = [...l.taxIds].sort().join(",");
-        const g = groups.get(key) ?? { taxIds: l.taxIds, subtotal: dec(0) };
-        g.subtotal = g.subtotal.plus(l.priceSubtotal);
-        groups.set(key, g);
-      }
+      // Dibagi per kombinasi pajak agar PPN uang muka sesuai baris pesanannya, sebatas nilai yang belum ditagih dan
+      // belum tertutup uang muka sebelumnya (uang muka berlebih tidak akan pernah bisa dipotong).
+      const entries = [...open.values()]
+        .map((g) => ({ taxIds: g.taxIds, subtotal: g.remaining.minus(g.downPayment) }))
+        .filter((g) => g.subtotal.gt(0));
+      const available = entries.reduce((sum, g) => sum.plus(g.subtotal), dec(0));
+      if (target.gt(available))
+        throw fieldError(
+          "amount",
+          `Uang muka melebihi sisa nilai pesanan yang belum ditagih (${available.toFixed(decimals)})`,
+        );
       const label = input.method === "percentage" ? `Uang muka ${input.percentage}%` : "Uang muka";
       let allocated = dec(0);
-      const entries = [...groups.values()].filter((g) => g.subtotal.gt(0));
       const maxSeq = Math.max(0, ...lines.map((l) => l.sequence));
       for (const [i, g] of entries.entries()) {
         // Sisa pembulatan masuk ke kelompok terakhir agar jumlahnya tepat.
         const amount =
           i === entries.length - 1
             ? target.minus(allocated)
-            : target.times(g.subtotal).div(untaxed).toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP);
+            : target.times(g.subtotal).div(available).toDecimalPlaces(decimals, Decimal.ROUND_HALF_UP);
         allocated = allocated.plus(amount);
         const [dpLine] = await tx
           .insert(OL)
@@ -648,7 +693,8 @@ export class SaleOrderService implements OnModuleInit {
       ),
       decimals,
     );
-    if (dec(preview.amountTotal).lte(0))
+    // Nol = seluruhnya tertutup uang muka: tetap dibuat agar pendapatannya diakui.
+    if (dec(preview.amountTotal).lt(0))
       throw new BadRequestException("Total faktur tidak positif (uang muka melebihi sisa tagihan)");
 
     const term = order.paymentTermId ? await assertPaymentTerm(tx, order.paymentTermId) : null;
@@ -678,7 +724,7 @@ export class SaleOrderService implements OnModuleInit {
         })),
       },
       order.companyId,
-      { invoiceOrigin: order.name, saleLineIds: invLines.map((l) => l.saleLineId) },
+      { invoiceOrigin: order.name, saleLineIds: invLines.map((l) => l.saleLineId), allowZeroTotal: true },
     );
     await this.refreshInvoiceStatus(tx, order);
     await this.activity.log(tx, {
@@ -806,6 +852,8 @@ export class SaleOrderService implements OnModuleInit {
     tx: Db,
     input: { from: string; to: string; groupBy: "product" | "partner" | "salesperson" | "month" },
   ) {
+    // Pesanan valas dijumlahkan dalam mata uang perusahaan (kurs tanggal pesanan).
+    const rate = sql`company_rate(${O.currencyCode}, ${O.companyId}, ${O.dateOrder})`;
     const where = and(
       scope(),
       eq(O.state, "sale"),
@@ -817,7 +865,7 @@ export class SaleOrderService implements OnModuleInit {
           key: sql<string | null>`${OL.productId}::text`,
           label: sql<string>`coalesce(${schema.products.name}, ${OL.name})`,
           quantity: sql<string>`sum(${OL.quantity})::text`,
-          amount: sql<string>`sum(${OL.priceSubtotal})::text`,
+          amount: sql<string>`round(sum(${OL.priceSubtotal} * ${rate}), 2)::text`,
           orders: sql<number>`count(distinct ${O.id})::int`,
         })
         .from(OL)
@@ -825,7 +873,7 @@ export class SaleOrderService implements OnModuleInit {
         .leftJoin(schema.products, eq(schema.products.id, OL.productId))
         .where(and(where, eq(OL.isDownpayment, false)))
         .groupBy(OL.productId, sql`coalesce(${schema.products.name}, ${OL.name})`)
-        .orderBy(sql`sum(${OL.priceSubtotal}) desc`);
+        .orderBy(sql`round(sum(${OL.priceSubtotal} * ${rate}), 2) desc`);
     }
     const group =
       input.groupBy === "partner"
@@ -843,8 +891,8 @@ export class SaleOrderService implements OnModuleInit {
       .select({
         key: group.key,
         label: group.label,
-        amount: sql<string>`sum(${O.amountUntaxed})::text`,
-        amountTotal: sql<string>`sum(${O.amountTotal})::text`,
+        amount: sql<string>`round(sum(${O.amountUntaxed} * ${rate}), 2)::text`,
+        amountTotal: sql<string>`round(sum(${O.amountTotal} * ${rate}), 2)::text`,
         orders: sql<number>`count(*)::int`,
       })
       .from(O)
@@ -852,7 +900,9 @@ export class SaleOrderService implements OnModuleInit {
       .leftJoin(schema.users, eq(schema.users.id, O.userId))
       .where(where)
       .groupBy(group.key)
-      .orderBy(input.groupBy === "month" ? asc(group.key) : sql`sum(${O.amountUntaxed}) desc`);
+      .orderBy(
+        input.groupBy === "month" ? asc(group.key) : sql`round(sum(${O.amountUntaxed} * ${rate}), 2) desc`,
+      );
   }
 
   // ---- Internal ----
@@ -890,6 +940,67 @@ export class SaleOrderService implements OnModuleInit {
       qtyInvoiced: dec(r.qtyInvoiced).toFixed(4),
       qtyDelivered: dec(r.qtyDelivered).toFixed(4),
     }));
+  }
+
+  /**
+   * Per kombinasi pajak: nilai pesanan yang belum ditagih dan uang muka tertagih yang belum dipotong (dari nilai baris
+   * fakturnya, bukan kuantitas, karena potongan sebagian memakai harga yang disesuaikan).
+   */
+  private async openValue(tx: Db, lines: Awaited<ReturnType<SaleOrderService["lines"]>>, decimals: number) {
+    type Line = (typeof lines)[number];
+    const groups = new Map<
+      string,
+      {
+        taxIds: string[];
+        remaining: Decimal;
+        downPayment: Decimal;
+        downPaymentLines: { line: Line; value: Decimal }[];
+      }
+    >();
+    const group = (taxIds: string[]) => {
+      const key = taxKey(taxIds);
+      const g = groups.get(key) ?? {
+        taxIds,
+        remaining: dec(0),
+        downPayment: dec(0),
+        downPaymentLines: [],
+      };
+      groups.set(key, g);
+      return g;
+    };
+    const dpIds = lines.filter((l) => l.isDownpayment).map((l) => l.id);
+    const values = new Map(
+      dpIds.length
+        ? (
+            await tx
+              .select({
+                id: schema.accountMoveLines.saleLineId,
+                value: sql<string>`-sum(${schema.accountMoveLines.amountCurrency})`,
+              })
+              .from(schema.accountMoveLines)
+              .where(
+                and(
+                  inArray(schema.accountMoveLines.saleLineId, dpIds),
+                  eq(schema.accountMoveLines.displayType, "product"),
+                ),
+              )
+              .groupBy(schema.accountMoveLines.saleLineId)
+          ).map((r) => [r.id, dec(r.value)])
+        : [],
+    );
+    for (const l of lines) {
+      const g = group(l.taxIds);
+      if (l.isDownpayment) {
+        const value = values.get(l.id) ?? dec(0);
+        if (value.lte(0) || dec(l.qtyInvoiced).lte(0)) continue;
+        g.downPayment = g.downPayment.plus(value);
+        g.downPaymentLines.push({ line: l, value });
+      } else {
+        const left = dec(l.quantity).minus(l.qtyInvoiced);
+        if (left.gt(0)) g.remaining = g.remaining.plus(lineValue(l, left, decimals));
+      }
+    }
+    return groups;
   }
 
   private async hasInvoiceLines(tx: Db, orderId: string) {

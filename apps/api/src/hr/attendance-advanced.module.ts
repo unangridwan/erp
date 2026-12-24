@@ -22,6 +22,7 @@ import {
 } from "@nestjs/common";
 import { eq, schema, type Db } from "@erp/db";
 import {
+  businessToday,
   addDays,
   approvalDecisionSchema,
   attendanceDeviceSchema,
@@ -188,7 +189,7 @@ class AttendancePinController {
   /** Rekap kehadiran bulanan milik sendiri. */
   @Get("me/attendance-summary")
   mySummary(@Query("month") m?: string) {
-    const value = parse(month, m ?? new Date().toISOString().slice(0, 7));
+    const value = parse(month, m ?? businessToday().slice(0, 7));
     return this.tenantDb.run(async (tx) => {
       const employee = await this.employees.mine(tx);
       const report = await this.attendance.summary(tx, { ...monthRange(value), employeeIds: [employee.id] });
@@ -402,7 +403,7 @@ export class AutoCheckoutScheduler implements OnApplicationBootstrap, OnApplicat
     for (const t of tenants)
       closed += await this.tenantDb.runAs(t.id, async (tx) => {
         let n = 0;
-        const today = now.toISOString().slice(0, 10);
+        const today = businessToday(now);
         for (const c of await tx.select({ id: schema.companies.id }).from(schema.companies)) {
           n += (await this.attendance.autoCheckout(tx, c.id, now)).closed;
           // Lembur dari absensi 7 hari terakhir (absen pulang dari mesin, kiosk, koreksi, auto-checkout).

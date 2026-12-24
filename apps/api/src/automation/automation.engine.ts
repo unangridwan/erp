@@ -530,15 +530,13 @@ export class AutomationEngine implements OnApplicationBootstrap, OnApplicationSh
               ? action.userId
               : (resp && (rec[resp] as string | null)) || (rec.created_by as string | null) || rule.ownerId;
           if (!userId) return { type: action.type, ok: false, detail: "Penanggung jawab kosong" };
-          const due = new Date();
-          due.setUTCDate(due.getUTCDate() + action.dueInDays);
           await tx.insert(schema.scheduledActivities).values({
             resModel: model,
             resId: rec.id as string,
             activityType: action.activityType,
             summary: t(action.summary).slice(0, 200),
             note: t(action.note) || null,
-            dueDate: due.toISOString().slice(0, 10),
+            dueDate: businessToday(new Date(Date.now() + action.dueInDays * 86_400_000)),
             userId,
             createdBy: rule.ownerId,
           });

@@ -1,6 +1,6 @@
 "use client";
 
-import { DMS_KIND_LABEL, DMS_KIND_VALUES, DMS_STATE_LABEL, folderPath } from "@erp/shared";
+import { businessToday, DMS_KIND_LABEL, DMS_KIND_VALUES, DMS_STATE_LABEL, folderPath } from "@erp/shared";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
@@ -341,7 +341,7 @@ export default function DmsPage() {
                 </thead>
                 <tbody>
                   {docs.map((d) => {
-                    const expired = d.validUntil && d.validUntil < new Date().toISOString().slice(0, 10);
+                    const expired = d.validUntil && d.validUntil < businessToday();
                     return (
                       <tr key={d.id}>
                         <td>

@@ -1,5 +1,5 @@
 import { BadRequestException, forwardRef, Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, inArray, or, schema, sql, type Db } from "@erp/db";
+import { and, asc, eq, inArray, ne, or, schema, sql, type Db } from "@erp/db";
 import { Decimal } from "decimal.js";
 import { currentContext } from "../common/request-context.js";
 import { loadBooks } from "./context.js";
@@ -25,7 +25,8 @@ export class ReconcileService {
   // Tipe Pick (bukan kelas) agar metadata dekorator tidak merujuk MoveService saat modul belum selesai dimuat
   // (MoveService dan ReconcileService saling bergantung).
   constructor(
-    @Inject(forwardRef(() => MoveService)) private readonly moves: Pick<MoveService, "createEntry" | "post">,
+    @Inject(forwardRef(() => MoveService))
+    private readonly moves: Pick<MoveService, "createEntry" | "post" | "reverse">,
   ) {}
 
   /**
@@ -84,9 +85,12 @@ export class ReconcileService {
       date: r.date,
       changed: false,
     }));
-    // Pemasangan dalam valas hanya bila semua baris memakai valas yang sama.
+    // Pemasangan dalam valas hanya bila semua baris memakai valas yang sama. Baris selisih kurs bernilai valas nol:
+    // pembalikannya dipasangkan dalam mata uang perusahaan.
     const foreign =
-      lines.every((l) => l.currencyCode === first.currencyCode) && first.currencyCode !== books.currencyCode;
+      lines.every((l) => l.currencyCode === first.currencyCode) &&
+      first.currencyCode !== books.currencyCode &&
+      lines.some((l) => !l.resCur.isZero());
     const debits = lines.filter((l) => (foreign ? l.resCur : l.res).gt(0));
     const credits = lines.filter((l) => (foreign ? l.resCur : l.res).lt(0));
 
@@ -110,9 +114,12 @@ export class ReconcileService {
           amountCur = amount;
         }
         if (amount.gt(0)) {
-          await tx
-            .insert(schema.partialReconciles)
-            .values({ debitLineId: d.id, creditLineId: c.id, amount: amount.toFixed(2) });
+          await tx.insert(schema.partialReconciles).values({
+            debitLineId: d.id,
+            creditLineId: c.id,
+            amount: amount.toFixed(2),
+            amountCurrency: foreign ? amountCur.toFixed(2) : null,
+          });
         }
         const before = { d: d.res, c: c.res };
         d.res = d.res.minus(amount);
@@ -203,6 +210,10 @@ export class ReconcileService {
       books.companyId,
       { lineCurrency: [{ currencyCode: line.currencyCode, amountCurrency: "0" }] },
     );
+    await tx
+      .update(schema.accountMoves)
+      .set({ isExchangeDifference: true })
+      .where(eq(schema.accountMoves.id, moveId));
     await this.moves.post(tx, moveId);
     const [fxLine] = await tx
       .select({ id: schema.accountMoveLines.id })
@@ -212,6 +223,7 @@ export class ReconcileService {
       debitLineId: r.gt(0) ? line.id : fxLine!.id,
       creditLineId: r.gt(0) ? fxLine!.id : line.id,
       amount: value,
+      amountCurrency: "0",
     });
     await tx
       .update(schema.accountMoveLines)
@@ -221,24 +233,44 @@ export class ReconcileService {
 
   /**
    * Batalkan semua rekonsiliasi yang melibatkan baris-baris entri ini, lalu hitung ulang sisa baris pasangan
-   * dan status faktur terkait. Dipakai sebelum membalik entri pembayaran/mutasi bank.
+   * dan status faktur terkait. Dipakai sebelum membalik entri pembayaran/mutasi bank. Jurnal selisih kurs yang lahir
+   * dari pelunasan itu ikut dibalik (pada `date`, paling awal tanggal jurnalnya) karena pelunasannya tidak ada lagi.
    */
-  async unreconcileMove(tx: Db, moveId: string) {
+  async unreconcileMove(tx: Db, moveId: string, date?: string) {
     const own = await tx
       .select({ id: schema.accountMoveLines.id })
       .from(schema.accountMoveLines)
       .where(eq(schema.accountMoveLines.moveId, moveId));
     const ownIds = own.map((l) => l.id);
     if (!ownIds.length) return;
-    const partials = await tx
-      .select()
-      .from(schema.partialReconciles)
+    const partialsOf = (ids: string[]) =>
+      tx
+        .select()
+        .from(schema.partialReconciles)
+        .where(
+          or(
+            inArray(schema.partialReconciles.debitLineId, ids),
+            inArray(schema.partialReconciles.creditLineId, ids),
+          ),
+        );
+    const lineIds = (rows: { debitLineId: string; creditLineId: string }[]) => [
+      ...new Set(rows.flatMap((p) => [p.debitLineId, p.creditLineId])),
+    ];
+    const before = await partialsOf(ownIds);
+    if (!before.length) return;
+    const differences = await tx
+      .selectDistinct({ id: schema.accountMoves.id, date: schema.accountMoves.date })
+      .from(schema.accountMoveLines)
+      .innerJoin(schema.accountMoves, eq(schema.accountMoves.id, schema.accountMoveLines.moveId))
       .where(
-        or(
-          inArray(schema.partialReconciles.debitLineId, ownIds),
-          inArray(schema.partialReconciles.creditLineId, ownIds),
+        and(
+          inArray(schema.accountMoveLines.id, lineIds(await partialsOf(lineIds(before)))),
+          eq(schema.accountMoves.isExchangeDifference, true),
+          ne(schema.accountMoves.id, moveId),
         ),
       );
+    for (const x of differences) await this.moves.reverse(tx, x.id, date && date > x.date ? date : x.date);
+    const partials = await partialsOf(ownIds);
     if (!partials.length) return;
     const affected = [...new Set(partials.flatMap((p) => [p.debitLineId, p.creditLineId]))];
     await tx.delete(schema.partialReconciles).where(
@@ -268,13 +300,21 @@ export class ReconcileService {
       );
       const balance = dec(line.debit).minus(line.credit);
       const res = balance.plus(settled);
-      const resCur = balance.isZero() ? dec(0) : round2(dec(line.amountCurrency).times(res).div(balance));
+      // Sisa valas persis dari nilai valas tiap pemasangan; pemasangan campuran mata uang dihitung proporsional.
+      const resCur = remaining.every((p) => p.amountCurrency !== null)
+        ? remaining.reduce(
+            (t, p) => (p.debitLineId === line.id ? t.minus(p.amountCurrency!) : t.plus(p.amountCurrency!)),
+            dec(line.amountCurrency),
+          )
+        : balance.isZero()
+          ? dec(0)
+          : round2(dec(line.amountCurrency).times(res).div(balance));
       await tx
         .update(schema.accountMoveLines)
         .set({
           amountResidual: res.toFixed(2),
           amountResidualCurrency: resCur.toFixed(2),
-          reconciled: res.isZero(),
+          reconciled: res.isZero() && resCur.isZero(),
         })
         .where(eq(schema.accountMoveLines.id, line.id));
     }

@@ -448,7 +448,7 @@ export default function MyWorkPage() {
                       </div>
                       {t.resolveDue && (
                         <span className={`badge ${t.late ? "danger" : ""}`}>
-                          {l("Batas", "Due")} {formatDate(t.resolveDue.slice(0, 10), locale)}
+                          {l("Batas", "Due")} {formatDate(t.resolveDue, locale)}
                         </span>
                       )}
                     </li>
@@ -468,7 +468,7 @@ export default function MyWorkPage() {
                         {m.link ? <Link href={m.link}>{m.title}</Link> : <strong>{m.title}</strong>}
                         {m.body && <div className="muted small alert-body">{m.body}</div>}
                       </div>
-                      <span className="muted small">{formatDate(m.createdAt.slice(0, 10), locale)}</span>
+                      <span className="muted small">{formatDate(m.createdAt, locale)}</span>
                     </li>
                   ))}
                 </ul>
@@ -486,7 +486,7 @@ export default function MyWorkPage() {
                         {m.link ? <Link href={m.link}>{m.title}</Link> : <strong>{m.title}</strong>}
                         {m.body && <div className="muted small">{m.body}</div>}
                       </div>
-                      <span className="muted small">{formatDate(m.createdAt.slice(0, 10), locale)}</span>
+                      <span className="muted small">{formatDate(m.createdAt, locale)}</span>
                     </li>
                   ))}
                 </ul>

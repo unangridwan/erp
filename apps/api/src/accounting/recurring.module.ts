@@ -153,8 +153,10 @@ export class RecurringService {
    * Buat entri untuk semua tanggal jatuh tempo ≤ `until` (maks. 24 sekaligus). Posting otomatis bila diatur;
    * gagal posting (mis. periode terkunci) membiarkan draft dan mencatat galat di template.
    */
-  async generate(tx: Db, t: Recurring, until: string) {
-    if (!t.active || !t.nextDate || t.nextDate > until) return [];
+  async generate(tx: Db, { id: templateId }: Pick<Recurring, "id">, until: string) {
+    // Dikunci & dibaca ulang: tombol dan penjadwal yang berjalan bersamaan tidak membuat entri tanggal sama dua kali.
+    const [t] = await tx.select().from(R).where(eq(R.id, templateId)).for("update");
+    if (!t || !t.active || !t.nextDate || t.nextDate > until) return [];
     let dates = recurringDates(t, t.nextDate, until, CATCH_UP);
     if (t.remainingCount !== null) dates = dates.slice(0, t.remainingCount);
     const created: { id: string; date: string; name: string | null; error?: string }[] = [];

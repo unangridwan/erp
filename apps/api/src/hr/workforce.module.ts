@@ -14,6 +14,8 @@ import {
 import { salaryVisible } from "./privacy.js";
 import { and, asc, eq, inArray, schema, sql, type Db } from "@erp/db";
 import {
+  businessYear,
+  businessToday,
   ageBand,
   AGE_BANDS,
   compaRatio,
@@ -52,12 +54,22 @@ const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 const NO_DEPT = "Tanpa departemen";
 
 const yearQuery = z.object({
-  year: z.coerce.number().int().min(2000).max(2100).default(new Date().getUTCFullYear()),
+  year: z.coerce
+    .number()
+    .int()
+    .min(2000)
+    .max(2100)
+    .default(() => businessYear()),
   departmentId: z.string().uuid().optional(),
   format: z.enum(["json", "xlsx"]).default("json"),
 });
 const groupQuery = z.object({
-  year: z.coerce.number().int().min(2000).max(2100).default(new Date().getUTCFullYear()),
+  year: z.coerce
+    .number()
+    .int()
+    .min(2000)
+    .max(2100)
+    .default(() => businessYear()),
   /** Daftar perusahaan dipisah koma; bawaan semua perusahaan yang bisa dibaca. */
   companyIds: z
     .string()
@@ -232,7 +244,7 @@ class WorkforceController {
     const data = await this.tenantDb.run(async (tx) => {
       const companyId = currentContext().companyId;
       const showCost = salaryVisible();
-      const today = iso(new Date());
+      const today = businessToday();
       const departments = await tx
         .select({ id: schema.departments.id, name: schema.departments.name })
         .from(schema.departments)
@@ -568,7 +580,7 @@ class WorkforceController {
 
   private async compute(tx: Db, year: number, departmentId?: string, forCompany?: string) {
     const companyId = forCompany ?? currentContext().companyId;
-    const today = iso(new Date());
+    const today = businessToday();
     const yStart = `${year}-01-01`;
     const yEnd = `${year}-12-31`;
     const asOf = yEnd < today ? yEnd : today;

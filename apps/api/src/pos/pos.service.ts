@@ -563,6 +563,8 @@ export class PosService {
         amountPaid: pay.paid,
         amountChange: pay.change,
         state: input.invoice ? "invoiced" : "paid",
+        pricesIncludeTax: config.pricesIncludeTax,
+        taxes: totals.taxes,
         note: input.note ?? null,
       })
       .returning();
@@ -744,7 +746,7 @@ export class PosService {
         taxIds: p.line.taxIds,
       })),
       taxes,
-      { includeTax: origConfig.pricesIncludeTax, decimals: books.decimals },
+      { includeTax: orig.pricesIncludeTax ?? origConfig.pricesIncludeTax, decimals: books.decimals },
     );
     const methods = await this.methods(tx, session.configId);
     for (const [i, p] of input.payments.entries())
@@ -799,6 +801,8 @@ export class PosService {
         amountPaid: pay.paid,
         amountChange: "0",
         refundOfId: orig.id,
+        pricesIncludeTax: orig.pricesIncludeTax ?? origConfig.pricesIncludeTax,
+        taxes: totals.taxes,
         note: input.reason ?? null,
       })
       .returning();
@@ -1009,7 +1013,13 @@ export class PosService {
 
     // Transaksi tanpa faktur dalam sesi.
     const orders = await tx
-      .select({ id: O.id, change: O.amountChange, untaxed: O.amountUntaxed })
+      .select({
+        id: O.id,
+        change: O.amountChange,
+        untaxed: O.amountUntaxed,
+        taxes: O.taxes,
+        pricesIncludeTax: O.pricesIncludeTax,
+      })
       .from(O)
       .where(and(eq(O.sessionId, id), eq(O.state, "paid")));
     const lines: { accountId: string; name: string; debit: Decimal; credit: Decimal }[] = [];
@@ -1045,7 +1055,7 @@ export class PosService {
         `Penjualan kasir ${session.name}`,
         orders.reduce((a, o) => a.minus(o.untaxed), d(0)),
       );
-      // PPN per tarif dihitung ulang dari baris tersimpan (sama dengan saat transaksi).
+      // PPN per tarif diambil dari struk; struk lama tanpa rincian dihitung ulang dari baris tersimpan.
       const orderLines = await tx
         .select({
           orderId: L.orderId,
@@ -1064,12 +1074,14 @@ export class PosService {
       const taxIds = [...new Set(orderLines.flatMap((l) => l.taxIds))];
       const taxes = await this.taxRules(tx, taxIds);
       for (const o of orders) {
-        const t = posTotals(
-          orderLines.filter((l) => l.orderId === o.id),
-          taxes,
-          { includeTax: config.pricesIncludeTax, decimals: books.decimals },
-        );
-        for (const x of t.taxes) {
+        const orderTaxes =
+          o.taxes ??
+          posTotals(
+            orderLines.filter((l) => l.orderId === o.id),
+            taxes,
+            { includeTax: o.pricesIncludeTax ?? config.pricesIncludeTax, decimals: books.decimals },
+          ).taxes;
+        for (const x of orderTaxes) {
           const tax = taxes.find((r) => r.id === x.taxId)!;
           if (!tax.accountId) throw new BadRequestException(`Pajak ${tax.name} belum punya akun`);
           add(tax.accountId, `${tax.name} kasir ${session.name}`, d(x.amount).neg());

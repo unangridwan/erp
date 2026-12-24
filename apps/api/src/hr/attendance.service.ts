@@ -9,6 +9,7 @@ import {
 import { RateLimiter } from "../common/rate-limiter.js";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, or, schema, sql, type Db } from "@erp/db";
 import {
+  businessToday,
   autoCheckoutTime,
   dailyStatus,
   distanceMeters,
@@ -126,7 +127,7 @@ export class AttendanceService {
    * di luar radius ditolak bila geofence diwajibkan.
    */
   async punch(tx: Db, employee: Employee, at: Date, meta: PunchMeta) {
-    if (!employee.active || (employee.resignDate && employee.resignDate < at.toISOString().slice(0, 10)))
+    if (!employee.active || (employee.resignDate && employee.resignDate < businessToday(at)))
       throw new BadRequestException("Karyawan tidak aktif");
     const s = await this.settings(tx, employee.companyId);
     await this.assertUnlocked(tx, employee.companyId, localDate(at, s.tz));

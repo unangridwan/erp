@@ -34,7 +34,7 @@ const O = schema.saleOrders;
 const M = schema.accountMoves;
 const leadScope = () => ownedScope(L.companyId, L.userId, "crm.all");
 const round1 = (n: number) => Math.round(n * 10) / 10;
-const sum2 = (values: (string | null)[]) =>
+const sum2 = (values: (string | number | null)[]) =>
   values.reduce((s, v) => s.plus(v ?? 0), new Decimal(0)).toFixed(2);
 
 /** Field lead yang diisi dari duplikat saat digabung (hanya bila di lead tujuan masih kosong). */
@@ -637,6 +637,7 @@ export class SalesCloudService {
           dateOrder: O.dateOrder,
           amountTotal: O.amountTotal,
           currencyCode: O.currencyCode,
+          rate: sql<string>`company_rate(${O.currencyCode}, ${O.companyId}, ${O.dateOrder})`,
           leadId: O.leadId,
         })
         .from(O)
@@ -647,7 +648,9 @@ export class SalesCloudService {
         orders,
         quotations: orders.filter((o) => o.state === "draft" || o.state === "sent").length,
         confirmed: orders.filter((o) => o.state === "sale").length,
-        confirmedAmount: sum2(orders.filter((o) => o.state === "sale").map((o) => o.amountTotal)),
+        confirmedAmount: sum2(
+          orders.filter((o) => o.state === "sale").map((o) => Number(o.amountTotal) * Number(o.rate)),
+        ),
       };
     }
 
@@ -661,6 +664,7 @@ export class SalesCloudService {
           date: M.date,
           dueDate: M.dueDate,
           amountTotal: M.amountTotal,
+          rate: M.currencyRate,
           amountResidual: M.amountResidual,
           paymentState: M.paymentState,
         })
@@ -679,7 +683,11 @@ export class SalesCloudService {
       const unpaid = invoices.filter((i) => i.moveType === "out_invoice" && Number(i.amountResidual) > 0);
       invoicing = {
         invoices,
-        invoiced: sum2(invoices.filter((i) => i.moveType === "out_invoice").map((i) => i.amountTotal)),
+        invoiced: sum2(
+          invoices
+            .filter((i) => i.moveType === "out_invoice")
+            .map((i) => Number(i.amountTotal) * Number(i.rate)),
+        ),
         outstanding: sum2(unpaid.map((i) => i.amountResidual)),
         overdue: sum2(unpaid.filter((i) => i.dueDate && i.dueDate < today).map((i) => i.amountResidual)),
       };

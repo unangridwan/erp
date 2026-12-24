@@ -84,7 +84,7 @@ describe.skipIf(!hasDb)("Laporan semua modul & dashboard BI", () => {
       await a.post(`/sale-orders/${so.id}/confirm`).expect(200);
     }
     // Faktur pelanggan terposting, jatuh tempo lewat 40 hari.
-    const past = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
+    const past = businessToday(new Date(Date.now() - 40 * 864e5));
     const inv = (
       await a
         .post("/moves", {

@@ -10,7 +10,7 @@ import {
   type OnApplicationShutdown,
   type OnModuleInit,
 } from "@nestjs/common";
-import { and, asc, eq, inArray, isNull, or, schema, sql, type Db } from "@erp/db";
+import { and, asc, eq, inArray, isNotNull, isNull, or, schema, sql, type Db } from "@erp/db";
 import {
   automationMatches,
   BUILTIN_PROJECT_TEMPLATES,
@@ -218,8 +218,13 @@ export class ProjectProductivityService implements OnModuleInit {
     const base = task.dateDeadline ?? task.dateStart ?? businessToday();
     const next = nextTaskOccurrence({ ...rule, weekdays: rule.weekdays }, base);
     const root = task.recurrenceParentId ?? task.id;
-    await tx.update(T).set({ recurrence: null }).where(eq(T.id, task.id));
-    if (!next) return null;
+    // Klaim aturannya: penyelesaian bersamaan tidak membuat dua kejadian berikutnya.
+    const [claimed] = await tx
+      .update(T)
+      .set({ recurrence: null })
+      .where(and(eq(T.id, task.id), isNotNull(T.recurrence)))
+      .returning({ id: T.id });
+    if (!claimed || !next) return null;
     if (rule.count) {
       const [n] = await tx
         .select({ n: sql<number>`count(*)::int` })
@@ -722,7 +727,9 @@ export class ProjectProductivityService implements OnModuleInit {
   async stopTimer(tx: Db, input: z.infer<typeof timerStopSchema>) {
     const running = await this.timer(tx);
     if (!running) throw new NotFoundException("Tidak ada timer yang berjalan");
-    await tx.delete(TM).where(eq(TM.id, running.id));
+    // Dua permintaan bersamaan: hanya yang berhasil menghapus timer yang mencatat timesheet.
+    const [taken] = await tx.delete(TM).where(eq(TM.id, running.id)).returning({ id: TM.id });
+    if (!taken) throw new NotFoundException("Tidak ada timer yang berjalan");
     if (input.discard) return null;
     if (running.elapsedMs > TIMER_CONFIRM_HOURS * 3_600_000 && input.hours == null)
       throw fieldError("hours", "Timer berjalan lebih dari 12 jam; isi jam kerja sebenarnya");

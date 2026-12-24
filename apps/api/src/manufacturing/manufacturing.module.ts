@@ -1040,11 +1040,12 @@ export class MrpService {
     return this.detail(tx, run!.id);
   }
 
-  private async find(tx: Db, id: string) {
-    const [run] = await tx
+  private async find(tx: Db, id: string, lock = false) {
+    const query = tx
       .select()
       .from(RUN)
       .where(and(eq(RUN.id, id), eq(RUN.companyId, currentContext().companyId)));
+    const [run] = lock ? await query.for("update") : await query;
     if (!run) throw new NotFoundException("Hasil MRP tidak ditemukan");
     return run;
   }
@@ -1104,8 +1105,9 @@ export class MrpService {
 
   /** Konfirmasi usulan: order produksi draft per usulan produksi, RFQ per pemasok untuk usulan pembelian. */
   async confirm(tx: Db, id: string, body: unknown) {
-    const run = await this.find(tx, id);
     const input = parse(mrpConfirmSchema, body);
+    // Dikunci: konfirmasi bersamaan menunggu, lalu hanya memproses usulan yang masih terbuka.
+    const run = await this.find(tx, id, true);
     const rows = await tx
       .select({ p: PR, uomId: P.uomId })
       .from(PR)
@@ -1120,7 +1122,7 @@ export class MrpService {
         quantity: d(r.p.quantity).toFixed(4),
         warehouseId: run.warehouseId,
         datePlanned: r.p.dateStart,
-        origin: `MRP ${run.createdAt.toISOString().slice(0, 10)}`,
+        origin: `MRP ${businessToday(run.createdAt)}`,
       });
       created.productionOrders.push(mo.id);
       await tx.update(PR).set({ state: "done", productionOrderId: mo.id }).where(eq(PR.id, r.p.id));

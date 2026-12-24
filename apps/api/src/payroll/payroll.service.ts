@@ -4,10 +4,13 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  type OnModuleInit,
 } from "@nestjs/common";
 import { employeeCostCenters } from "../accounting/cost-center-source.js";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, lt, ne, or, schema, sql, type Db } from "@erp/db";
 import {
+  businessDayStart,
+  businessDayEnd,
   attendanceAllowance,
   benefitContribution,
   bankTransferFile,
@@ -100,7 +103,7 @@ const lastDay = (period: string) => {
 };
 
 @Injectable()
-export class PayrollService {
+export class PayrollService implements OnModuleInit {
   constructor(
     @Inject(MoveService) private readonly moves: MoveService,
     @Inject(ActivityService) private readonly activity: ActivityService,
@@ -113,6 +116,130 @@ export class PayrollService {
     @Inject(WorkCalendarService) private readonly calendar: WorkCalendarService,
     @Inject(ApprovalGateService) private readonly gate: ApprovalGateService,
   ) {}
+
+  onModuleInit() {
+    this.moves.reverseHooks.push((tx, move) => this.onReversed(tx, move.id));
+  }
+
+  /**
+   * Jurnal milik payroll dibalik: pembayaran → payroll kembali "diposting"; pelepasan gaji ditahan → kembali ditahan;
+   * jurnal gaji → payroll kembali draft (bisa dikoreksi, diposting ulang, atau dibatalkan). Gaji yang sudah dibayar
+   * harus dibalik pembayarannya lebih dulu.
+   */
+  private async onReversed(tx: Db, moveId: string) {
+    const [slip] = await tx.select().from(SLIP).where(eq(SLIP.releaseMoveId, moveId));
+    if (slip) {
+      await tx
+        .update(SLIP)
+        .set({ releasedAt: null, releaseMoveId: null, updatedAt: sql`now()` })
+        .where(eq(SLIP.id, slip.id));
+      return;
+    }
+    const [run] = await tx
+      .select()
+      .from(RUN)
+      .where(or(eq(RUN.accountMoveId, moveId), eq(RUN.paymentMoveId, moveId)))
+      .for("update");
+    if (!run) return;
+    if (run.paymentMoveId === moveId) {
+      if (run.state === "paid")
+        await tx
+          .update(RUN)
+          .set({ state: "done", paymentMoveId: null, updatedAt: sql`now()` })
+          .where(eq(RUN.id, run.id));
+      return;
+    }
+    if (run.state === "done" || run.state === "paid") await this.unpost(tx, run);
+  }
+
+  /** Lepas semua yang ditandai saat posting: klaim, kasbon, pinjaman, lembur, dan borongan kembali terbuka. */
+  private async unpost(tx: Db, run: typeof RUN.$inferSelect) {
+    if (run.state === "paid")
+      throw new BadRequestException("Gaji sudah dibayar; balik jurnal pembayaran gajinya terlebih dahulu");
+    const slips = await tx.select().from(SLIP).where(eq(SLIP.runId, run.id));
+    if (slips.some((x) => x.releaseMoveId))
+      throw new BadRequestException(
+        "Gaji yang ditahan sudah dibayarkan; balik jurnal pembayarannya terlebih dahulu",
+      );
+    const [correction] = await tx
+      .select({ name: RUN.name })
+      .from(RUN)
+      .where(and(eq(RUN.correctsRunId, run.id), ne(RUN.state, "cancel")))
+      .limit(1);
+    if (correction)
+      throw new BadRequestException(`Batalkan payroll koreksi ${correction.name} terlebih dahulu`);
+    const slipIds = slips.map((x) => x.id);
+    if (slipIds.length) {
+      const lines = await tx
+        .select({
+          loanId: schema.payslipLines.loanId,
+          advanceId: schema.payslipLines.advanceId,
+          expenseClaimId: schema.payslipLines.expenseClaimId,
+        })
+        .from(schema.payslipLines)
+        .where(inArray(schema.payslipLines.payslipId, slipIds));
+      const ids = (key: "loanId" | "advanceId" | "expenseClaimId") => [
+        ...new Set(lines.map((l) => l[key]).filter((x): x is string => Boolean(x))),
+      ];
+      if (ids("expenseClaimId").length)
+        await tx
+          .update(schema.expenseClaims)
+          .set({ state: "approved", payslipId: null, updatedAt: sql`now()` })
+          .where(
+            and(
+              inArray(schema.expenseClaims.id, ids("expenseClaimId")),
+              inArray(schema.expenseClaims.payslipId, slipIds),
+            ),
+          );
+      if (ids("advanceId").length)
+        await tx
+          .update(schema.employeeAdvances)
+          .set({ state: "paid", payslipId: null, updatedAt: sql`now()` })
+          .where(
+            and(
+              inArray(schema.employeeAdvances.id, ids("advanceId")),
+              inArray(schema.employeeAdvances.payslipId, slipIds),
+            ),
+          );
+      // Cicilan payroll ini tidak lagi terhitung (hanya payroll diposting); pinjaman lunas kembali berjalan.
+      if (ids("loanId").length)
+        await tx
+          .update(schema.employeeLoans)
+          .set({ state: "running", updatedAt: sql`now()` })
+          .where(
+            and(inArray(schema.employeeLoans.id, ids("loanId")), eq(schema.employeeLoans.state, "done")),
+          );
+      await tx
+        .update(schema.overtimes)
+        .set({ payslipId: null })
+        .where(inArray(schema.overtimes.payslipId, slipIds));
+      await tx
+        .update(schema.workEntries)
+        .set({ payslipId: null })
+        .where(inArray(schema.workEntries.payslipId, slipIds));
+    }
+    await tx
+      .update(RUN)
+      .set({ state: "draft", accountMoveId: null, approvalRequestId: null, updatedAt: sql`now()` })
+      .where(eq(RUN.id, run.id));
+    await this.activity.log(tx, {
+      resModel: "payroll_run",
+      resId: run.id,
+      action: "update",
+      message: "Jurnal payroll dibalik; payroll kembali draft",
+    });
+  }
+
+  /** Payroll yang jurnalnya dibalik sebelum pembalikan ikut mengembalikan payroll ke draft (data lama). */
+  private async journalReversed(tx: Db, run: typeof RUN.$inferSelect) {
+    if (!run.accountMoveId) return false;
+    const [row] = await tx
+      .select({ id: schema.accountMoves.id })
+      .from(schema.accountMoves)
+      .where(eq(schema.accountMoves.reversedEntryId, run.accountMoveId))
+      .limit(1);
+    return Boolean(row);
+  }
 
   // ---- Pengaturan ----
 
@@ -1325,6 +1452,8 @@ export class PayrollService {
   async pay(tx: Db, id: string, input: { journalId: string; date: string }) {
     const run = await this.find(tx, id, true);
     if (run.state !== "done") throw new BadRequestException("Posting payroll sebelum membayar");
+    if (await this.journalReversed(tx, run))
+      throw new BadRequestException("Jurnal payroll ini sudah dibalik; batalkan payroll lalu buat ulang");
     const s = await this.settings(tx, run.companyId);
     const journal = await assertCompanyJournal(tx, run.companyId, input.journalId, ["bank", "cash"]);
     if (!journal.defaultAccountId) throw fieldError("journalId", "Jurnal kas/bank belum punya akun");
@@ -1358,7 +1487,8 @@ export class PayrollService {
 
   async cancel(tx: Db, id: string) {
     const run = await this.find(tx, id, true);
-    if (run.state !== "draft")
+    if (run.state === "done" && (await this.journalReversed(tx, run))) await this.unpost(tx, run);
+    else if (run.state !== "draft")
       throw new BadRequestException("Payroll yang sudah diposting tidak bisa dibatalkan (balik jurnalnya)");
     await tx.delete(SLIP).where(eq(SLIP.runId, id));
     await tx
@@ -1937,8 +2067,8 @@ export class PayrollService {
     const ids = rows.map((r) => r.employee.id);
     const out: PayrollWarning[] = [];
     if (!ids.length) return out;
-    const from = new Date(`${run.periodStart}T00:00:00Z`);
-    const to = new Date(`${run.periodEnd}T23:59:59Z`);
+    const from = businessDayStart(run.periodStart);
+    const to = businessDayEnd(run.periodEnd);
     const countBy = async (q: Promise<{ employeeId: string; n: number }[]>) =>
       new Map((await q).map((r) => [r.employeeId, r.n]));
     const n = sql<number>`count(*)::int`;

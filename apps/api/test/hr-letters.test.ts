@@ -1,3 +1,4 @@
+import { businessToday } from "@erp/shared";
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -5,7 +6,7 @@ import { client, createApp, hasDb, signup } from "./helpers.js";
 
 type Api = ReturnType<typeof client>;
 
-const inDays = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const inDays = (n: number) => businessToday(new Date(Date.now() + n * 864e5));
 
 describe.skipIf(!hasDb)(
   "Kontrak & surat: jenis karyawan, NPP, template surat, mutasi antar perusahaan",
@@ -243,7 +244,7 @@ describe.skipIf(!hasDb)(
 
       // Analitik: bukan karyawan keluar.
       const year = Number(inDays(4).slice(0, 4));
-      if (inDays(4) <= new Date().toISOString().slice(0, 10)) {
+      if (inDays(4) <= businessToday()) {
         const an = (await a.get(`/hr/analytics?year=${year}`).expect(200)).body;
         expect(an.summary.leavers).toBe(0);
       }

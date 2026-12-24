@@ -1,4 +1,10 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  type OnModuleInit,
+} from "@nestjs/common";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, schema, sql, type Db } from "@erp/db";
 import { depreciationSchedule, type assetDisposeSchema } from "@erp/shared";
 import { Decimal } from "decimal.js";
@@ -43,8 +49,41 @@ export async function validateAsset(tx: Db, values: Record<string, unknown>, id?
 }
 
 @Injectable()
-export class AssetService {
+export class AssetService implements OnModuleInit {
   constructor(@Inject(MoveService) private readonly moves: MoveService) {}
+
+  onModuleInit() {
+    this.moves.reverseHooks.push((tx, move) => this.reopenDepreciation(tx, move.id));
+  }
+
+  /** Jurnal penyusutan dibalik: barisnya kembali terbuka agar nilai buku benar dan bisa diposting ulang. */
+  private async reopenDepreciation(tx: Db, moveId: string) {
+    const [line] = await tx
+      .select({ id: schema.assetDepreciationLines.id, asset: schema.assets })
+      .from(schema.assetDepreciationLines)
+      .innerJoin(schema.assets, eq(schema.assets.id, schema.assetDepreciationLines.assetId))
+      .where(eq(schema.assetDepreciationLines.moveId, moveId));
+    if (!line || (line.asset.state !== "running" && line.asset.state !== "closed")) return;
+    await tx
+      .update(schema.assetDepreciationLines)
+      .set({ moveId: null })
+      .where(eq(schema.assetDepreciationLines.id, line.id));
+    if (line.asset.state === "closed")
+      await tx
+        .update(schema.assets)
+        .set({ state: "running", updatedAt: sql`now()` })
+        .where(eq(schema.assets.id, line.asset.id));
+  }
+
+  /** Kunci aset di perusahaan aktif sebelum memeriksa statusnya. */
+  private async lock(tx: Db, id: string) {
+    await tx
+      .select({ id: schema.assets.id })
+      .from(schema.assets)
+      .where(and(eq(schema.assets.id, id), eq(schema.assets.companyId, currentContext().companyId)))
+      .for("update");
+    return this.get(tx, id);
+  }
 
   async get(tx: Db, id: string) {
     const [asset] = await tx
@@ -63,7 +102,7 @@ export class AssetService {
 
   /** Konfirmasi aset: buat jadwal penyusutan dan ubah status menjadi berjalan. */
   async confirm(tx: Db, id: string) {
-    const asset = await this.get(tx, id);
+    const asset = await this.lock(tx, id);
     if (asset.state !== "draft") throw new BadRequestException("Aset sudah dikonfirmasi");
     const books = await loadBooks(tx, asset.companyId);
     const lines = depreciationSchedule({
@@ -85,6 +124,19 @@ export class AssetService {
   /** Posting semua penyusutan yang jatuh pada/sebelum `date` untuk aset berjalan di perusahaan aktif. */
   async depreciate(tx: Db, date: string, assetId?: string) {
     const companyId = currentContext().companyId;
+    // Aset dikunci lebih dulu (urutan sama dengan pelepasan aset) sebelum baris jadwalnya.
+    await tx
+      .select({ id: schema.assets.id })
+      .from(schema.assets)
+      .where(
+        and(
+          eq(schema.assets.companyId, companyId),
+          eq(schema.assets.state, "running"),
+          assetId ? eq(schema.assets.id, assetId) : undefined,
+        ),
+      )
+      .orderBy(asc(schema.assets.id))
+      .for("update");
     const due = await tx
       .select({ line: schema.assetDepreciationLines, asset: schema.assets })
       .from(schema.assetDepreciationLines)
@@ -165,13 +217,14 @@ export class AssetService {
   }
 
   /**
-   * Lepas aset: penyusutan sampai tanggal pelepasan diposting (bulan pelepasan tidak disusutkan), sisa jadwal
+   * Lepas aset: penyusutan sampai tanggal pelepasan diposting (bulan pelepasan tidak disusutkan), penyusutan yang
+   * terlanjur diposting sesudah tanggal itu dibalik, sisa jadwal
    * dihapus, lalu jurnal pelepasan menghapus harga perolehan & akumulasi penyusutan dengan selisih (nilai buku) ke
    * akun laba/rugi pelepasan. Penjualan juga membuat & memposting faktur pelanggan ke akun yang sama, sehingga
    * saldonya = harga jual − nilai buku. Bila pembelinya perusahaan grup, draf aset dibuat di buku pembeli.
    */
   async dispose(tx: Db, id: string, input: z.infer<typeof assetDisposeSchema>) {
-    const asset = await this.get(tx, id);
+    const asset = await this.lock(tx, id);
     if (asset.state !== "running" && asset.state !== "closed")
       throw new BadRequestException("Hanya aset yang sudah dikonfirmasi dan belum dilepas yang bisa dilepas");
     if (input.date < asset.acquisitionDate)
@@ -185,6 +238,8 @@ export class AssetService {
       throw new BadRequestException("Penjualan aset memerlukan pembeli dan harga jual");
 
     if (asset.state === "running") await this.depreciate(tx, input.date, id);
+    for (const l of asset.schedule)
+      if (l.moveId && l.date > input.date) await this.moves.reverse(tx, l.moveId);
     const posted = await tx
       .select({ amount: schema.assetDepreciationLines.amount })
       .from(schema.assetDepreciationLines)

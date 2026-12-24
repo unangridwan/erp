@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable } from "@nestjs/common";
 import { and, asc, eq, gte, inArray, isNull, lte, or, schema, sql, type Db } from "@erp/db";
 import {
+  businessYear,
   allowedFor,
   effectiveCategory,
   forecastRollup,
@@ -431,7 +432,7 @@ export class ForecastService {
   async territoryReport(tx: Db) {
     const companyId = currentContext().companyId;
     const territories = await tx.select().from(T).where(eq(T.companyId, companyId)).orderBy(asc(T.sequence));
-    const year = new Date().getUTCFullYear();
+    const year = businessYear();
     const leadRows = await tx
       .select({
         territoryId: L.territoryId,

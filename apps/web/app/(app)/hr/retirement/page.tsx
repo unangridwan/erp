@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  businessToday,
   RETIREMENT_DATE_RULE_LABEL,
   RETIREMENT_RULE_KIND_LABEL,
   type RetirementDateRule,
@@ -168,9 +169,7 @@ export default function RetirementPage() {
         render: (r) => (
           <>
             {formatDate(r.date, locale)}
-            {r.date < new Date().toISOString().slice(0, 10) && (
-              <span className="pill bad">{l("lewat", "past")}</span>
-            )}
+            {r.date < businessToday() && <span className="pill bad">{l("lewat", "past")}</span>}
           </>
         ),
       },

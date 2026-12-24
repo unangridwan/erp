@@ -20,6 +20,8 @@ export default defineConfig({
   reporter: ci ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: WEB,
+    // Seperti perangkat pengguna; runner CI ber-UTC akan berbeda tanggal dengan server pada 00.00–07.00 WIB.
+    timezoneId: "Asia/Jakarta",
     // Jejak hanya saat diminta (`--trace on`) atau di CI untuk kegagalan, agar run normal tetap ringan.
     trace: ci ? "retain-on-failure" : "off",
     screenshot: "only-on-failure",

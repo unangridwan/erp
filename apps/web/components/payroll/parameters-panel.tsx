@@ -1,5 +1,6 @@
 "use client";
 
+import { businessToday } from "@erp/shared";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../../lib/api";
 import { formatDate, money } from "../../lib/format";
@@ -33,7 +34,7 @@ export function PayrollParametersPanel({ onChange }: { onChange: () => void }) {
   useEffect(() => {
     void load();
   }, [load]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = businessToday();
   const current = rows.find((r) => r.effectiveFrom <= today)?.id;
 
   const save = async () => {

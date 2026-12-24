@@ -156,7 +156,7 @@ export class FlowSupplyController {
         select s.partner_id, avg(s.delay_days) as delay from product_suppliers s
         where s.partner_id is not null group by 1`);
       const spend = await tx.execute<{ partner_id: string; amount: string; orders: string }>(sql`
-        select p.partner_id, sum(p.amount_untaxed) as amount, count(*) as orders from purchase_orders p
+        select p.partner_id, sum(p.amount_untaxed * company_rate(p.currency_code, p.company_id, p.date_order)) as amount, count(*) as orders from purchase_orders p
         where p.company_id = ${c} and p.state = 'purchase' and p.date_order between ${from} and ${to}
         group by 1`);
       const qcBy = new Map([...qc].map((r) => [r.partner_id ?? "", r]));

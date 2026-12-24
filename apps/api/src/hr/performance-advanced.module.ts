@@ -132,7 +132,7 @@ export class GoalService {
         ...paceStatus(
           progress.get(r.goal.id) ?? 0,
           elapsedShare(
-            r.goal.periodFrom ?? (r.goal.dueDate ? r.goal.createdAt.toISOString().slice(0, 10) : null),
+            r.goal.periodFrom ?? (r.goal.dueDate ? businessToday(r.goal.createdAt) : null),
             r.goal.periodTo ?? r.goal.dueDate,
             now,
           ),

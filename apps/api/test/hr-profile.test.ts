@@ -378,7 +378,7 @@ describe.skipIf(!hasDb)("HR: profil karyawan lengkap", () => {
         .expect(201)
     ).body;
     expect(sp.validUntil).toBe("2026-07-14");
-    const soon = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+    const soon = businessToday(new Date(Date.now() + 10 * 86_400_000));
     await a
       .post("/employee-warnings", {
         employeeId: dewi,

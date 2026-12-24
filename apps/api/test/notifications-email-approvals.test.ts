@@ -1,3 +1,4 @@
+import { businessToday } from "@erp/shared";
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -5,7 +6,7 @@ import { Mailer } from "../src/common/mailer.js";
 import { NotificationMailer } from "../src/notifications/notifications.module.js";
 import { client, createApp, hasDb, signup } from "./helpers.js";
 
-const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const inDays = (n: number) => businessToday(new Date(Date.now() + n * 86_400_000));
 
 /**
  * Notifikasi juga dikirim lewat email (outbox setelah transaksi), dengan preferensi per pengguna; persetujuan opsional

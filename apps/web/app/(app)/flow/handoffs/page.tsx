@@ -381,7 +381,7 @@ export default function HandoffBoardPage() {
                             </button>
                             {h.lastReminder && (
                               <div className="muted small">
-                                {formatDate(h.lastReminder.at.slice(0, 10), locale)}
+                                {formatDate(h.lastReminder.at, locale)}
                                 {h.lastReminder.by && ` · ${h.lastReminder.by}`}
                               </div>
                             )}

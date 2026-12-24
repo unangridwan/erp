@@ -16,6 +16,7 @@ import {
 } from "@nestjs/common";
 import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, or, schema, sql, type Db } from "@erp/db";
 import {
+  businessToday,
   ACCESS_LEVEL,
   projectPlaceSchema,
   projectMembersSchema,
@@ -475,7 +476,7 @@ class MyTimesheetsController {
   mine(@Query("from") from?: string, @Query("to") to?: string) {
     return this.tenantDb.run(async (tx) => {
       const me = await this.employee(tx);
-      const start = from && ISO.test(from) ? from : addDays(new Date().toISOString().slice(0, 10), -6);
+      const start = from && ISO.test(from) ? from : addDays(businessToday(), -6);
       const end = to && ISO.test(to) ? to : addDays(start, 6);
       if (end < start || end > addDays(start, 62))
         throw new BadRequestException("Rentang tanggal maksimal 2 bulan");

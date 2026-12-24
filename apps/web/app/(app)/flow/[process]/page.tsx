@@ -265,7 +265,7 @@ export default function FlowProcessPage() {
                             <td>{w.partner ?? "—"}</td>
                             <td>{w.owner ?? "—"}</td>
                             <td>{w.department ?? "—"}</td>
-                            <td>{formatDate(w.since.slice(0, 10), locale)}</td>
+                            <td>{formatDate(w.since, locale)}</td>
                             <td className="num">{w.ageDays}</td>
                             {stage !== last && <td>{w.due ? formatDate(w.due, locale) : "—"}</td>}
                             {stage !== last && (

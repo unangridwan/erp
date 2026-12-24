@@ -17,6 +17,7 @@ import {
 } from "@nestjs/common";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or, schema, sql, type Db, type SQL } from "@erp/db";
 import {
+  businessYear,
   appraisalCalibrateSchema,
   appraisalCycleSchema,
   appraisalReviewSchema,
@@ -796,7 +797,7 @@ class HrInsightsController {
   @Get("hr/dashboard")
   @RequirePermission("hr.read")
   dashboard(@Query("year") yearParam?: string) {
-    const year = Number(yearParam) || new Date().getUTCFullYear();
+    const year = Number(yearParam) || businessYear();
     return this.tenantDb.run(async (tx) => {
       const cid = companyId();
       const yStart = `${year}-01-01`;

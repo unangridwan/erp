@@ -12,6 +12,7 @@ import {
 } from "@nestjs/common";
 import { and, asc, count, desc, eq, schema, sql, type Db } from "@erp/db";
 import {
+  businessYear,
   addPeriod,
   billingAmounts,
   effectiveStatus,
@@ -285,7 +286,7 @@ export class BillingService implements OnApplicationBootstrap, OnApplicationShut
     const [{ seq } = { seq: "0" }] = await tx.execute<{ seq: string }>(
       sql`select nextval('billing_invoice_seq') as seq`,
     );
-    const number = `ERP/${new Date().getUTCFullYear()}/${String(seq).padStart(6, "0")}`;
+    const number = `ERP/${businessYear()}/${String(seq).padStart(6, "0")}`;
     const [invoice] = await tx
       .insert(BI)
       .values({ tenantId, number, planId, billingCycle: cycle, purpose, ...billingAmounts(price), dueAt })

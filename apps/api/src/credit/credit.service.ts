@@ -316,6 +316,8 @@ export class CreditService {
     opts: { date?: string; partnerIds?: string[]; userId: string | null },
   ) {
     const date = opts.date ?? today();
+    // Satu pengiriman per perusahaan pada satu waktu: yang menunggu melihat tingkat faktur terbaru, bukan mengirim ulang.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`dunning:${companyId}`}))`);
     let due = await this.preview(tx, companyId, date);
     if (opts.partnerIds) due = due.filter((d) => opts.partnerIds!.includes(d.partnerId));
     const levels = await this.levels(tx, companyId);

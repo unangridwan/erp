@@ -168,6 +168,8 @@ export const accountMoves = pgTable("account_moves", {
   /** Faktur/tagihan asal untuk jurnal pengakuan penangguhan. */
   deferralSourceMoveId: uuid("deferral_source_move_id"),
   recurringId: uuid("recurring_id"),
+  /** Jurnal selisih kurs otomatis dari pelunasan valas; ikut dibalik bila pelunasannya dibatalkan. */
+  isExchangeDifference: boolean("is_exchange_difference").notNull().default(false),
   /** Entri hasil alokasi biaya (controlling). */
   allocationCycleId: uuid("allocation_cycle_id"),
   postedAt: timestamp("posted_at", { withTimezone: true }),
@@ -230,6 +232,8 @@ export const partialReconciles = pgTable("partial_reconciles", {
   debitLineId: uuid("debit_line_id").notNull(),
   creditLineId: uuid("credit_line_id").notNull(),
   amount: numeric("amount", { precision: 20, scale: 2 }).notNull(),
+  /** Nilai valas pemasangan (hanya bila kedua baris memakai valas yang sama). */
+  amountCurrency: numeric("amount_currency", { precision: 20, scale: 2 }),
   createdAt: audit.createdAt,
 });
 

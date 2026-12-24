@@ -19,6 +19,8 @@ import {
 } from "@nestjs/common";
 import { and, asc, desc, eq, inArray, ne, or, schema, sql, type Db } from "@erp/db";
 import {
+  businessDayStart,
+  businessDayEnd,
   breakdownReportSchema,
   downtimeHours,
   equipmentSchema,
@@ -702,8 +704,8 @@ export class MaintenanceService {
   /** Laporan keandalan & biaya per peralatan dalam rentang tanggal. */
   async report(tx: Db, companyId: string, from: string, to: string) {
     const equipment = await tx.select().from(EQ).where(eq(EQ.companyId, companyId)).orderBy(asc(EQ.code));
-    const start = new Date(`${from}T00:00:00Z`);
-    const end = new Date(`${to}T23:59:59.999Z`);
+    const start = businessDayStart(from);
+    const end = businessDayEnd(to);
     const requests = await tx
       .select()
       .from(RQ)
@@ -724,8 +726,7 @@ export class MaintenanceService {
         (r) => r.kind === "preventive" && r.scheduledDate && r.scheduledDate >= from && r.scheduledDate <= to,
       );
       const onTime = preventive.filter(
-        (r) =>
-          r.state === "done" && r.finishedAt && r.finishedAt.toISOString().slice(0, 10) <= r.scheduledDate!,
+        (r) => r.state === "done" && r.finishedAt && businessToday(r.finishedAt) <= r.scheduledDate!,
       );
       const cost = (k: "partsCost" | "vendorCost" | "laborCost") =>
         finished.reduce((s, r) => s + Number(r[k]), 0);

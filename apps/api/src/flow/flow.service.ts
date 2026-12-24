@@ -66,7 +66,8 @@ export class FlowService {
     const rows = await tx.execute<Row>(sql`
       with so as (
         select s.id, s.name, s.state, s.date_order::text as date_order, ${iso("s.confirmed_at")} as confirmed_at,
-          s.validity_date::text as validity_date, s.amount_untaxed, s.user_id, s.invoice_status, p.name as partner
+          s.validity_date::text as validity_date,
+          s.amount_untaxed * company_rate(s.currency_code, s.company_id, s.date_order) as amount_untaxed, s.user_id, s.invoice_status, p.name as partner
         from sale_orders s left join partners p on p.id = s.partner_id
         where s.company_id = ${c} and s.state <> 'cancel' and ${scope}
       ), pk as (
@@ -153,7 +154,8 @@ export class FlowService {
       with po as (
         select o.id, o.name, o.state, o.date_order::text as date_order, o.date_planned::text as date_planned,
           ${iso("o.approval_requested_at")} as approval_at, ${iso("o.approved_at")} as approved_at,
-          ${iso("o.confirmed_at")} as confirmed_at, o.amount_untaxed, o.user_id, p.name as partner
+          ${iso("o.confirmed_at")} as confirmed_at,
+          o.amount_untaxed * company_rate(o.currency_code, o.company_id, o.date_order) as amount_untaxed, o.user_id, p.name as partner
         from purchase_orders o left join partners p on p.id = o.partner_id
         where o.company_id = ${c} and o.state <> 'cancel' and ${scope}
       ), pk as (
@@ -169,7 +171,7 @@ export class FlowService {
         from purchase_order_lines pol join account_move_lines l on l.purchase_line_id = pol.id
         where pol.order_id in (select id from po)
       ), bill as (
-        select src.po_id as id, count(*) as n, max(m.date)::text as last_date, sum(m.amount_untaxed) as billed,
+        select src.po_id as id, count(*) as n, max(m.date)::text as last_date, sum(m.amount_untaxed * m.currency_rate) as billed,
           (min(m.due_date) filter (where m.payment_state not in ('paid', 'reversed')))::text as next_due,
           bool_and(m.payment_state in ('paid', 'reversed')) as all_paid
         from src join account_moves m on m.id = src.move_id

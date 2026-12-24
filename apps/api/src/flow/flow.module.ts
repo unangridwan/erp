@@ -132,7 +132,7 @@ export class FlowController {
         const done = items
           .filter((it) => currentStage(def, it) === last)
           .filter((it) => {
-            const d = (it.times[last] ?? "").slice(0, 10);
+            const d = it.times[last] ? businessToday(new Date(it.times[last])) : "";
             return (!q.from || d >= q.from) && (!q.to || d <= q.to);
           })
           .map((it) => {

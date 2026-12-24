@@ -8,7 +8,6 @@ import {
   ilike,
   inArray,
   isNull,
-  lt,
   lte,
   or,
   schema,
@@ -17,6 +16,8 @@ import {
   type SQL,
 } from "@erp/db";
 import {
+  businessDayStart,
+  businessDayEnd,
   DEFAULT_SLA_HOURS,
   LIST_LOAD_LIMIT,
   nextAssignee,
@@ -708,8 +709,8 @@ export class SupportService {
       .where(
         and(
           eq(T.companyId, companyId),
-          from ? gte(T.createdAt, new Date(`${from}T00:00:00Z`)) : undefined,
-          to ? lt(T.createdAt, new Date(new Date(`${to}T00:00:00Z`).getTime() + 86_400_000)) : undefined,
+          from ? gte(T.createdAt, businessDayStart(from)) : undefined,
+          to ? lte(T.createdAt, businessDayEnd(to)) : undefined,
         ),
       )
       .limit(50_000);

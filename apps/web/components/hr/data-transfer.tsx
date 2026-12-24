@@ -1,5 +1,6 @@
 "use client";
 
+import { businessToday } from "@erp/shared";
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
@@ -33,7 +34,7 @@ const toBase64 = (file: File) =>
     reader.readAsDataURL(file);
   });
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => businessToday();
 
 /** Satu dataset: template, ekspor (pilih kolom), impor dengan pratinjau. */
 function DatasetCard({ d, runId }: { d: DatasetInfo; runId: string }) {

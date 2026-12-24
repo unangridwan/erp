@@ -1,3 +1,4 @@
+import { businessToday } from "@erp/shared";
 import { Controller, Get, Inject, Injectable } from "@nestjs/common";
 import { and, eq, schema, sql, type Db } from "@erp/db";
 import { RequirePermission } from "../auth/decorators.js";
@@ -26,8 +27,8 @@ export class SequenceService {
    * Wajib dipanggil di dalam transaksi dokumen agar nomor ikut rollback (tanpa celah) — baris dikunci FOR UPDATE.
    */
   async next(tx: Db, code: string, companyId: string, date = new Date(), prefix?: string): Promise<string> {
-    // Tanggal dokumen dikirim sebagai YYYY-MM-DDT00:00:00Z: tahun UTC agar tidak bergeser di zona waktu server.
-    const year = date.getUTCFullYear();
+    // Tahun menurut tanggal bisnis; tanggal dokumen (YYYY-MM-DDT00:00:00Z = 07.00 WIB) tetap di hari yang sama.
+    const year = Number(businessToday(date).slice(0, 4));
     await tx
       .insert(schema.sequences)
       .values({ companyId, code, prefix: prefix ?? DEFAULT_PREFIX[code] ?? code.toUpperCase() })
