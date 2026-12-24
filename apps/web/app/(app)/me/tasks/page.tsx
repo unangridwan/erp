@@ -9,9 +9,11 @@ import {
   type Recurrence,
 } from "@erp/shared";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "../../../../components/feedback";
 import { errorText } from "../../../../components/project/common";
+import { CalendarView } from "../../../../components/project/views/calendar-view";
 import { TimerButton } from "../../../../components/project/timer";
 import { api } from "../../../../lib/api";
 import { formatDate } from "../../../../lib/format";
@@ -24,9 +26,12 @@ interface MyTask {
   projectCode: string;
   projectName: string;
   priority: keyof typeof TASK_PRIORITY_LABEL;
+  dateStart: string | null;
   dateDeadline: string | null;
   done: boolean;
   mine: boolean;
+  /** Boleh mengubah tanggal (project.write + editor di proyeknya). */
+  canEdit: boolean;
   bucket: MyTaskBucket;
   stage: { name: string; color: string } | null;
   checklistTotal: number;
@@ -42,10 +47,15 @@ interface Data {
   tasks: MyTask[];
 }
 
+const VIEW_KEY = "erp.myTasksView";
+type View = "list" | "calendar";
+
 /** Tugas Saya: semua tugas lintas proyek yang saya pegang (atau punya butir checklist untuk saya). */
 export default function MyTasksPage() {
   const { l, locale } = useI18n();
   const lang = locale === "id" ? 0 : 1;
+  const router = useRouter();
+  const [view, setView] = useState<View>("list");
   const [showDone, setShowDone] = useState(false);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +63,29 @@ export default function MyTasksPage() {
   const [projectId, setProjectId] = useState("");
   const [due, setDue] = useState("");
   const [folded, setFolded] = useState<Set<string>>(new Set());
+
+  // Tampilan terakhir diingat; tautan ?view=calendar mengalahkannya.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("view");
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(VIEW_KEY);
+    } catch {
+      // Penyimpanan tidak tersedia: mulai dari daftar.
+    }
+    if ((q ?? saved) === "calendar") setView("calendar");
+  }, []);
+  const pickView = (v: View) => {
+    setView(v);
+    const u = new URL(window.location.href);
+    u.search = v === "calendar" ? "?view=calendar" : "";
+    window.history.replaceState(null, "", u.toString());
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      // diabaikan
+    }
+  };
 
   const load = useCallback(
     () =>
@@ -111,6 +144,24 @@ export default function MyTasksPage() {
     <>
       <header className="toolbar">
         <h1>{l("Tugas Saya", "My Tasks")}</h1>
+        <span className="seg" role="group" aria-label={l("Tampilan", "View")}>
+          {(
+            [
+              ["list", l("Daftar", "List")],
+              ["calendar", l("Kalender", "Calendar")],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              className={view === k ? "active" : ""}
+              aria-pressed={view === k}
+              onClick={() => pickView(k)}
+            >
+              {label}
+            </button>
+          ))}
+        </span>
         <label className="check">
           <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />{" "}
           {l("Tampilkan yang selesai", "Show completed")}
@@ -163,10 +214,20 @@ export default function MyTasksPage() {
               </button>
             </form>
           )}
-          {data.tasks.length === 0 && (
+          {view === "calendar" && (
+            <CalendarView
+              tasks={data.tasks}
+              stageOf={(t) => t.stage}
+              hintOf={(t) => t.projectCode}
+              canEdit={(t) => t.canEdit}
+              onOpen={(id) => router.push(`/projects/tasks/${id}`)}
+              update={(id, dates) => run(() => api(`/project-tasks/${id}`, { method: "PATCH", body: dates }))}
+            />
+          )}
+          {view === "list" && data.tasks.length === 0 && (
             <p className="muted">{l("Tidak ada tugas terbuka. 🎉", "No open tasks. 🎉")}</p>
           )}
-          {sections.map(([key, label]) => {
+          {(view === "list" ? sections : []).map(([key, label]) => {
             const rows = groups.get(key);
             if (!rows?.length) return null;
             const isFolded = folded.has(key);

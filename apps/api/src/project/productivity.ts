@@ -18,6 +18,7 @@ import {
   daysBetween,
   DOC_TEMPLATES,
   extractText,
+  ACCESS_LEVEL,
   hasPermission,
   myTaskBucket,
   nextTaskOccurrence,
@@ -574,8 +575,15 @@ export class ProjectProductivityService implements OnModuleInit {
     const stageInfo = new Map<string, { name: string; color: string; isDone: boolean }>();
     const doneStage = new Map<string, string>();
     const openStage = new Map<string, string>();
+    // Sama dengan syarat PATCH /project-tasks/:id: project.write + peran editor di proyeknya.
+    const canWrite = hasPermission(ctx.permissions, "project.write");
+    const editable = new Set<string>();
     for (const pid of projectIds) {
-      const [p] = await tx.select({ companyId: P.companyId }).from(P).where(eq(P.id, pid));
+      const [p] = await tx
+        .select({ companyId: P.companyId, role: projectRole(P.id) })
+        .from(P)
+        .where(eq(P.id, pid));
+      if (canWrite && p!.role >= ACCESS_LEVEL.editor) editable.add(pid);
       const stages = await this.projects.stages(tx, p!.companyId, pid);
       for (const s of stages) stageInfo.set(s.id, { name: s.name, color: s.color, isDone: s.isDone });
       const d = stages.find((s) => s.isDone);
@@ -599,6 +607,7 @@ export class ProjectProductivityService implements OnModuleInit {
         .map((t) => ({
           ...t,
           mine: t.assigneeIds.includes(me.id),
+          canEdit: editable.has(t.projectId),
           bucket: myTaskBucket(t.dateDeadline, today),
           stage: t.stageId ? (stageInfo.get(t.stageId) ?? null) : null,
           doneStageId: doneStage.get(t.projectId) ?? null,

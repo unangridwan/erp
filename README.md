@@ -543,7 +543,9 @@ memakai status bawaan perusahaan) dan field kustom.
 
 **Produktivitas proyek (migrasi 0105).** **Tugas Saya** (`/me/tasks`) mengumpulkan semua tugas yang Anda pegang (atau
 punya butir checklist untuk Anda) dari semua proyek, dikelompokkan Terlambat / Hari ini / 7 hari ke depan / Nanti /
-Tanpa tanggal; centang untuk menyelesaikan, tambah cepat langsung ditugaskan ke Anda. **Timer**: tombol ▶ di tugas
+Tanpa tanggal; centang untuk menyelesaikan, tambah cepat langsung ditugaskan ke Anda. Tampilan **Kalender**
+(bulan/minggu) memakai tugas yang sama: seret untuk menggeser tanggal, atau klik angka tanggal lalu ubah tenggatnya
+(perlu hak ubah di proyeknya). **Timer**: tombol ▶ di tugas
 memulai timer (satu per orang; memulai yang lain menghentikan yang lama), waktunya tampil di bilah atas; saat dihentikan
 tercatat sebagai timesheet **draf** (dibulatkan 0,25 jam; timer > 12 jam wajib diisi jam sebenarnya). **Tugas
 berulang** (harian/mingguan pada hari tertentu/bulanan, sampai tanggal atau sekian kali): saat diselesaikan, kejadian
