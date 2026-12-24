@@ -1759,4 +1759,15 @@ export const MESSAGES_EN: Record<string, string> = {
     "Only an all-company administrator can manage connected apps",
   "Peran bawaan SSO hanya dapat diubah admin semua perusahaan":
     "Only an all-company administrator can change the SSO default role",
+  "Gaji sudah dibayar; balik jurnal pembayaran gajinya terlebih dahulu":
+    "Salaries were already paid; reverse the salary payment entry first",
+  "Gaji yang ditahan sudah dibayarkan; balik jurnal pembayarannya terlebih dahulu":
+    "Held salary was already paid out; reverse its payment entry first",
+  "Batalkan payroll koreksi {} terlebih dahulu": "Cancel the correction payroll {0} first",
+  "Jurnal payroll ini sudah dibalik; batalkan payroll lalu buat ulang":
+    "This payroll's entry was reversed; cancel the payroll and create it again",
+  "Cuti sudah berjalan atau lewat; minta HR untuk membatalkannya":
+    "This leave has started or passed; ask HR to cancel it",
+  "Uang muka melebihi sisa nilai pesanan yang belum ditagih ({})":
+    "The down payment exceeds the uninvoiced order amount ({0})",
 };

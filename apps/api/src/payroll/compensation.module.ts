@@ -19,6 +19,7 @@ import {
 } from "@nestjs/common";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or, schema, sql, type Db } from "@erp/db";
 import {
+  businessYear,
   annualCostDelta,
   compensationCycleSchema,
   compensationProposalSchema,
@@ -446,11 +447,7 @@ class CompensationController {
    * Total kompensasi setahun dari slip terposting: penghasilan tunai bruto (gaji, tunjangan, lembur, THR, rapel;
    * tanpa penggantian klaim biaya) dan yang dibayar perusahaan (BPJS perusahaan, porsi perusahaan benefit).
    */
-  private async rewards(
-    tx: Db,
-    employeeId: string,
-    year = new Date().getUTCFullYear(),
-  ): Promise<TotalRewardsData> {
+  private async rewards(tx: Db, employeeId: string, year = businessYear()): Promise<TotalRewardsData> {
     const [employee] = await tx
       .select({
         name: E.name,

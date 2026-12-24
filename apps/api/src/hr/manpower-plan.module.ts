@@ -20,6 +20,7 @@ import {
 import { salaryVisible } from "./privacy.js";
 import { and, asc, eq, inArray, isNull, ne, or, schema, sql, type Db } from "@erp/db";
 import {
+  businessYear,
   DEFAULT_BPJS,
   hasPermission,
   lineRealization,
@@ -54,7 +55,12 @@ const REQ = schema.approvalRequests;
 const MB = schema.manpowerBudgets;
 
 const yearQuery = z.object({
-  year: z.coerce.number().int().min(2000).max(2100).default(new Date().getUTCFullYear()),
+  year: z.coerce
+    .number()
+    .int()
+    .min(2000)
+    .max(2100)
+    .default(() => businessYear()),
 });
 const can = (p: string) => hasPermission(currentContext().permissions, p);
 const money = (v: number) => new Decimal(v).toFixed(0);

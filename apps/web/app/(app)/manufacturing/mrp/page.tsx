@@ -1,5 +1,6 @@
 "use client";
 
+import { businessToday } from "@erp/shared";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useOptions } from "../../../../components/accounting/use-options";
@@ -46,7 +47,7 @@ interface RunRow {
   warehouseName: string;
 }
 
-const plus = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+const plus = (days: number) => businessToday(new Date(Date.now() + days * 86_400_000));
 
 /** MRP: jalankan perencanaan kebutuhan, tinjau & konfirmasi usulan order produksi dan RFQ. */
 export default function MrpPage() {

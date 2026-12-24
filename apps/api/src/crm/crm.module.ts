@@ -18,6 +18,7 @@ import {
 } from "@nestjs/common";
 import { eq, schema } from "@erp/db";
 import {
+  businessYear,
   activitySchema,
   assignmentRuleSchema,
   campaignEmailSchema,
@@ -273,7 +274,12 @@ const TerritoriesController = createCrudController({
   },
 });
 
-const yearSchema = z.coerce.number().int().min(2000).max(2100).default(new Date().getUTCFullYear());
+const yearSchema = z.coerce
+  .number()
+  .int()
+  .min(2000)
+  .max(2100)
+  .default(() => businessYear());
 
 /** Forecast, kuota penjualan, dan penerapan aturan wilayah. */
 @Controller("crm")

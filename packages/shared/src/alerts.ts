@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { businessDayOf } from "./business-date.js";
 
 /**
  * Peringatan dini otomatis: aturan yang diperiksa harian dan mengirim notifikasi ringkas (satu per orang per aturan
@@ -358,7 +359,7 @@ export function reminderIgnored(
   if (!reminder || reminder.stage !== stage) return null;
   if (escalatedAt && Date.parse(escalatedAt) >= Date.parse(reminder.at)) return null;
   const since = Math.round(
-    (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${reminder.at.slice(0, 10)}T00:00:00Z`)) / 864e5,
+    (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${businessDayOf(reminder.at)}T00:00:00Z`)) / 864e5,
   );
   return since >= days ? since : null;
 }

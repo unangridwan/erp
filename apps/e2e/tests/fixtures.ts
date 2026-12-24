@@ -1,6 +1,7 @@
+import { businessToday } from "./dates.js";
 import type { Tenant } from "./support.js";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => businessToday();
 
 /** Master data penjualan/pembelian dasar: satuan, produk berstok (diterima ke gudang), pelanggan, pemasok. */
 export async function salesSetup(t: Tenant, opts: { stock?: number } = {}) {

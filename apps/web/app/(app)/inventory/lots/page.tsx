@@ -1,5 +1,6 @@
 "use client";
 
+import { businessToday } from "@erp/shared";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { DataTable, type DataColumn } from "../../../../components/data-table";
@@ -25,7 +26,7 @@ export default function LotsPage() {
     () => (available ? list.rows.filter((r) => Number(r.onHand) > 0) : list.rows),
     [list.rows, available],
   );
-  const soon = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const soon = businessToday(new Date(Date.now() + 30 * 86_400_000));
 
   const columns = useMemo<DataColumn<Lot>[]>(
     () => [

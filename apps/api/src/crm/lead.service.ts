@@ -94,11 +94,12 @@ export class LeadService {
     };
   }
 
-  async get(tx: Db, id: string): Promise<Lead> {
-    const [lead] = await tx
+  async get(tx: Db, id: string, lock = false): Promise<Lead> {
+    const query = tx
       .select()
       .from(L)
       .where(and(eq(L.id, id), scope()));
+    const [lead] = lock ? await query.for("update") : await query;
     if (!lead) throw new NotFoundException("Lead tidak ditemukan");
     return lead;
   }
@@ -293,7 +294,7 @@ export class LeadService {
    * kontak sebagai kontak utama peluang.
    */
   async convert(tx: Db, id: string, input: z.infer<typeof convertLeadSchema>) {
-    const lead = await this.get(tx, id);
+    const lead = await this.get(tx, id, true);
     if (lead.state !== "open") throw new BadRequestException("Hanya lead terbuka yang bisa dikonversi");
     if (lead.leadType !== "lead") throw new BadRequestException("Lead ini sudah menjadi peluang");
     let partnerId = lead.partnerId;

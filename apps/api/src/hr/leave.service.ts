@@ -190,6 +190,12 @@ export class LeaveService {
       if (delegate.companyId !== employee.companyId)
         throw fieldError("delegateEmployeeId", "Karyawan delegasi harus di perusahaan yang sama");
     }
+    // Pengajuan karyawan yang sama diproses bergantian agar saldo & tumpang tindih diperiksa atas data terbaru.
+    await tx
+      .select({ id: schema.employees.id })
+      .from(schema.employees)
+      .where(eq(schema.employees.id, employee.id))
+      .for("update");
     const days = await this.validate(tx, employee, type, input, {
       bypassBlock: hasPermission(ctx.permissions, "hr.manage"),
     });
@@ -330,12 +336,17 @@ export class LeaveService {
   /** Batalkan pengajuan sendiri (atau oleh HR). */
   async cancel(tx: Db, id: string) {
     const ctx = currentContext();
+    await tx.select({ id: R.id }).from(R).where(eq(R.id, id)).for("update");
     const request = await this.find(tx, id);
     const employee = await this.employees.find(tx, request.employeeId);
-    if (employee.userId !== ctx.userId && !hasPermission(ctx.permissions, "hr.write"))
+    const hr = hasPermission(ctx.permissions, "hr.write");
+    if (employee.userId !== ctx.userId && !hr)
       throw new ForbiddenException("Tidak bisa membatalkan cuti orang lain");
     if (request.state === "refused" || request.state === "cancel")
       throw new BadRequestException("Pengajuan sudah ditutup");
+    // Cuti yang sudah dijalani tidak boleh dikembalikan saldonya oleh karyawan sendiri.
+    if (request.state === "approved" && !hr && request.dateFrom <= businessToday())
+      throw new BadRequestException("Cuti sudah berjalan atau lewat; minta HR untuk membatalkannya");
     const [row] = await tx
       .update(R)
       .set({ state: "cancel", updatedAt: sql`now()` })

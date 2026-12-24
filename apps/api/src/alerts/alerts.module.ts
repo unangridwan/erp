@@ -237,7 +237,7 @@ export class AlertEngine {
             const pace = paceStatus(
               p,
               elapsedShare(
-                g.periodFrom ?? (g.dueDate ? g.createdAt.toISOString().slice(0, 10) : null),
+                g.periodFrom ?? (g.dueDate ? businessToday(g.createdAt) : null),
                 g.periodTo ?? g.dueDate,
                 today,
               ),
@@ -278,7 +278,7 @@ export class AlertEngine {
           );
         return rows.map((r) => ({
           owner: r.owner,
-          item: `${r.name}: ${money(num(r.total))}, menunggu sejak ${r.since ? r.since.toISOString().slice(0, 10) : "—"}`,
+          item: `${r.name}: ${money(num(r.total))}, menunggu sejak ${r.since ? businessToday(r.since) : "—"}`,
           doc: { model: "purchase_order", id: r.id, name: r.name ?? "PO" },
         }));
       }

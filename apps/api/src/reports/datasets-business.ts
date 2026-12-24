@@ -13,6 +13,7 @@ import {
   type PgColumn,
 } from "@erp/db";
 import {
+  businessDayOf,
   CHECK_STATE_LABEL,
   formatCustomValue,
   LEAD_STATUS_LABEL,
@@ -33,9 +34,14 @@ import type { Column, Ctx, Dataset } from "../hr/data-transfer/core.js";
 type Row = Record<string, unknown>;
 type Query = Record<string, string | undefined>;
 
-const month = (d: unknown) => (d ? (d instanceof Date ? d.toISOString() : String(d)).slice(0, 7) : "");
-const day = (d: unknown) => (d ? (d instanceof Date ? d.toISOString() : String(d)).slice(0, 10) : "");
+const month = (d: unknown) => businessDayOf(d).slice(0, 7);
+const day = (d: unknown) => businessDayOf(d);
 const n = (v: unknown) => (v === null || v === undefined || v === "" ? null : Number(v));
+/** Nilai dokumen valas → mata uang perusahaan, agar bisa dijumlahkan lintas dokumen. */
+const inCompany = (v: unknown, rate: string) => {
+  const x = n(v);
+  return x === null ? null : Math.round(x * Number(rate) * 100) / 100;
+};
 const DATE_FILTERS: NonNullable<Dataset["filters"]> = [
   { key: "from", label: "Dari tanggal", type: "date" },
   { key: "to", label: "Sampai tanggal", type: "date" },
@@ -160,21 +166,27 @@ function saleOrders(): Dataset {
         col("amountUntaxed", "Total sebelum pajak", "Nilai", true),
         col("amountTax", "Pajak", "Nilai", true),
         col("amountTotal", "Total", "Nilai", true),
-        col("currency", "Mata uang", "Nilai"),
+        col("currency", "Mata uang dokumen", "Nilai"),
         ...(await customColumns(tx, "sale_order", ctx)),
       ];
     },
     async rows(tx, ctx, q) {
       const custom = await customValues(tx, "sale_order", ctx);
       const rows = await tx
-        .select({ o: O, partner: P.name, user: U.name, team: schema.salesTeams.name })
+        .select({
+          o: O,
+          partner: P.name,
+          user: U.name,
+          team: schema.salesTeams.name,
+          rate: sql<string>`company_rate(${O.currencyCode}, ${O.companyId}, ${O.dateOrder})`,
+        })
         .from(O)
         .innerJoin(P, eq(P.id, O.partnerId))
         .leftJoin(U, eq(U.id, O.userId))
         .leftJoin(schema.salesTeams, eq(schema.salesTeams.id, O.teamId))
         .where(and(eq(O.companyId, ctx.companyId), range(O.dateOrder, q)))
         .orderBy(asc(O.dateOrder));
-      return rows.map(({ o, partner, user, team }) => ({
+      return rows.map(({ o, partner, user, team, rate }) => ({
         ...ref("sale_order", o.id),
         _partnerId: o.partnerId,
         _userId: o.userId ?? "",
@@ -188,9 +200,9 @@ function saleOrders(): Dataset {
         invoiceStatus: { no: "Tidak ada", to_invoice: "Perlu ditagih", invoiced: "Sudah ditagih" }[
           o.invoiceStatus as string
         ],
-        amountUntaxed: n(o.amountUntaxed),
-        amountTax: n(o.amountTax),
-        amountTotal: n(o.amountTotal),
+        amountUntaxed: inCompany(o.amountUntaxed, rate),
+        amountTax: inCompany(o.amountTax, rate),
+        amountTotal: inCompany(o.amountTotal, rate),
         currency: o.currencyCode,
         ...custom(o.custom),
       }));
@@ -238,6 +250,7 @@ function saleLines(): Dataset {
           quantity: OL.quantity,
           priceUnit: OL.priceUnit,
           subtotal: OL.priceSubtotal,
+          rate: sql<string>`company_rate(${O.currencyCode}, ${O.companyId}, ${O.dateOrder})`,
         })
         .from(OL)
         .innerJoin(O, eq(O.id, OL.orderId))
@@ -268,8 +281,8 @@ function saleLines(): Dataset {
         product: r.product ?? r.name,
         category: r.category ?? "",
         quantity: n(r.quantity),
-        priceUnit: n(r.priceUnit),
-        subtotal: n(r.subtotal),
+        priceUnit: inCompany(r.priceUnit, r.rate),
+        subtotal: inCompany(r.subtotal, r.rate),
       }));
     },
   };
@@ -407,7 +420,7 @@ function invoices(): Dataset {
         col("amountTax", "Pajak", "Nilai", true),
         col("amountTotal", "Total", "Nilai", true),
         col("amountResidual", "Sisa", "Nilai", true),
-        col("currency", "Mata uang", "Nilai"),
+        col("currency", "Mata uang dokumen", "Nilai"),
         ...(await customColumns(tx, "account_move", ctx)),
       ];
     },
@@ -473,9 +486,9 @@ function invoices(): Dataset {
             ? Math.max(0, Math.round((Date.parse(paidAt.get(m.id)!) - Date.parse(String(m.date))) / 864e5))
             : null,
           aging: agingBucket(overdue, residual),
-          amountUntaxed: (n(m.amountUntaxed) ?? 0) * sign,
-          amountTax: (n(m.amountTax) ?? 0) * sign,
-          amountTotal: (n(m.amountTotal) ?? 0) * sign,
+          amountUntaxed: (inCompany(m.amountUntaxed, m.currencyRate) ?? 0) * sign,
+          amountTax: (inCompany(m.amountTax, m.currencyRate) ?? 0) * sign,
+          amountTotal: (inCompany(m.amountTotal, m.currencyRate) ?? 0) * sign,
           amountResidual: residual,
           currency: m.currencyCode,
           ...custom(m.custom),
@@ -620,7 +633,7 @@ function purchaseOrders(): Dataset {
         col("receivedOnTime", "Diterima tepat waktu", "Penerimaan"),
         col("amountUntaxed", "Total sebelum pajak", "Nilai", true),
         col("amountTotal", "Total", "Nilai", true),
-        col("currency", "Mata uang", "Nilai"),
+        col("currency", "Mata uang dokumen", "Nilai"),
         ...(await customColumns(tx, "purchase_order", ctx)),
       ];
     },
@@ -644,6 +657,7 @@ function purchaseOrders(): Dataset {
       const rows = await tx
         .select({
           o: PO,
+          rate: sql<string>`company_rate(${PO.currencyCode}, ${PO.companyId}, ${PO.dateOrder})`,
           partner: P.name,
           user: U.name,
           open: receipts.open,
@@ -656,7 +670,7 @@ function purchaseOrders(): Dataset {
         .leftJoin(receipts, eq(receipts.po, PO.id))
         .where(and(eq(PO.companyId, ctx.companyId), range(PO.dateOrder, q)))
         .orderBy(asc(PO.dateOrder));
-      return rows.map(({ o, partner, user, open, done, last }) => {
+      return rows.map(({ o, rate, partner, user, open, done, last }) => {
         const complete = o.state === "purchase" && Number(done ?? 0) > 0 && Number(open ?? 0) === 0 && !!last;
         const planned = o.datePlanned ? day(o.datePlanned) : "";
         return {
@@ -672,8 +686,8 @@ function purchaseOrders(): Dataset {
           state: PO_STATE[o.state] ?? o.state,
           receivedDate: complete ? last! : "",
           receivedOnTime: complete && planned ? (last! <= planned ? "Ya" : "Tidak") : "",
-          amountUntaxed: n(o.amountUntaxed),
-          amountTotal: n(o.amountTotal),
+          amountUntaxed: inCompany(o.amountUntaxed, rate),
+          amountTotal: inCompany(o.amountTotal, rate),
           currency: o.currencyCode,
           ...custom(o.custom),
         };
@@ -719,6 +733,7 @@ function purchaseLines(): Dataset {
           quantity: POL.quantity,
           priceUnit: POL.priceUnit,
           subtotal: POL.priceSubtotal,
+          rate: sql<string>`company_rate(${PO.currencyCode}, ${PO.companyId}, ${PO.dateOrder})`,
         })
         .from(POL)
         .innerJoin(PO, eq(PO.id, POL.orderId))
@@ -739,8 +754,8 @@ function purchaseLines(): Dataset {
         product: r.product ?? r.name,
         category: r.category ?? "",
         quantity: n(r.quantity),
-        priceUnit: n(r.priceUnit),
-        subtotal: n(r.subtotal),
+        priceUnit: inCompany(r.priceUnit, r.rate),
+        subtotal: inCompany(r.subtotal, r.rate),
       }));
     },
   };
@@ -1740,7 +1755,7 @@ function projectTasksDataset(): Dataset {
       col("hours", "Jam aktual", "Nilai", true),
     ],
     async rows(tx, ctx) {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = businessToday();
       const rows = await tx.execute<{
         id: string;
         project_id: string;
@@ -1758,7 +1773,7 @@ function projectTasksDataset(): Dataset {
       }>(sql`
         select k.id, k.project_id, p.code || ' ' || p.name as project, k.name as task, s.name as stage, s.is_done,
           e.name as assignee, e.user_id, k.priority, k.date_deadline::text as deadline,
-          (k.done_at at time zone 'UTC')::date::text as done_date, k.estimate_hours as estimate,
+          k.done_at::date::text as done_date, k.estimate_hours as estimate,
           (select coalesce(sum(t.hours), 0) from timesheets t where t.task_id = k.id and t.state <> 'rejected') as hours
         from project_tasks k join projects p on p.id = k.project_id left join project_stages s on s.id = k.stage_id
         left join employees e on e.id = k.assignee_id

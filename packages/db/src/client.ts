@@ -1,3 +1,4 @@
+import { BUSINESS_TZ } from "@erp/shared";
 import { sql } from "drizzle-orm";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -7,7 +8,10 @@ import { instrumentClient } from "./tracing.js";
 export type Db = PostgresJsDatabase<typeof schema>;
 
 export function createDb(url: string, options: postgres.Options<Record<string, never>> = {}) {
-  const client = instrumentClient(postgres(url, options));
+  // Zona waktu sesi = zona bisnis: `current_date` dan `timestamptz::date` di SQL sama dengan `businessToday()`.
+  const client = instrumentClient(
+    postgres(url, { ...options, connection: { TimeZone: BUSINESS_TZ, ...options.connection } }),
+  );
   return { db: drizzle(client, { schema }), client };
 }
 

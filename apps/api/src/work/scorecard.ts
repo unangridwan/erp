@@ -83,7 +83,7 @@ const overlaps = (
   from: string,
   to: string,
 ) => {
-  const start = g.periodFrom ?? g.createdAt.toISOString().slice(0, 10);
+  const start = g.periodFrom ?? businessToday(g.createdAt);
   const end = g.periodTo ?? g.dueDate;
   return start <= to && (!end || end >= from);
 };
@@ -325,7 +325,7 @@ export class ScorecardController {
           const pace = paceStatus(
             p,
             elapsedShare(
-              g.periodFrom ?? (g.dueDate ? g.createdAt.toISOString().slice(0, 10) : null),
+              g.periodFrom ?? (g.dueDate ? businessToday(g.createdAt) : null),
               g.periodTo ?? g.dueDate,
               today,
             ),
@@ -437,7 +437,7 @@ export class ScorecardController {
               paceStatus(
                 progress.get(g.id) ?? 0,
                 elapsedShare(
-                  g.periodFrom ?? (g.dueDate ? g.createdAt.toISOString().slice(0, 10) : null),
+                  g.periodFrom ?? (g.dueDate ? businessToday(g.createdAt) : null),
                   g.periodTo ?? g.dueDate,
                   today,
                 ),

@@ -42,10 +42,15 @@ export function depreciationSchedule(input: DepreciationInput): DepreciationLine
   if (!Number.isInteger(months) || months < 1) throw new Error("Masa manfaat minimal 1 bulan");
   if (salvage.gte(cost)) throw new Error("Nilai sisa harus lebih kecil dari harga perolehan");
   const base = cost.minus(salvage);
+  // Pembulatan ke atas pada nilai sangat kecil bisa melebihi totalnya dan membuat bulan terakhir minus.
+  const perMonth = (total: Decimal, n: number) => {
+    const v = round(total.div(n));
+    return v.times(n - 1).gt(total) ? total.div(n).toDecimalPlaces(decimals, Decimal.ROUND_DOWN) : v;
+  };
 
   const amounts: Decimal[] = [];
   if (input.method === "straight_line") {
-    const monthly = round(base.div(months));
+    const monthly = perMonth(base, months);
     for (let i = 0; i < months - 1; i++) amounts.push(monthly);
     amounts.push(base.minus(monthly.times(months - 1)));
   } else {
@@ -56,7 +61,7 @@ export function depreciationSchedule(input: DepreciationInput): DepreciationLine
       const remaining = book.minus(salvage);
       const finalYear = start + 12 >= months;
       const yearly = finalYear ? remaining : Decimal.min(round(book.times(annualRate)), remaining);
-      const monthly = round(yearly.div(periods));
+      const monthly = perMonth(yearly, periods);
       for (let p = 0; p < periods; p++)
         amounts.push(p === periods - 1 ? yearly.minus(monthly.times(periods - 1)) : monthly);
       book = book.minus(yearly);

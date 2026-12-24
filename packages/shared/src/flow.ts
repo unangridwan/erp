@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { businessDayOf } from "./business-date.js";
 import type { RecordModel } from "./record-links.js";
 
 /**
@@ -332,7 +333,7 @@ export function stageStatus(
 
 const inRange = (t: string | null | undefined, from?: string, to?: string) => {
   if (!t) return false;
-  const d = t.slice(0, 10);
+  const d = businessDayOf(t);
   return (!from || d >= from) && (!to || d <= to);
 };
 

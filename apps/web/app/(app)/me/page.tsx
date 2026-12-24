@@ -1,5 +1,6 @@
 "use client";
 
+import { businessToday } from "@erp/shared";
 import { useEffect, useMemo, useState } from "react";
 import { PayslipPinGate } from "../../../components/hr/payslip-pin";
 import { download } from "../../../components/accounting/download";
@@ -257,7 +258,7 @@ export default function MyPortalPage() {
                   </td>
                   <td>{tx(LEAVE_STATE_LABEL[r.state]!)}</td>
                   <td>
-                    {(r.state === "confirm" || r.state === "approved") && (
+                    {(r.state === "confirm" || (r.state === "approved" && r.dateFrom > businessToday())) && (
                       <button
                         type="button"
                         className="link"

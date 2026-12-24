@@ -1,6 +1,6 @@
 "use client";
 
-import { TICKET_CHANNEL_LABEL, TICKET_PRIORITY_LABEL, TICKET_STATUS_LABEL } from "@erp/shared";
+import { businessToday, TICKET_CHANNEL_LABEL, TICKET_PRIORITY_LABEL, TICKET_STATUS_LABEL } from "@erp/shared";
 import { useEffect, useState } from "react";
 import { api } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
@@ -33,7 +33,7 @@ const monthStart = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
 };
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => businessToday();
 
 /** Laporan layanan: volume, waktu respons & penyelesaian, kepatuhan SLA, kepuasan, per agen/antrean/kategori. */
 export default function SupportReportsPage() {

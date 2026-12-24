@@ -1,3 +1,4 @@
+import { businessToday } from "@erp/shared";
 import type { INestApplication } from "@nestjs/common";
 import { schema } from "@erp/db";
 import request from "supertest";
@@ -6,7 +7,7 @@ import { TenantDb } from "../src/common/database.js";
 import { FleetReminderService } from "../src/fleet/fleet.module.js";
 import { client, createApp, hasDb, signup } from "./helpers.js";
 
-const addDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const addDays = (n: number) => businessToday(new Date(Date.now() + n * 86_400_000));
 
 /** Armada: kendaraan, pengemudi, odometer, kontrak, servis → tagihan vendor, laporan biaya, pengingat. */
 describe.skipIf(!hasDb)("Armada", () => {

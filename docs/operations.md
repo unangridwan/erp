@@ -220,6 +220,10 @@ Bawaan, isi file modul Dokumen disimpan di Postgres. Untuk data besar, simpan di
 - **Admin per perusahaan**: hak `*` yang dibatasi ke satu perusahaan tidak bisa meluas. SSO dan Aplikasi Terhubung hanya
   bisa diubah admin semua perusahaan; mengubah isi peran atau menambah perusahaan ke akun memeriksa hak pengubah di
   setiap perusahaan yang terdampak.
+- **Tanggal bisnis = WIB** (sejak migrasi `0108`): "hari ini" untuk dokumen, jurnal, dan laporan memakai
+  `Asia/Jakarta`, dan setiap koneksi aplikasi ke database memakai zona yang sama (`current_date`, `created_at::date`).
+  Kode memakai `businessToday()`/`businessDayOf()` dari `@erp/shared`, bukan `toISOString().slice(0, 10)`. Pengaturan
+  zona waktu server tidak berpengaruh. Kueri manual lewat `psql` perlu `set timezone = 'Asia/Jakarta'`.
 - **Audit rute** (`security-audit.test.ts`): rute `@Public` harus sama dengan daftar yang sudah ditinjau; rute publik
   wajib memakai pembatas percobaan (`RateLimiter`), guard sendiri, atau alasan pengecualian tertulis; rute non-publik
   wajib `@RequirePermission` kecuali controller yang ditandai cukup-login (data milik sendiri / cek per catatan).

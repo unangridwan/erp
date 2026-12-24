@@ -1,5 +1,6 @@
 "use client";
 
+import { businessToday } from "@erp/shared";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useOptions } from "../../../../components/accounting/use-options";
@@ -195,7 +196,7 @@ export default function AttendancePage() {
     for (const r of table.filtered) {
       if (r.state === "refused") continue;
       const s = map.get(r.employeeId) ?? { name: r.employeeName, days: new Set<string>(), hours: 0 };
-      s.days.add(r.checkIn.slice(0, 10));
+      s.days.add(businessToday(new Date(r.checkIn)));
       s.hours += Number(r.workedHours ?? 0);
       map.set(r.employeeId, s);
     }

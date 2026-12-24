@@ -24,6 +24,20 @@ describe("depreciationSchedule", () => {
     expect(s[1]!.date).toBe("2026-02-28");
   });
 
+  it("nilai sangat kecil: pembulatan tidak membuat bulan terakhir minus", () => {
+    for (const method of ["straight_line", "declining_balance"] as const) {
+      const s = depreciationSchedule({
+        cost: "438.23",
+        salvageValue: "346.65",
+        usefulLifeMonths: 174,
+        method,
+        firstDepreciationDate: "2026-01-01",
+      });
+      expect(s.every((l) => Number(l.amount) >= 0)).toBe(true);
+      expect(s.at(-1)!.bookValue).toBe("346.65");
+    }
+  });
+
   it("saldo menurun kelompok 1 (4 tahun, tarif 50%)", () => {
     const s = depreciationSchedule({
       cost: 48_000_000,

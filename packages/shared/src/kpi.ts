@@ -1,3 +1,4 @@
+import { businessDayOf } from "./business-date.js";
 import { runVisual, type BiFilter, type BiMeasure, type BiVisual } from "./bi.js";
 import type { ReportColumn } from "./reports.js";
 
@@ -483,7 +484,7 @@ export const KPI_BY_CODE = new Map(KPI_CATALOG.map((k) => [k.code, k]));
 
 // ---- Perhitungan ----
 
-const dayOf = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v ?? "")).slice(0, 10);
+const dayOf = businessDayOf;
 
 /** Visual kartu (satu angka) untuk KPI. */
 export function kpiVisual(def: KpiDef): BiVisual {

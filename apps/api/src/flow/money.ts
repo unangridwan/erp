@@ -223,6 +223,8 @@ export async function computeCashForecast(tx: Db, weeks: number) {
       items.push({ source: "payables", date: r.due, amount: -v });
   }
 
+  // Jurnal dalam mata uang perusahaan, jadi nilai pesanan valas dikonversi dengan kurs tanggal pesanan.
+  const fx = (t: "s" | "p") => sql.raw(`company_rate(${t}.currency_code, ${t}.company_id, ${t}.date_order)`);
   // Pesanan & PO yang belum ditagih: sisa nilai (termasuk pajak), cair setelah termin pembayaran.
   const orders = await tx.execute<{
     date: string;
@@ -238,7 +240,8 @@ export async function computeCashForecast(tx: Db, weeks: number) {
       where m.company_id = ${c} and m.state = 'posted'
       group by 1
     )
-    select s.date_order::text as date, s.amount_untaxed as untaxed, s.amount_total as total,
+    select s.date_order::text as date, s.amount_untaxed * ${fx("s")} as untaxed,
+      s.amount_total * ${fx("s")} as total,
       coalesce(pt.days, 30) as days, coalesce(b.amount, 0) as billed
     from sale_orders s left join payment_terms pt on pt.id = s.payment_term_id
     left join billed b on b.order_id = s.id
@@ -257,11 +260,11 @@ export async function computeCashForecast(tx: Db, weeks: number) {
       where m.company_id = ${c} and m.state = 'posted'
       group by 1
     )
-    select coalesce(p.date_planned::date, p.date_order)::text as date, p.amount_untaxed as untaxed,
-      p.amount_total as total, coalesce(pt.days, 30) as days, coalesce(b.amount, 0) as billed
+    select coalesce(p.date_planned::date, p.date_order)::text as date, p.amount_untaxed * ${fx("p")} as untaxed,
+      p.amount_total * ${fx("p")} as total, coalesce(pt.days, 30) as days, coalesce(b.amount, 0) as billed
     from purchase_orders p left join payment_terms pt on pt.id = p.payment_term_id
     left join billed b on b.order_id = p.id
-    where p.company_id = ${c} and p.state = 'purchase' and coalesce(b.amount, 0) < p.amount_untaxed`);
+    where p.company_id = ${c} and p.state = 'purchase' and coalesce(b.amount, 0) < p.amount_untaxed * ${fx("p")}`);
   const remaining = (r: { untaxed: string; total: string; billed: string }) => {
     const untaxed = num(r.untaxed);
     const rest = Math.max(0, untaxed - num(r.billed));

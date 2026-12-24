@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  businessToday,
   applyTaskFilter,
   defaultViewConfig,
   sortTasks,
@@ -139,7 +140,7 @@ function ProjectTasksView({ node, selected }: ReactNodeViewProps) {
     const kind = (view?.kind ?? "list") as ProjectViewKind;
     const parsed = viewConfigSchema.safeParse({ ...defaultViewConfig(kind), ...(view?.config ?? {}) });
     const config = parsed.success ? parsed.data : defaultViewConfig(kind);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = businessToday();
     const rows = applyTaskFilter(board.tasks, config, { today, me: board.me, fields: board.fields });
     return sortTasks(
       rows,

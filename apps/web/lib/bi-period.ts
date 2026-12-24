@@ -1,7 +1,7 @@
-import { periodRange, type PeriodPreset } from "@erp/shared";
+import { businessToday, periodRange, type PeriodPreset } from "@erp/shared";
 
-/** Hari ini menurut tanggal bisnis server (UTC). */
-export const todayIso = () => new Date().toISOString().slice(0, 10);
+/** Hari ini menurut tanggal bisnis server. */
+export const todayIso = () => businessToday();
 
 /** Rentang tanggal dari preset, kustom, atau tanpa periode ("none" = semua waktu). */
 export function resolvePeriod(

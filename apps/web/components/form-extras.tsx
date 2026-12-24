@@ -1,6 +1,6 @@
 "use client";
 
-import { SEVERANCE_REASONS, type SeveranceReason } from "@erp/shared";
+import { businessToday, SEVERANCE_REASONS, type SeveranceReason } from "@erp/shared";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../lib/api";
@@ -333,7 +333,7 @@ export function SeverancePanel({ id }: { id: string }) {
   const [rows, setRows] = useState<SeveranceRow[]>([]);
   const [form, setForm] = useState({
     reason: "resignation" as SeveranceReason,
-    endDate: new Date().toISOString().slice(0, 10),
+    endDate: businessToday(),
     unusedLeaveDays: "",
     otherRights: "0",
     separationPay: "0",

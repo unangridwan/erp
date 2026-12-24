@@ -29,6 +29,18 @@ test("salah kata sandi ditolak dengan pesan", async ({ page, tenant, problems })
   expect(page.url()).toContain("/login");
 });
 
+test("tombol masuk mati sebelum JavaScript siap: kata sandi tidak terkirim lewat URL", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const path of ["/login", "/signup", "/forgot-password", "/portal/login"]) {
+    await page.goto(path);
+    await expect(page.locator("form button.primary")).toBeDisabled();
+  }
+  await context.close();
+});
+
 test("ganti kata sandi, lalu lupa kata sandi & tautan rusak", async ({ page, tenant, problems }) => {
   void problems;
   const next = "Zr4!mtpLxu88";
@@ -39,6 +51,12 @@ test("ganti kata sandi, lalu lupa kata sandi & tautan rusak", async ({ page, ten
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60_000 });
+  };
+  // Sesi dihapus dari halaman publik: di halaman aplikasi, permintaan yang masih berjalan akan ditolak dan mengalihkan
+  // ke /login bersamaan dengan navigasi test.
+  const forgetSession = async () => {
+    await page.goto("/reset-password");
+    await page.evaluate(() => localStorage.clear());
   };
   await signIn(tenant.password);
   await page.goto("/settings/security");
@@ -55,12 +73,14 @@ test("ganti kata sandi, lalu lupa kata sandi & tautan rusak", async ({ page, ten
   await page.reload();
   await expect(page.getByRole("heading", { name: "Sesi login aktif" })).toBeVisible();
 
-  await page.evaluate(() => localStorage.clear());
+  await forgetSession();
   await signIn(next);
 
-  await page.evaluate(() => localStorage.clear());
+  await forgetSession();
   await page.goto(`/login?tenant=${tenant.slug}`);
   await page.getByRole("link", { name: "Lupa kata sandi?" }).click();
+  // Tunggu halamannya berganti: halaman masuk punya kolom yang sama, isian di sana akan hilang.
+  await expect(page.getByRole("heading", { name: "Lupa kata sandi" })).toBeVisible();
   await expect(page.getByLabel("Kode perusahaan")).toHaveValue(tenant.slug);
   await page.getByLabel("Email").fill(tenant.email);
   await page.getByRole("button", { name: "Kirim tautan" }).click();

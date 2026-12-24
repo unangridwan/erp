@@ -1,3 +1,4 @@
+import { businessToday } from "@erp/shared";
 import type { INestApplication } from "@nestjs/common";
 import { eq, schema, sql } from "@erp/db";
 import request from "supertest";
@@ -6,7 +7,7 @@ import { TenantDb } from "../src/common/database.js";
 import { HrReminderService } from "../src/hr/recruitment.module.js";
 import { client, createApp, hasDb, signup } from "./helpers.js";
 
-const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const inDays = (n: number) => businessToday(new Date(Date.now() + n * 86_400_000));
 
 /** Masa percobaan PKWTT, UU PDP (persetujuan & retensi pelamar, log akses data pribadi), dan PIN slip gaji. */
 describe.skipIf(!hasDb)("Masa percobaan, UU PDP & PIN slip", () => {

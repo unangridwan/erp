@@ -17,6 +17,8 @@ import {
 } from "@nestjs/common";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or, schema, type Db } from "@erp/db";
 import {
+  businessDayStart,
+  businessDayEnd,
   defectRate,
   evaluateResults,
   qualityAlertSchema,
@@ -524,8 +526,8 @@ export class QualityService implements OnModuleInit {
   }
 
   async report(tx: Db, companyId: string, from: string, to: string) {
-    const start = new Date(`${from}T00:00:00Z`);
-    const end = new Date(`${to}T23:59:59.999Z`);
+    const start = businessDayStart(from);
+    const end = businessDayEnd(to);
     const rows = await tx
       .select({
         state: QC.state,

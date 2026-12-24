@@ -738,7 +738,13 @@ export class StockService {
         const [lot] = await tx
           .select({ id: schema.stockLots.id })
           .from(schema.stockLots)
-          .where(and(eq(schema.stockLots.productId, product.id), eq(schema.stockLots.name, l.lotName)));
+          .where(
+            and(
+              eq(schema.stockLots.companyId, companyId),
+              eq(schema.stockLots.productId, product.id),
+              eq(schema.stockLots.name, l.lotName),
+            ),
+          );
         if (!lot) throw fieldError(`${l.path}.lotName`, "Lot tidak ditemukan untuk produk ini");
         lots = [{ lotId: lot.id, quantity: qty }];
       }
@@ -1331,7 +1337,13 @@ export class StockService {
         const [lot] = await tx
           .select()
           .from(schema.stockLots)
-          .where(and(eq(schema.stockLots.id, lotId), eq(schema.stockLots.productId, product.id)));
+          .where(
+            and(
+              eq(schema.stockLots.id, lotId),
+              eq(schema.stockLots.companyId, picking.companyId),
+              eq(schema.stockLots.productId, product.id),
+            ),
+          );
         if (!lot) throw fieldError(`${path}.lots.${j}.lotId`, "Lot tidak ditemukan untuk produk ini");
       } else {
         // Lot baru hanya lazim pada barang masuk dari luar; keluar wajib memilih lot yang ada.

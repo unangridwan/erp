@@ -190,7 +190,7 @@ export function ProjectAutomations({ projectId }: { projectId: string }) {
               </div>
               <small className="muted">
                 {l(`Dijalankan ${r.runCount}×`, `Ran ${r.runCount}×`)}
-                {r.lastRunAt && ` · ${l("terakhir", "last")} ${formatDate(r.lastRunAt.slice(0, 10), locale)}`}
+                {r.lastRunAt && ` · ${l("terakhir", "last")} ${formatDate(r.lastRunAt, locale)}`}
               </small>
             </div>
             {canManage && (

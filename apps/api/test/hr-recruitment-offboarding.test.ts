@@ -1,3 +1,4 @@
+import { businessToday } from "@erp/shared";
 import type { INestApplication } from "@nestjs/common";
 import { eq, schema } from "@erp/db";
 import type request from "supertest";
@@ -11,7 +12,7 @@ const binary = (req: request.Test) =>
     r.on("data", (c: Buffer) => chunks.push(c));
     r.on("end", () => cb(null, Buffer.concat(chunks)));
   });
-const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const inDays = (n: number) => businessToday(new Date(Date.now() + n * 86_400_000));
 
 /** FPK → lowongan, alasan tolak, penawaran kerja, laporan rekrutmen, offboarding, exit interview, Full & Final. */
 describe.skipIf(!hasDb)("Rekrutmen hulu & offboarding", () => {

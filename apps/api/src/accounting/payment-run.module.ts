@@ -412,7 +412,7 @@ export class PaymentRunService {
   }
 
   async submit(tx: Db, id: string) {
-    const run = await this.find(tx, id);
+    const run = await this.find(tx, id, true);
     if (run.state !== "draft") throw new BadRequestException("Payment run sudah diajukan");
     const detail = await this.detail(tx, id);
     if (!detail.groups.length) throw new BadRequestException("Tidak ada tagihan yang diikutkan");
@@ -444,7 +444,7 @@ export class PaymentRunService {
   }
 
   async cancel(tx: Db, id: string) {
-    const run = await this.find(tx, id);
+    const run = await this.find(tx, id, true);
     if (run.state === "done" || run.state === "cancel")
       throw new BadRequestException(
         "Payment run yang sudah dieksekusi atau dibatalkan tidak bisa dibatalkan",
@@ -536,7 +536,7 @@ export class PaymentRunService {
 
   /** Transfer ke pemasok gagal: lepas pelunasan, balik pembayarannya, tagihan terbuka kembali. */
   async failPartner(tx: Db, id: string, partnerId: string, reason?: string) {
-    const run = await this.find(tx, id);
+    const run = await this.find(tx, id, true);
     if (run.state !== "done") throw new BadRequestException("Payment run belum dieksekusi");
     const lines = await tx
       .select({ id: LINE.id, paymentId: LINE.paymentId })
@@ -550,7 +550,7 @@ export class PaymentRunService {
       .from(schema.payments)
       .where(inArray(schema.payments.id, paymentIds));
     for (const p of payments) {
-      await this.reconcile.unreconcileMove(tx, p.moveId);
+      await this.reconcile.unreconcileMove(tx, p.moveId, run.paymentDate);
       await this.moves.reverse(tx, p.moveId, run.paymentDate);
     }
     await tx

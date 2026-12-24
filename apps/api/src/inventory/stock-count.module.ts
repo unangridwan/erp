@@ -18,6 +18,7 @@ import {
 } from "@nestjs/common";
 import { and, asc, desc, eq, ilike, inArray, isNull, or, schema, sql, type Db } from "@erp/db";
 import {
+  businessToday,
   COUNT_SHEET_COLUMNS,
   countSummary,
   lineVariance,
@@ -865,7 +866,7 @@ export class StockCountService {
       locations: quants,
       moves: moves.map((m) => ({
         id: m.id,
-        date: m.date ? new Date(m.date).toISOString().slice(0, 10) : null,
+        date: m.date ? businessToday(new Date(m.date)) : null,
         quantity: m.quantity,
         reference: m.reference,
         pickingId: m.picking_id,

@@ -20,6 +20,8 @@ import {
 import { RateLimiter } from "../common/rate-limiter.js";
 import { and, asc, desc, eq, gte, isNotNull, isNull, lte, ne, schema, sql, type Db } from "@erp/db";
 import {
+  businessDayStart,
+  businessDayEnd,
   attendanceSchema,
   checkInSchema,
   contractEndSchema,
@@ -698,7 +700,7 @@ class EmployeesController {
   overview(@Param("id", ParseUUIDPipe) id: string) {
     return this.tenantDb.run(async (tx) => {
       const employee = await this.employees.find(tx, id);
-      const monthStart = `${new Date().toISOString().slice(0, 7)}-01`;
+      const monthStart = `${businessToday().slice(0, 7)}-01`;
       const [stats] = await tx.execute<{
         appraisals: number;
         open_appraisals: number;
@@ -1075,7 +1077,7 @@ class ContractsController {
         tanggal_mulai_percobaan: tanggalPanjang(contract.dateStart),
         tanggal_akhir_percobaan: tanggalPanjang(contract.probationEnd!),
         tanggal_pengangkatan: tanggalPanjang(addDays(contract.probationEnd!, 1)),
-        tanggal_surat: tanggalPanjang((contract.probationDecidedAt ?? new Date()).toISOString().slice(0, 10)),
+        tanggal_surat: tanggalPanjang(businessToday(contract.probationDecidedAt ?? new Date())),
       };
       return {
         name: `pengangkatan-${employee.employeeNumber.replace(/[^\w.-]+/g, "_")}.pdf`,
@@ -1317,8 +1319,8 @@ class PersonalDataAccessLogsController {
           and(
             eq(L.companyId, currentContext().companyId),
             employeeId ? eq(L.employeeId, employeeId) : undefined,
-            from ? gte(L.createdAt, new Date(`${from}T00:00:00Z`)) : undefined,
-            to ? lte(L.createdAt, new Date(`${to}T23:59:59Z`)) : undefined,
+            from ? gte(L.createdAt, businessDayStart(from)) : undefined,
+            to ? lte(L.createdAt, businessDayEnd(to)) : undefined,
           ),
         )
         .orderBy(desc(L.createdAt))
@@ -1518,8 +1520,8 @@ class AttendanceController {
           and(
             eq(AT.companyId, currentContext().companyId),
             q.employeeId ? eq(AT.employeeId, q.employeeId) : undefined,
-            gte(AT.checkIn, new Date(`${q.from}T00:00:00Z`)),
-            lte(AT.checkIn, new Date(`${q.to}T23:59:59Z`)),
+            gte(AT.checkIn, businessDayStart(q.from)),
+            lte(AT.checkIn, businessDayEnd(q.to)),
           ),
         )
         .orderBy(desc(AT.checkIn))

@@ -1,9 +1,10 @@
+import { businessToday } from "@erp/shared";
 import type { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { client, createApp, hasDb, signup } from "./helpers.js";
 
-const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const inDays = (n: number) => businessToday(new Date(Date.now() + n * 86_400_000));
 
 /**
  * Alur penuh penambahan karyawan: MPP disetujui → FPK dari baris MPP (kepala departemen, dibatasi sisa kuota) →

@@ -1,6 +1,7 @@
+import { businessToday } from "./dates.js";
 import { expect, overflowX, signIn, test } from "./support.js";
 
-const iso = (days: number) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
+const iso = (days: number) => businessToday(new Date(Date.now() + days * 864e5));
 
 /**
  * Proyek kelas ClickUp: tambah tugas di List → ubah sel → pindah kolom di Board → Kalender & Gantt tampil →

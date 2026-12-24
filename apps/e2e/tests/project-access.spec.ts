@@ -1,6 +1,7 @@
+import { businessToday } from "./dates.js";
 import { API, expect, overflowX, signIn, test } from "./support.js";
 
-const iso = (days: number) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
+const iso = (days: number) => businessToday(new Date(Date.now() + days * 864e5));
 
 /**
  * Ruang & akses: buat ruang privat dan proyek di dalamnya → tidak terlihat pengguna lain sampai diberi akses → tamu

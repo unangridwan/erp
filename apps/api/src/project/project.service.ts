@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, or, schema, sql, type Db } from "@erp/db";
 import {
+  businessToday,
   ACCESS_LEVEL,
   DEFAULT_PROJECT_STAGES,
   hasPermission,
@@ -428,7 +429,7 @@ export class ProjectService {
       .groupBy(TS.taskId);
     const taskHours = new Map(perTask.map((r) => [r.taskId, n(r.hours)]));
     const logged = (hours.draft ?? 0) + (hours.submitted ?? 0) + (hours.approved ?? 0);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = businessToday();
     return {
       hours: {
         draft: hours.draft ?? 0,

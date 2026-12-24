@@ -91,7 +91,7 @@ export function samplePdf(text: string) {
 export const test = base.extend<{ tenant: Tenant; problems: string[] }>({
   problems: async ({ page }, use) => {
     const problems: string[] = [];
-    page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+    page.on("pageerror", (e) => problems.push(`pageerror di ${page.url()}: ${e.message}`));
     page.on("response", (r) => {
       if (r.status() >= 500) problems.push(`${r.status()} ${r.request().method()} ${r.url()}`);
     });

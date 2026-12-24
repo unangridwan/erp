@@ -7,7 +7,7 @@ import { businessToday } from "@erp/shared";
 type Api = ReturnType<typeof client>;
 const today = businessToday();
 const year = today.slice(0, 4);
-const shift = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+const shift = (days: number) => businessToday(new Date(Date.now() + days * 86_400_000));
 
 describe.skipIf(!hasDb)("Kontrak pembelian (blanket order)", () => {
   let app: INestApplication;

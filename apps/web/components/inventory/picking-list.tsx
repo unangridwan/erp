@@ -1,5 +1,6 @@
 "use client";
 
+import { businessToday } from "@erp/shared";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { formatDate } from "../../lib/format";
@@ -61,7 +62,7 @@ export function PickingList({ kind }: { kind: PickingKind }) {
         key: "dateDone",
         label: l("Selesai", "Done"),
         type: "date",
-        value: (p) => p.dateDone?.slice(0, 10) ?? null,
+        value: (p) => (p.dateDone ? businessToday(new Date(p.dateDone)) : null),
         text: (p) => (p.dateDone ? formatDate(p.dateDone, locale) : ""),
       },
       {

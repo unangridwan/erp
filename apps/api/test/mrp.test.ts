@@ -4,7 +4,7 @@ import { createApp, hasDb, signup } from "./helpers.js";
 import { businessToday } from "@erp/shared";
 
 const today = businessToday();
-const plus = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+const plus = (days: number) => businessToday(new Date(Date.now() + days * 86_400_000));
 interface Proposal {
   id: string;
   productId: string;

@@ -613,7 +613,8 @@ export class PurchaseOrderService implements OnModuleInit {
       .select({ id: schema.accountMoveLines.id })
       .from(schema.accountMoveLines)
       .innerJoin(OL, eq(OL.id, schema.accountMoveLines.purchaseLineId))
-      .where(eq(OL.orderId, id))
+      .innerJoin(schema.accountMoves, eq(schema.accountMoves.id, schema.accountMoveLines.moveId))
+      .where(and(eq(OL.orderId, id), eq(schema.accountMoves.state, "draft")))
       .limit(1);
     if (billDraft) throw new BadRequestException("Hapus draft tagihan PO ini terlebih dahulu");
     const open = await tx
@@ -789,6 +790,8 @@ export class PurchaseOrderService implements OnModuleInit {
 
   /** Analisis pembelian (PO terkonfirmasi) per pemasok/produk/bulan. */
   async report(tx: Db, input: { from: string; to: string; groupBy: "partner" | "product" | "month" }) {
+    // Pesanan valas dijumlahkan dalam mata uang perusahaan (kurs tanggal pesanan).
+    const rate = sql`company_rate(${O.currencyCode}, ${O.companyId}, ${O.dateOrder})`;
     const where = and(
       eq(O.companyId, currentContext().companyId),
       eq(O.state, "purchase"),
@@ -811,7 +814,7 @@ export class PurchaseOrderService implements OnModuleInit {
         key: group.key,
         label: group.label,
         quantity: sql<string>`sum(${OL.quantity})::text`,
-        amount: sql<string>`sum(${OL.priceSubtotal})::text`,
+        amount: sql<string>`round(sum(${OL.priceSubtotal} * ${rate}), 2)::text`,
         orders: sql<number>`count(distinct ${O.id})::int`,
       })
       .from(OL)
@@ -820,7 +823,9 @@ export class PurchaseOrderService implements OnModuleInit {
       .leftJoin(schema.products, eq(schema.products.id, OL.productId))
       .where(where)
       .groupBy(group.key)
-      .orderBy(input.groupBy === "month" ? asc(group.key) : sql`sum(${OL.priceSubtotal}) desc`);
+      .orderBy(
+        input.groupBy === "month" ? asc(group.key) : sql`round(sum(${OL.priceSubtotal} * ${rate}), 2) desc`,
+      );
   }
 
   // ---- Internal ----

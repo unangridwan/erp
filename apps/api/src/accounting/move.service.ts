@@ -65,6 +65,7 @@ export interface PostedMove {
 }
 /** Dipanggil setelah entri diposting, dalam transaksi yang sama (didaftarkan modul lain saat inisialisasi). */
 export type PostHook = (tx: Db, move: PostedMove) => Promise<void>;
+export type ReverseHook = (tx: Db, move: typeof schema.accountMoves.$inferSelect) => Promise<void>;
 
 const SALE_TYPES: MoveType[] = ["out_invoice", "out_refund"];
 const REVERSAL: Record<MoveType, MoveType> = {
@@ -99,6 +100,11 @@ const readableCompanies = () => {
 export class MoveService {
   /** Kait pasca-posting, mis. selisih harga pembelian dan tagihan antar perusahaan. */
   readonly postHooks: PostHook[] = [];
+  /**
+   * Kait sebelum jurnal dibalik, dalam transaksi yang sama: dokumen asal jurnal (payroll, jadwal penyusutan) melepas
+   * tautannya, atau menolak pembalikan dengan melempar galat.
+   */
+  readonly reverseHooks: ReverseHook[] = [];
 
   constructor(
     @Inject(SequenceService) private readonly sequences: SequenceService,
@@ -161,10 +167,12 @@ export class MoveService {
       invoiceOrigin?: string;
       saleLineIds?: (string | null)[];
       purchaseLineIds?: (string | null)[];
+      /** Faktur yang seluruh nilainya tertutup uang muka (total nol) boleh dibuat. */
+      allowZeroTotal?: boolean;
     } = {},
   ) {
     const books = await loadBooks(tx, companyId);
-    const { header, lines } = await this.invoiceDraft(tx, books, input);
+    const { header, lines } = await this.invoiceDraft(tx, books, input, opts.allowZeroTotal);
     const [move] = await tx
       .insert(schema.accountMoves)
       .values({
@@ -335,6 +343,8 @@ export class MoveService {
         .set({
           amountResidual: dec(line.debit).minus(line.credit).toFixed(2),
           amountResidualCurrency: line.amountCurrency,
+          // Piutang nol (faktur tertutup uang muka) tidak menunggu pelunasan.
+          reconciled: dec(line.debit).equals(line.credit) && dec(line.amountCurrency).isZero(),
         })
         .where(eq(schema.accountMoveLines.id, line.id));
     }
@@ -349,6 +359,7 @@ export class MoveService {
         state: "posted",
         name,
         amountResidual: residual.toFixed(2),
+        ...(isInvoice(move.moveType) && residual.isZero() ? { paymentState: "paid" as const } : {}),
         postedAt: sql`now()`,
         postedBy: currentContext().userId,
         updatedAt: sql`now()`,
@@ -470,15 +481,22 @@ export class MoveService {
       .from(schema.accountMoves)
       .where(eq(schema.accountMoves.reversedEntryId, id));
     if (already) throw new ConflictException("Entri ini sudah pernah dibalik");
+    for (const hook of this.reverseHooks) await hook(tx, move);
     // Lepas dulu pelunasan entri ini (mis. pembayaran yang melunasi faktur): tanpa ini dokumen pasangannya tetap
     // berstatus lunas padahal entri pelunasnya sudah dibalik, dan baris pembalik menjadi sisa terbuka tanpa pasangan.
-    await this.reconcile.unreconcileMove(tx, id);
+    await this.reconcile.unreconcileMove(tx, id, date ?? move.date);
 
     // Faktur/tagihan ditangguhkan: draft pengakuan dihapus, pengakuan yang sudah diposting ikut dibalik.
     const children = await tx
       .select({ id: schema.accountMoves.id, state: schema.accountMoves.state })
       .from(schema.accountMoves)
-      .where(eq(schema.accountMoves.deferralSourceMoveId, id));
+      .where(
+        and(
+          eq(schema.accountMoves.deferralSourceMoveId, id),
+          // Pengakuan yang sudah dibalik sendiri tidak dibalik lagi.
+          sql`not exists (select 1 from account_moves r where r.reversed_entry_id = "account_moves"."id")`,
+        ),
+      );
     for (const child of children) {
       if (child.state === "draft")
         await tx.delete(schema.accountMoves).where(eq(schema.accountMoves.id, child.id));
@@ -624,7 +642,7 @@ export class MoveService {
   }
 
   /** Susun header & baris jurnal faktur/tagihan dari input baris barang. */
-  private async invoiceDraft(tx: Db, books: CompanyBooks, input: InvoiceInput) {
+  private async invoiceDraft(tx: Db, books: CompanyBooks, input: InvoiceInput, allowZeroTotal = false) {
     const sale = SALE_TYPES.includes(input.moveType);
     const journalId =
       input.journalId ?? (sale ? books.settings.saleJournalId : books.settings.purchaseJournalId);
@@ -779,7 +797,8 @@ export class MoveService {
       ...sideOf(termBalance, 2),
       amountCurrency: dec(result.amountTotal).times(-sign).toFixed(2),
     });
-    if (termBalance.isZero()) throw new BadRequestException("Total dokumen tidak boleh nol");
+    if (termBalance.isZero() && !allowZeroTotal)
+      throw new BadRequestException("Total dokumen tidak boleh nol");
 
     return {
       header: {
