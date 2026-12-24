@@ -7608,9 +7608,54 @@ table.task-list.table .name-col {
   outline-offset: -2px;
 }
 .cal-num {
+  min-height: 0;
+  padding: 0 6px;
+  border: none;
+  border-radius: 999px;
+  background: none;
   font-size: 12px;
   font-weight: 600;
   align-self: flex-start;
+}
+.cal-num[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+}
+.cal-more {
+  align-self: flex-start;
+}
+.stack > .calendar-view {
+  width: 100%;
+}
+.cal-picked {
+  margin-top: 12px;
+}
+.cal-picked h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.cal-picked ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cal-picked li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.cal-picked li > span {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cal-picked li.done > span {
+  opacity: 0.6;
+}
+.cal-picked input[type="date"] {
+  width: auto;
 }
 .calendar-view .cal-day.today .cal-num {
   background: var(--accent);

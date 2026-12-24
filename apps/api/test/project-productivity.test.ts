@@ -113,6 +113,19 @@ describe.skipIf(!hasDb)(
     });
     afterAll(() => app?.close());
 
+    it("Tugas Saya: canEdit per tugas mengikuti hak ubah tanggal", async () => {
+      const t = await newTask({ name: "Kalender", assigneeIds: [emp.budi, emp.sari], dateDeadline: day(3) });
+      const mine = async (api: Api) =>
+        ((await api.get("/me/tasks").expect(200)).body.tasks as { id: string; canEdit: boolean }[]).find(
+          (x) => x.id === t.id,
+        )!.canEdit;
+      expect(await mine(budi)).toBe(true); // project.write
+      expect(await mine(sari)).toBe(false); // project.read saja → PATCH juga ditolak
+      await sari.patch(`/project-tasks/${t.id}`, { dateDeadline: day(4) }).expect(403);
+      await budi.patch(`/project-tasks/${t.id}`, { dateDeadline: day(4) }).expect(200);
+      await a.delete(`/project-tasks/${t.id}`).expect(204);
+    });
+
     it("Tugas Saya: kelompok tenggat, checklist milik saya, tandai selesai, tambah cepat", async () => {
       const late = await newTask({
         name: "Laporan terlambat",

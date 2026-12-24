@@ -396,7 +396,16 @@ export function TaskWorkspace({ projectId }: { projectId: string }) {
       {kind === "list" && <ListView {...props} mode="list" />}
       {kind === "table" && <ListView {...props} mode="table" />}
       {kind === "board" && <BoardView {...props} />}
-      {kind === "calendar" && <CalendarView {...props} />}
+      {kind === "calendar" && (
+        <CalendarView
+          tasks={props.tasks}
+          defaultMode={props.config.calendarMode}
+          stageOf={(t) => board.stages.find((s) => s.id === t.stageId)}
+          canEdit={() => board.canEdit}
+          onOpen={props.onOpen}
+          update={props.update}
+        />
+      )}
       {kind === "gantt" && <GanttView {...props} />}
 
       <Modal open={!!openId} side title={l("Tugas", "Task")} onClose={() => open(null)}>

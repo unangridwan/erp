@@ -47,6 +47,25 @@ test("proyek: tugas saya, timer → timesheet, otomasi & template", async ({ pag
   await page.getByLabel("Selesai: Laporan mingguan").click();
   await expect(page.locator(".my-task-list li", { hasText: "Laporan mingguan" })).toHaveCount(0);
 
+  // Kalender: seret tugas tanpa tanggal ke hari ini → bertenggat; ubah lewat daftar hari; pilihan tampilan diingat.
+  await page.getByRole("button", { name: "Kalender" }).click();
+  const cal = page.locator(".calendar-view");
+  const todayCell = cal.locator(".cal-day.today");
+  await expect(todayCell.locator(".cal-chip", { hasText: "Desain banner" })).toBeVisible();
+  await cal.locator(".cal-side .cal-chip", { hasText: "Telepon vendor" }).dragTo(todayCell);
+  await expect(todayCell.locator(".cal-chip", { hasText: "Telepon vendor" })).toBeVisible();
+  await todayCell.locator(".cal-num").click();
+  const dueInput = cal.getByLabel("Tenggat Telepon vendor");
+  await dueInput.fill(iso(1));
+  await dueInput.press("Enter");
+  await expect(todayCell.locator(".cal-chip", { hasText: "Telepon vendor" })).toHaveCount(0);
+  await page.goto("/me/tasks");
+  await expect(cal).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await overflowX(page)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole("button", { name: "Daftar", exact: true }).click();
+
   // Timer dari Tugas Saya → widget bilah atas → hentikan → timesheet draf.
   await page.locator(".my-task-list li", { hasText: "Desain banner" }).getByTitle("Mulai timer").click();
   const widget = page.locator(".top-timer");

@@ -808,6 +808,8 @@ Aturan penting: dokumen yang sudah *posted* immutable (koreksi lewat reversal/cr
   untuk semua pintu, tanpa akses = 404), Docs milik ruang, tamu portal pelanggan (tugas bertanda, milestone tanpa nilai,
   percakapan terpisah dari komentar internal), dan Beban Kerja per orang × minggu. BI/KPI/peringatan tetap menghitung
   semua proyek. Test `project-access.test.ts` dan E2E `project-access.spec.ts`. Rangkaian P1–P4 selesai.
+- [x] Tugas Saya: tampilan kalender bulan/minggu (komponen yang sama dengan kalender proyek), geser tanggal dengan seret
+  atau lewat daftar hari, hak ubah per tugas (`canEdit` di `GET /me/tasks`).
 
 - [x] Modul baru F1a — Dokumen/DMS (migrasi 0100): folder bertingkat dengan hak akses terbatas (pengguna/peran/
   departemen, diwariskan), unggah mentah tarik & lepas dengan cek tipe isi (magic bytes) & dedupe sha256, dokumen
