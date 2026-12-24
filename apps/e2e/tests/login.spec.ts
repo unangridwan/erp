@@ -79,6 +79,8 @@ test("ganti kata sandi, lalu lupa kata sandi & tautan rusak", async ({ page, ten
   await forgetSession();
   await page.goto(`/login?tenant=${tenant.slug}`);
   await page.getByRole("link", { name: "Lupa kata sandi?" }).click();
+  // Tunggu halamannya berganti: halaman masuk punya kolom yang sama, isian di sana akan hilang.
+  await expect(page.getByRole("heading", { name: "Lupa kata sandi" })).toBeVisible();
   await expect(page.getByLabel("Kode perusahaan")).toHaveValue(tenant.slug);
   await page.getByLabel("Email").fill(tenant.email);
   await page.getByRole("button", { name: "Kirim tautan" }).click();
