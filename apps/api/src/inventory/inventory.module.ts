@@ -399,6 +399,7 @@ class StockController {
       body,
     );
     return this.tenantDb.run(async (tx) => {
+      if (!Object.keys(input).length) throw new BadRequestException("Tidak ada perubahan yang dikirim");
       const [row] = await tx
         .update(schema.stockLots)
         .set(input)

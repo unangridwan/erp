@@ -136,6 +136,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <button className={mode === "login" && sso?.enforce ? "" : "primary"} disabled={busy}>
           {busy ? t("auth.processing") : mode === "login" ? t("auth.login") : t("auth.signupButton")}
         </button>
+        {mode === "login" && !needCode && (
+          <p>
+            <Link href={`/forgot-password${tenant ? `?tenant=${encodeURIComponent(tenant.trim())}` : ""}`}>
+              {l("Lupa kata sandi?", "Forgot your password?")}
+            </Link>
+          </p>
+        )}
         <p className="muted">
           {mode === "login" ? (
             <>

@@ -16,7 +16,7 @@ import {
   Put,
   Query,
 } from "@nestjs/common";
-import { and, asc, count, desc, eq, inArray, ne, schema, sql, type Db } from "@erp/db";
+import { and, asc, count, desc, eq, inArray, isNull, ne, schema, sql, type Db } from "@erp/db";
 import {
   ALL_PERMISSIONS,
   ADMIN_ONLY_PERMISSIONS,
@@ -34,7 +34,12 @@ import { ActivityService } from "../activity/activity.service.js";
 import { AuthService } from "../auth/auth.service.js";
 import { RequirePermission } from "../auth/decorators.js";
 import { TenantDb } from "../common/database.js";
-import { currentContext, hasAllCompanies } from "../common/request-context.js";
+import {
+  assertAllCompanies,
+  companiesWith,
+  currentContext,
+  hasAllCompanies,
+} from "../common/request-context.js";
 import { parse } from "../common/zod.js";
 
 const R = schema.roles;
@@ -87,6 +92,50 @@ export class AccessService {
       this.assertDelegable(list, this.permissionsAt(c));
   }
 
+  /**
+   * Isi peran berlaku untuk semua pemegangnya, jadi hak yang ditambah/dicabut harus bisa didelegasikan di setiap
+   * perusahaan tempat peran itu dipakai: penugasan pengguna, undangan yang belum diterima, dan peran bawaan SSO.
+   */
+  async assertRoleChange(tx: Db, roleId: string, codes: string[]) {
+    this.assertDelegable(codes);
+    if (hasAllCompanies() || !codes.length) return;
+    const holders = await tx
+      .select({ userId: UR.userId, companyId: UR.companyId })
+      .from(UR)
+      .where(eq(UR.roleId, roleId));
+    for (const companyId of new Set(holders.flatMap((h) => (h.companyId ? [h.companyId] : []))))
+      this.assertDelegableIn(codes, companyId, []);
+    const everywhere = holders.filter((h) => !h.companyId).map((h) => h.userId);
+    const targets = everywhere.length
+      ? (await tx.select({ companyId: UC.companyId }).from(UC).where(inArray(UC.userId, everywhere))).map(
+          (r) => r.companyId,
+        )
+      : [];
+    const invitations = await tx
+      .select({ companyIds: schema.invitations.companyIds })
+      .from(schema.invitations)
+      .where(
+        and(isNull(schema.invitations.acceptedAt), sql`${roleId}::uuid = any(${schema.invitations.roleIds})`),
+      );
+    const [sso] = await tx
+      .select({ id: schema.tenantSso.id })
+      .from(schema.tenantSso)
+      .where(eq(schema.tenantSso.defaultRoleId, roleId));
+    if (sso) assertAllCompanies("Peran bawaan SSO hanya dapat diubah admin semua perusahaan");
+    if (everywhere.length || invitations.length)
+      this.assertDelegableIn(codes, null, [...targets, ...invitations.flatMap((i) => i.companyIds)]);
+  }
+
+  /** Perusahaan yang ditambahkan ke akun ikut memberinya semua hak yang berlaku di semua perusahaannya. */
+  async assertCompaniesAddable(tx: Db, userId: string, added: string[]) {
+    if (hasAllCompanies() || !added.length) return;
+    const manageable = new Set(companiesWith("user.write", "/users", "PATCH"));
+    if (added.some((c) => !manageable.has(c)))
+      throw new ForbiddenException("Tidak dapat memberi akses ke perusahaan yang tidak Anda kelola");
+    const grants = await this.auth.accessGrants(tx, userId);
+    for (const c of added) this.assertDelegableIn(effectivePermissions(grants, c), c, []);
+  }
+
   async rolePermissions(tx: Db, roleIds: string[]) {
     if (!roleIds.length) return new Map<string, string[]>();
     const rows = await tx.select().from(RP).where(inArray(RP.roleId, roleIds));
@@ -122,6 +171,11 @@ export class AccessService {
     if (hasAllCompanies()) return;
     // Hak sasaran dibandingkan di setiap perusahaannya, bukan hanya di perusahaan aktif pemanggil.
     const grants = await this.auth.accessGrants(tx, targetId);
+    // Admin semua perusahaan mengakses perusahaan yang tidak tercatat di akunnya, jadi diperiksa lebih dulu.
+    if (grants.roles.some((r) => r.companyId === null && isAdmin(r.permissions)))
+      throw new ForbiddenException(
+        "Akun ini memiliki hak di atas hak Anda; hanya admin penuh yang dapat mengubahnya",
+      );
     const companies = (
       await tx.select({ companyId: UC.companyId }).from(UC).where(eq(UC.userId, targetId))
     ).map((r) => r.companyId);
@@ -338,7 +392,7 @@ export class RolesController {
         throw new BadRequestException("Kode peran bawaan tidak dapat diubah");
       const added = input.permissions.filter((p) => !before.includes(p));
       const removed = before.filter((p) => !input.permissions.includes(p));
-      this.access.assertDelegable([...added, ...removed]);
+      await this.access.assertRoleChange(tx, id, [...added, ...removed]);
       if (input.code !== role.code) await this.assertCodeFree(tx, input.code, id);
       await tx
         .update(R)
@@ -464,6 +518,16 @@ export class UserAccessController {
         const def = input.defaultCompanyId ?? input.companyIds[0]!;
         if (!input.companyIds.includes(def))
           throw new BadRequestException("Perusahaan default harus termasuk yang dipilih");
+        const current = new Set(
+          (await tx.select({ companyId: UC.companyId }).from(UC).where(eq(UC.userId, id))).map(
+            (r) => r.companyId,
+          ),
+        );
+        await this.access.assertCompaniesAddable(
+          tx,
+          id,
+          input.companyIds.filter((c) => !current.has(c)),
+        );
         await tx.delete(UC).where(eq(UC.userId, id));
         await tx.insert(UC).values(
           [...new Set(input.companyIds)].map((companyId) => ({
@@ -657,6 +721,22 @@ export class UserAccessController {
       await this.access.log(tx, id, "Akun diaktifkan");
       return { active: true };
     });
+  }
+
+  /** Kirim tautan atur ulang kata sandi ke email pengguna; admin tidak pernah melihat tautannya. */
+  @Post(":id/reset-password")
+  @HttpCode(200)
+  @RequirePermission("user.write")
+  async resetPassword(@Param("id", ParseUUIDPipe) id: string) {
+    const user = await this.tenantDb.run(async (tx) => {
+      const user = await this.access.user(tx, id);
+      await this.access.assertCanManage(tx, id);
+      if (!user.active) throw new BadRequestException("Akun dinonaktifkan");
+      await this.access.log(tx, id, "Tautan atur ulang kata sandi dikirim");
+      return user;
+    });
+    await this.auth.sendPasswordReset(currentContext().tenantId, user, currentContext().userId);
+    return { sent: true, email: user.email };
   }
 
   @Post(":id/reset-2fa")

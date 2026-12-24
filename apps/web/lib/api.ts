@@ -97,6 +97,8 @@ const PUBLIC_AUTH = new Set([
   "/auth/logout",
   "/auth/invitation",
   "/auth/accept-invite",
+  "/auth/password/forgot",
+  "/auth/password/reset",
   "/auth/2fa/enable",
   "/auth/2fa/disable",
 ]);

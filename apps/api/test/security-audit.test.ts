@@ -45,6 +45,8 @@ POST /auth/accept-invite
 POST /auth/invitation
 POST /auth/login
 POST /auth/logout
+POST /auth/password/forgot
+POST /auth/password/reset
 POST /auth/refresh
 POST /auth/signup
 POST /auth/sso/saml/acs

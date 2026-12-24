@@ -39,7 +39,9 @@ test("dokumen: unggah, versi, tautan berbagi publik", async ({ page, tenant, pro
   const p = await guest.newPage();
   await p.goto(shares[0]!.path);
   await expect(p.getByRole("heading", { name: "Dokumen dibagikan" })).toBeVisible();
-  await expect(p.getByText("Izin Usaha NIB rev.pdf")).toBeVisible();
+  // Tautan berkata sandi tidak membuka nama dokumen sebelum kata sandi benar.
+  await expect(p.getByText("Dokumen berkata sandi")).toBeVisible();
+  await expect(p.getByText("Izin Usaha NIB")).toHaveCount(0);
   await p.getByLabel("Kata sandi").fill("salah-sandi");
   await p.getByRole("button", { name: "Unduh dokumen" }).click();
   await expect(p.getByText("Kata sandi salah.")).toBeVisible();

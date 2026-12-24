@@ -10,7 +10,16 @@ import {
   Post,
   Req,
 } from "@nestjs/common";
-import { acceptInviteSchema, loginSchema, refreshSchema, signupSchema, totpCodeSchema } from "@erp/shared";
+import {
+  acceptInviteSchema,
+  loginSchema,
+  passwordChangeSchema,
+  passwordForgotSchema,
+  passwordResetSchema,
+  refreshSchema,
+  signupSchema,
+  totpCodeSchema,
+} from "@erp/shared";
 import type { Request } from "express";
 import { z } from "zod";
 import { parse } from "../common/zod.js";
@@ -79,6 +88,26 @@ export class AuthController {
   @HttpCode(204)
   async revokeAll() {
     await this.auth.revokeSessions(currentContext().userId);
+  }
+
+  @Post("password/change")
+  @HttpCode(200)
+  changePassword(@Body() body: unknown, @Req() req: Request) {
+    return this.auth.changePassword(currentContext(), parse(passwordChangeSchema, body), meta(req));
+  }
+
+  @Public()
+  @Post("password/forgot")
+  @HttpCode(204)
+  async forgotPassword(@Body() body: unknown, @Req() req: Request) {
+    await this.auth.forgotPassword(parse(passwordForgotSchema, body), meta(req));
+  }
+
+  @Public()
+  @Post("password/reset")
+  @HttpCode(204)
+  async resetPassword(@Body() body: unknown, @Req() req: Request) {
+    await this.auth.resetPassword(parse(passwordResetSchema, body), meta(req));
   }
 
   @Post("2fa/setup")

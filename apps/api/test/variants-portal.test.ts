@@ -192,6 +192,9 @@ describe.skipIf(!hasDb)("Item tunda Fase 2–3: varian produk & portal pelanggan
     ]);
     const inv = (await portal(`/portal/invoices/${invoiceId}`).expect(200)).body;
     expect(inv.lines).toEqual([expect.objectContaining({ name: "Jasa konsultasi", subtotal: "1000000.00" })]);
+    // Kolom internal jurnal tidak ikut terkirim ke pelanggan.
+    for (const key of ["custom", "dunningLevel", "journalId", "createdBy", "tenantId"])
+      expect(inv).not.toHaveProperty(key);
     await portal(`/portal/invoices/${invoiceId}/pdf`).expect(200);
     expect((await portal("/portal/me").expect(200)).body).toMatchObject({ openBalance: "1000000.00" });
 

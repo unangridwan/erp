@@ -102,9 +102,12 @@ describe.skipIf(!hasDb)("Dokumen: persetujuan, berbagi, pengingat, BI", { timeou
     await a.post(`/dms/documents/${permit}/shares`, { password: "123" }).expect(400);
 
     const info = (await http().get(`/public/dms/share/${s.token}`).expect(200)).body;
+    // Identitas dokumen berkata sandi tidak dibuka sebelum kata sandi benar.
     expect(info).toMatchObject({
-      title: "Izin Lingkungan",
-      fileName: "Izin Lingkungan.pdf",
+      title: null,
+      number: null,
+      fileName: null,
+      size: null,
       protected: true,
       downloadsLeft: 1,
     });
@@ -126,6 +129,7 @@ describe.skipIf(!hasDb)("Dokumen: persetujuan, berbagi, pengingat, BI", { timeou
       downloads: 1,
       active: false,
     });
+    expect(dl.headers["content-disposition"]).toContain("Izin Lingkungan.pdf");
     // Tanpa sandi, lalu dicabut → tidak ditemukan.
     const open = (await a.post(`/dms/documents/${permit}/shares`, { expiresInDays: 1 }).expect(201)).body;
     await http().post(`/public/dms/share/${open.token}/download`).send({}).expect(200);

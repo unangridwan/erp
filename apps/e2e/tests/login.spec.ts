@@ -28,3 +28,47 @@ test("salah kata sandi ditolak dengan pesan", async ({ page, tenant, problems })
   await expect(page.getByRole("alert")).toBeVisible();
   expect(page.url()).toContain("/login");
 });
+
+test("ganti kata sandi, lalu lupa kata sandi & tautan rusak", async ({ page, tenant, problems }) => {
+  void problems;
+  const next = "Zr4!mtpLxu88";
+  const signIn = async (password: string) => {
+    await page.goto("/login");
+    await page.getByLabel("Kode perusahaan").fill(tenant.slug);
+    await page.getByLabel("Email").fill(tenant.email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Masuk", exact: true }).click();
+    await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60_000 });
+  };
+  await signIn(tenant.password);
+  await page.goto("/settings/security");
+  await page.getByLabel("Kata sandi saat ini").fill("bukan-ini");
+  await page.getByLabel("Kata sandi baru", { exact: true }).fill(next);
+  await page.getByLabel("Ulangi kata sandi baru").fill(next);
+  await page.getByRole("button", { name: "Ganti kata sandi" }).click();
+  await expect(page.getByText("Kata sandi saat ini salah")).toBeVisible();
+  await page.getByLabel("Kata sandi saat ini").fill(tenant.password);
+  await page.getByRole("button", { name: "Ganti kata sandi" }).click();
+  await expect(page.getByText("Kata sandi diganti.")).toBeVisible();
+
+  // Perangkat ini tetap masuk dengan sesi baru.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Sesi login aktif" })).toBeVisible();
+
+  await page.evaluate(() => localStorage.clear());
+  await signIn(next);
+
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(`/login?tenant=${tenant.slug}`);
+  await page.getByRole("link", { name: "Lupa kata sandi?" }).click();
+  await expect(page.getByLabel("Kode perusahaan")).toHaveValue(tenant.slug);
+  await page.getByLabel("Email").fill(tenant.email);
+  await page.getByRole("button", { name: "Kirim tautan" }).click();
+  await expect(page.getByText("tautan atur ulang sudah dikirim")).toBeVisible();
+
+  await page.goto("/reset-password#token=tautan-yang-sudah-tidak-berlaku");
+  await page.getByLabel("Kata sandi baru", { exact: true }).fill(next);
+  await page.getByLabel("Ulangi kata sandi baru").fill(next);
+  await page.getByRole("button", { name: "Simpan kata sandi" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Tautan tidak valid" })).toBeVisible();
+});

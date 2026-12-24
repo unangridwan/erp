@@ -33,7 +33,7 @@ import type { Response } from "express";
 import { z } from "zod";
 import { RequirePermission } from "../auth/decorators.js";
 import { TenantDb } from "../common/database.js";
-import { currentContext } from "../common/request-context.js";
+import { companiesWith, currentContext, hasAllCompanies } from "../common/request-context.js";
 import { parse } from "../common/zod.js";
 import { ApprovalEngineService } from "../hr/approval-engine.service.js";
 import { HrModule } from "../hr/hr.module.js";
@@ -65,17 +65,22 @@ export class PaymentRunService {
 
   // ---- Rekening bank kontak ----
 
-  private async partner(tx: Db, id: string) {
+  /** Kontak bersama, atau kontak khusus perusahaan tempat pemanggil memegang `permission`. */
+  private async partner(tx: Db, id: string, permission: "accounting.read" | "accounting.manage") {
     const [p] = await tx
-      .select({ id: schema.partners.id, name: schema.partners.name })
+      .select({ id: schema.partners.id, companyId: schema.partners.companyId })
       .from(schema.partners)
       .where(eq(schema.partners.id, id));
-    if (!p) throw new NotFoundException("Kontak tidak ditemukan");
+    const allowed =
+      !p?.companyId ||
+      hasAllCompanies() ||
+      companiesWith(permission, `/partners/${id}/bank-accounts`).includes(p.companyId);
+    if (!p || !allowed) throw new NotFoundException("Kontak tidak ditemukan");
     return p;
   }
 
   async bankAccounts(tx: Db, partnerId: string) {
-    await this.partner(tx, partnerId);
+    await this.partner(tx, partnerId, "accounting.read");
     return tx
       .select()
       .from(BANK)
@@ -84,7 +89,7 @@ export class PaymentRunService {
   }
 
   async saveBankAccount(tx: Db, partnerId: string, body: unknown, id?: string) {
-    await this.partner(tx, partnerId);
+    await this.partner(tx, partnerId, "accounting.manage");
     const input = parse(partnerBankAccountSchema, body);
     if (id) {
       const [row] = await tx
@@ -128,6 +133,7 @@ export class PaymentRunService {
   }
 
   async deleteBankAccount(tx: Db, partnerId: string, id: string) {
+    await this.partner(tx, partnerId, "accounting.manage");
     const [used] = await tx.select({ id: LINE.id }).from(LINE).where(eq(LINE.bankAccountId, id)).limit(1);
     if (used) throw new BadRequestException("Rekening sudah dipakai payment run; nonaktifkan saja");
     await tx.delete(BANK).where(and(eq(BANK.id, id), eq(BANK.partnerId, partnerId)));

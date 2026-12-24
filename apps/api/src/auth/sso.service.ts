@@ -445,7 +445,7 @@ export class SsoService {
       const [user] = await tx
         .select({ id: schema.users.id, active: schema.users.active })
         .from(schema.users)
-        .where(sql`lower(${schema.users.email}) = ${email}`);
+        .where(and(sql`lower(${schema.users.email}) = ${email}`, eq(schema.users.kind, "human")));
       if (user) {
         if (!user.active) throw new ForbiddenException("Akun dinonaktifkan");
         return user.id;

@@ -135,6 +135,8 @@ export const users = pgTable(
     email: text("email").notNull(),
     name: text("name").notNull(),
     passwordHash: text("password_hash"),
+    /** Token akses yang terbit sebelum waktu ini ditolak. */
+    passwordChangedAt: timestamp("password_changed_at", { withTimezone: true }),
     totpSecretEnc: text("totp_secret_enc"),
     totpEnabled: boolean("totp_enabled").notNull().default(false),
     totpLastStep: bigint("totp_last_step", { mode: "number" }),
