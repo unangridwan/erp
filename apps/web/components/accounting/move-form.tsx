@@ -406,640 +406,646 @@ export function MoveForm({ id, newType }: { id: string; newType: string }) {
     setEntryLines((rows) => rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
   return (
-    <div className="form-layout">
-      <div className="stack-wide">
-        <form className="panel" onSubmit={onSubmit}>
-          <header className="toolbar">
-            <Crumb
-              to={
-                (isEntry
-                  ? ["/accounting/entries", l("Jurnal", "Journal Entries")]
-                  : sale
-                    ? ["/accounting/invoices", l("Faktur Penjualan", "Customer Invoices")]
-                    : ["/accounting/bills", l("Tagihan Pemasok", "Vendor Bills")]) as [string, string]
-              }
-            />
-            <h1>{title}</h1>
-            {move && <StateBadge state={move.state} />}
-            {move?.state === "posted" && !isEntry && <PaymentBadge state={move.paymentState} />}
-            {editable && (
-              <button
-                className={isNew || !can(me.permissions, "accounting.post") ? "primary" : undefined}
-                disabled={busy}
-              >
-                {l("Simpan draft", "Save draft")}
-              </button>
-            )}
-            {editable && !isNew && can(me.permissions, "accounting.post") && (
-              <button type="button" className="primary" disabled={busy} onClick={postMove}>
-                {l("Posting", "Post")}
-              </button>
-            )}
-            {editable && !isNew && (
-              <button type="button" className="danger" disabled={busy} onClick={remove}>
-                {l("Hapus", "Delete")}
-              </button>
-            )}
-            {move?.state === "posted" &&
-              can(me.permissions, "accounting.post") &&
-              move.paymentState !== "reversed" && (
-                <button type="button" disabled={busy} onClick={reverse}>
-                  {l("Balik", "Reverse")}
-                </button>
-              )}
-          </header>
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
+    <>
+      <header className="toolbar form-toolbar">
+        <Crumb
+          to={
+            (isEntry
+              ? ["/accounting/entries", l("Jurnal", "Journal Entries")]
+              : sale
+                ? ["/accounting/invoices", l("Faktur Penjualan", "Customer Invoices")]
+                : ["/accounting/bills", l("Tagihan Pemasok", "Vendor Bills")]) as [string, string]
+          }
+        />
+        <h1>{title}</h1>
+        {move && <StateBadge state={move.state} />}
+        {move?.state === "posted" && !isEntry && <PaymentBadge state={move.paymentState} />}
+        {editable && (
+          <button
+            form="page-form"
+            className={isNew || !can(me.permissions, "accounting.post") ? "primary" : undefined}
+            disabled={busy}
+          >
+            {l("Simpan draft", "Save draft")}
+          </button>
+        )}
+        {editable && !isNew && can(me.permissions, "accounting.post") && (
+          <button type="button" className="primary" disabled={busy} onClick={postMove}>
+            {l("Posting", "Post")}
+          </button>
+        )}
+        {editable && !isNew && (
+          <button type="button" className="danger" disabled={busy} onClick={remove}>
+            {l("Hapus", "Delete")}
+          </button>
+        )}
+        {move?.state === "posted" &&
+          can(me.permissions, "accounting.post") &&
+          move.paymentState !== "reversed" && (
+            <button type="button" disabled={busy} onClick={reverse}>
+              {l("Balik", "Reverse")}
+            </button>
           )}
+      </header>
+      <div className="form-layout">
+        <div className="stack-wide">
+          <form id="page-form" className="panel" onSubmit={onSubmit}>
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
 
-          <fieldset disabled={!editable} className="fields">
-            {!isEntry && (
-              <label className="field">
-                <span>{sale ? l("Pelanggan *", "Customer *") : l("Pemasok *", "Vendor *")}</span>
-                <RefSelect
-                  name="partnerId"
-                  resource="partners"
-                  display="name"
-                  value={header.partnerId}
-                  required
-                  onChange={(v) => setHeader((h) => ({ ...h, partnerId: v }))}
-                />
-                {err("partnerId")}
-              </label>
-            )}
-            <label className="field">
-              <span>{l("Tanggal *", "Date *")}</span>
-              <input
-                type="date"
-                required
-                value={header.date}
-                onChange={(e) => setHeader((h) => ({ ...h, date: e.target.value }))}
-              />
-              {err("date")}
-            </label>
-            {!isEntry && (
-              <>
+            <fieldset disabled={!editable} className="fields">
+              {!isEntry && (
                 <label className="field">
-                  <span>{l("Jatuh tempo", "Due date")}</span>
-                  <input
-                    type="date"
-                    value={header.dueDate}
-                    onChange={(e) => setHeader((h) => ({ ...h, dueDate: e.target.value }))}
+                  <span>{sale ? l("Pelanggan *", "Customer *") : l("Pemasok *", "Vendor *")}</span>
+                  <RefSelect
+                    name="partnerId"
+                    resource="partners"
+                    display="name"
+                    value={header.partnerId}
+                    required
+                    onChange={(v) => setHeader((h) => ({ ...h, partnerId: v }))}
                   />
+                  {err("partnerId")}
                 </label>
-                <label className="field">
-                  <span>{l("Mata uang", "Currency")}</span>
-                  <select
-                    value={header.currencyCode}
-                    onChange={(e) => setHeader((h) => ({ ...h, currencyCode: e.target.value }))}
-                  >
-                    <option value="">{l("Mata uang perusahaan", "Company currency")}</option>
-                    {currencies.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.code}
-                      </option>
-                    ))}
-                  </select>
-                  {err("currencyCode")}
-                </label>
-              </>
-            )}
-            <label className="field">
-              <span>{l("Referensi", "Reference")}</span>
-              <input value={header.ref} onChange={(e) => setHeader((h) => ({ ...h, ref: e.target.value }))} />
-            </label>
-            {isEntry && (
+              )}
               <label className="field">
-                <span>{l("Balik otomatis pada", "Auto-reverse on")}</span>
+                <span>{l("Tanggal *", "Date *")}</span>
                 <input
                   type="date"
-                  value={header.autoReverseDate}
-                  min={header.date}
-                  onChange={(e) => setHeader((h) => ({ ...h, autoReverseDate: e.target.value }))}
+                  required
+                  value={header.date}
+                  onChange={(e) => setHeader((h) => ({ ...h, date: e.target.value }))}
                 />
-                <small className="muted">
-                  {l(
-                    "Untuk jurnal akrual: pembalik dibuat & diposting otomatis saat entri ini diposting.",
-                    "For accruals: a reversal is created and posted automatically when this entry is posted.",
-                  )}
-                </small>
-                {err("autoReverseDate")}
+                {err("date")}
               </label>
-            )}
-          </fieldset>
-          {move?.deferralSourceMoveId && (
-            <p className="muted">
-              {l("Pengakuan penangguhan dari", "Deferral recognition of")}{" "}
-              <Link href={`/accounting/moves/${move.deferralSourceMoveId}`}>
-                {l("dokumen asal", "source document")}
-              </Link>
-            </p>
-          )}
-          {move?.recurringId && (
-            <p className="muted">
-              {l("Dibuat dari", "Generated from")}{" "}
-              <Link href={`/accounting/recurring?id=${move.recurringId}`}>
-                {l("jurnal berulang", "recurring entry")}
-              </Link>
-            </p>
-          )}
-          {move?.state === "draft" && move.autoPost && (
-            <p className="notice">
-              {l(
-                `Draft ini diposting otomatis pada ${formatDate(move.date, locale)}.`,
-                `This draft is posted automatically on ${formatDate(move.date, locale)}.`,
+              {!isEntry && (
+                <>
+                  <label className="field">
+                    <span>{l("Jatuh tempo", "Due date")}</span>
+                    <input
+                      type="date"
+                      value={header.dueDate}
+                      onChange={(e) => setHeader((h) => ({ ...h, dueDate: e.target.value }))}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>{l("Mata uang", "Currency")}</span>
+                    <select
+                      value={header.currencyCode}
+                      onChange={(e) => setHeader((h) => ({ ...h, currencyCode: e.target.value }))}
+                    >
+                      <option value="">{l("Mata uang perusahaan", "Company currency")}</option>
+                      {currencies.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.code}
+                        </option>
+                      ))}
+                    </select>
+                    {err("currencyCode")}
+                  </label>
+                </>
               )}
-            </p>
-          )}
+              <label className="field">
+                <span>{l("Referensi", "Reference")}</span>
+                <input
+                  value={header.ref}
+                  onChange={(e) => setHeader((h) => ({ ...h, ref: e.target.value }))}
+                />
+              </label>
+              {isEntry && (
+                <label className="field">
+                  <span>{l("Balik otomatis pada", "Auto-reverse on")}</span>
+                  <input
+                    type="date"
+                    value={header.autoReverseDate}
+                    min={header.date}
+                    onChange={(e) => setHeader((h) => ({ ...h, autoReverseDate: e.target.value }))}
+                  />
+                  <small className="muted">
+                    {l(
+                      "Untuk jurnal akrual: pembalik dibuat & diposting otomatis saat entri ini diposting.",
+                      "For accruals: a reversal is created and posted automatically when this entry is posted.",
+                    )}
+                  </small>
+                  {err("autoReverseDate")}
+                </label>
+              )}
+            </fieldset>
+            {move?.deferralSourceMoveId && (
+              <p className="muted">
+                {l("Pengakuan penangguhan dari", "Deferral recognition of")}{" "}
+                <Link href={`/accounting/moves/${move.deferralSourceMoveId}`}>
+                  {l("dokumen asal", "source document")}
+                </Link>
+              </p>
+            )}
+            {move?.recurringId && (
+              <p className="muted">
+                {l("Dibuat dari", "Generated from")}{" "}
+                <Link href={`/accounting/recurring?id=${move.recurringId}`}>
+                  {l("jurnal berulang", "recurring entry")}
+                </Link>
+              </p>
+            )}
+            {move?.state === "draft" && move.autoPost && (
+              <p className="notice">
+                {l(
+                  `Draft ini diposting otomatis pada ${formatDate(move.date, locale)}.`,
+                  `This draft is posted automatically on ${formatDate(move.date, locale)}.`,
+                )}
+              </p>
+            )}
 
-          <CustomFieldsSection
-            bare
-            model="account_move"
-            value={custom}
-            onChange={setCustom}
-            editable={editable}
-            recordId={isNew ? undefined : id}
-            errors={fieldErrors}
-            onSaved={setCustom}
-          />
+            <CustomFieldsSection
+              bare
+              model="account_move"
+              value={custom}
+              onChange={setCustom}
+              editable={editable}
+              recordId={isNew ? undefined : id}
+              errors={fieldErrors}
+              onSaved={setCustom}
+            />
 
-          <h2>{isEntry ? l("Baris jurnal", "Journal items") : l("Baris", "Lines")}</h2>
-          <div className="table-wrap">
-            {isEntry ? (
-              <div className="table-scroll">
-                <table className="lines">
+            <h2>{isEntry ? l("Baris jurnal", "Journal items") : l("Baris", "Lines")}</h2>
+            <div className="table-wrap">
+              {isEntry ? (
+                <div className="table-scroll">
+                  <table className="lines">
+                    <thead>
+                      <tr>
+                        <th>{l("Akun", "Account")}</th>
+                        <th>{l("Keterangan", "Label")}</th>
+                        <th>{l("Partner", "Partner")}</th>
+                        <th>{l("Cabang", "Branch")}</th>
+                        {costCenters.length > 0 && <th>{l("Cost center", "Cost center")}</th>}
+                        <th className="num">{l("Debit", "Debit")}</th>
+                        <th className="num">{l("Kredit", "Credit")}</th>
+                        {editable && <th />}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {entryLines.map((x, i) => (
+                        <tr key={i}>
+                          <td>
+                            <select
+                              aria-label={l("Akun", "Account")}
+                              disabled={!editable}
+                              value={x.accountId}
+                              onChange={(e) => setEnt(i, { accountId: e.target.value })}
+                            >
+                              <option value="">—</option>
+                              {accounts.map((a) => (
+                                <option key={a.id} value={a.id}>
+                                  {a.code} {a.name}
+                                </option>
+                              ))}
+                            </select>
+                            {err(`lines.${i}.accountId`)}
+                            {err(`lines.${i}`)}
+                            {projects.length > 0 && (
+                              <select
+                                className="line-center"
+                                disabled={!editable}
+                                aria-label={l("Proyek", "Project")}
+                                value={x.projectId}
+                                onChange={(e) => setEnt(i, { projectId: e.target.value })}
+                              >
+                                <option value="">{l("Proyek: —", "Project: —")}</option>
+                                {projects.map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.code} {p.name}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                            {err(`lines.${i}.projectId`)}
+                          </td>
+                          <td>
+                            <input
+                              aria-label={l("Deskripsi", "Description")}
+                              disabled={!editable}
+                              value={x.name}
+                              onChange={(e) => setEnt(i, { name: e.target.value })}
+                            />
+                          </td>
+                          <td>
+                            <RefSelect
+                              name="partnerId"
+                              resource="partners"
+                              display="name"
+                              value={x.partnerId}
+                              disabled={!editable}
+                              onChange={(v) => setEnt(i, { partnerId: v })}
+                            />
+                          </td>
+                          <td>
+                            <select
+                              aria-label={l("Cabang", "Branch")}
+                              disabled={!editable}
+                              value={x.branchId}
+                              onChange={(e) => setEnt(i, { branchId: e.target.value })}
+                            >
+                              <option value="">—</option>
+                              {branches.map((b) => (
+                                <option key={b.id} value={b.id}>
+                                  {b.name}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          {costCenters.length > 0 && (
+                            <td>
+                              <select
+                                disabled={!editable}
+                                aria-label={l("Cost center", "Cost center")}
+                                value={x.costCenterId}
+                                onChange={(e) => setEnt(i, { costCenterId: e.target.value })}
+                              >
+                                <option value="">{l("Otomatis", "Automatic")}</option>
+                                {costCenters.map((c) => (
+                                  <option key={c.id} value={c.id}>
+                                    {c.code} {c.name}
+                                  </option>
+                                ))}
+                              </select>
+                              {err(`lines.${i}.costCenterId`)}
+                            </td>
+                          )}
+                          <td>
+                            <NumberInput
+                              aria-label={l("Debit", "Debit")}
+                              disabled={!editable}
+                              className="num"
+                              inputMode="decimal"
+                              value={x.debit}
+                              onChange={(e) =>
+                                setEnt(i, { debit: e.target.value, credit: e.target.value ? "" : x.credit })
+                              }
+                            />
+                          </td>
+                          <td>
+                            <NumberInput
+                              aria-label={l("Kredit", "Credit")}
+                              disabled={!editable}
+                              className="num"
+                              inputMode="decimal"
+                              value={x.credit}
+                              onChange={(e) =>
+                                setEnt(i, { credit: e.target.value, debit: e.target.value ? "" : x.debit })
+                              }
+                            />
+                          </td>
+                          {editable && (
+                            <td>
+                              <button
+                                type="button"
+                                className="link"
+                                onClick={() => setEntryLines((r) => r.filter((_, j) => j !== i))}
+                                aria-label={l("Hapus baris", "Remove line")}
+                              >
+                                ✕
+                              </button>
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td colSpan={costCenters.length > 0 ? 5 : 4}>
+                          {editable && (
+                            <button
+                              type="button"
+                              className="link"
+                              onClick={() => setEntryLines((r) => [...r, emptyEntryLine()])}
+                            >
+                              + {l("Tambah baris", "Add line")}
+                            </button>
+                          )}
+                          {entryTotals.diff !== 0 && (
+                            <span className="error">
+                              {" "}
+                              {l("Selisih", "Difference")}: {money(entryTotals.diff, locale)}
+                            </span>
+                          )}
+                        </td>
+                        <td className="num">{money(entryTotals.debit, locale)}</td>
+                        <td className="num">{money(entryTotals.credit, locale)}</td>
+                        {editable && <td />}
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              ) : (
+                <div className="table-scroll">
+                  <table className="lines">
+                    <thead>
+                      <tr>
+                        <th>{l("Produk", "Product")}</th>
+                        <th>{l("Deskripsi *", "Description *")}</th>
+                        <th>{l("Akun", "Account")}</th>
+                        <th className="num">{l("Qty", "Qty")}</th>
+                        <th className="num">{l("Harga", "Price")}</th>
+                        <th className="num">{l("Disk %", "Disc %")}</th>
+                        <th>{l("Pajak", "Taxes")}</th>
+                        <th className="num">{l("Subtotal", "Subtotal")}</th>
+                        {editable && <th />}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {invoiceLines.map((x, i) => (
+                        <tr key={i}>
+                          <td>
+                            <select
+                              aria-label={l("Produk", "Product")}
+                              disabled={!editable}
+                              value={x.productId}
+                              onChange={(e) => {
+                                const p = products.find((pr) => pr.id === e.target.value);
+                                setInv(i, {
+                                  productId: e.target.value,
+                                  ...(p
+                                    ? { name: x.name || p.name, priceUnit: sale ? p.salePrice : p.cost }
+                                    : {}),
+                                });
+                              }}
+                            >
+                              <option value="">—</option>
+                              {products.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.sku} {p.name}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td>
+                            <input
+                              aria-label={l("Deskripsi", "Description")}
+                              disabled={!editable}
+                              required
+                              value={x.name}
+                              onChange={(e) => setInv(i, { name: e.target.value })}
+                            />
+                            {err(`lines.${i}.name`)}
+                            {(editable || x.deferralStart) && (
+                              <div className="deferral-dates">
+                                <span className="muted">{l("Ditangguhkan", "Deferred")}</span>
+                                <input
+                                  type="date"
+                                  disabled={!editable}
+                                  aria-label={l("Mulai penangguhan", "Deferral start")}
+                                  value={x.deferralStart}
+                                  onChange={(e) => setInv(i, { deferralStart: e.target.value })}
+                                />
+                                <span aria-hidden>–</span>
+                                <input
+                                  type="date"
+                                  disabled={!editable}
+                                  aria-label={l("Akhir penangguhan", "Deferral end")}
+                                  value={x.deferralEnd}
+                                  min={x.deferralStart || undefined}
+                                  onChange={(e) => setInv(i, { deferralEnd: e.target.value })}
+                                />
+                              </div>
+                            )}
+                            {err(`lines.${i}.deferralStart`)}
+                            {err(`lines.${i}.deferralEnd`)}
+                          </td>
+                          <td>
+                            <select
+                              aria-label={l("Akun", "Account")}
+                              disabled={!editable}
+                              value={x.accountId}
+                              onChange={(e) => setInv(i, { accountId: e.target.value })}
+                            >
+                              <option value="">{l("Bawaan jurnal", "Journal default")}</option>
+                              {accounts.map((a) => (
+                                <option key={a.id} value={a.id}>
+                                  {a.code} {a.name}
+                                </option>
+                              ))}
+                            </select>
+                            {err(`lines.${i}.accountId`)}
+                            {sale
+                              ? profitCenters.length > 0 && (
+                                  <select
+                                    className="line-center"
+                                    disabled={!editable}
+                                    aria-label={l("Profit center", "Profit center")}
+                                    value={x.profitCenterId}
+                                    onChange={(e) => setInv(i, { profitCenterId: e.target.value })}
+                                  >
+                                    <option value="">
+                                      {l("Profit center: otomatis", "Profit center: automatic")}
+                                    </option>
+                                    {profitCenters.map((c) => (
+                                      <option key={c.id} value={c.id}>
+                                        {c.code} {c.name}
+                                      </option>
+                                    ))}
+                                  </select>
+                                )
+                              : costCenters.length > 0 && (
+                                  <select
+                                    className="line-center"
+                                    disabled={!editable}
+                                    aria-label={l("Cost center", "Cost center")}
+                                    value={x.costCenterId}
+                                    onChange={(e) => setInv(i, { costCenterId: e.target.value })}
+                                  >
+                                    <option value="">
+                                      {l("Cost center: otomatis", "Cost center: automatic")}
+                                    </option>
+                                    {costCenters.map((c) => (
+                                      <option key={c.id} value={c.id}>
+                                        {c.code} {c.name}
+                                      </option>
+                                    ))}
+                                  </select>
+                                )}
+                            {projects.length > 0 && (
+                              <select
+                                className="line-center"
+                                disabled={!editable}
+                                aria-label={l("Proyek", "Project")}
+                                value={x.projectId}
+                                onChange={(e) => setInv(i, { projectId: e.target.value })}
+                              >
+                                <option value="">{l("Proyek: —", "Project: —")}</option>
+                                {projects.map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.code} {p.name}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                            {err(`lines.${i}.costCenterId`)}
+                            {err(`lines.${i}.profitCenterId`)}
+                            {err(`lines.${i}.projectId`)}
+                          </td>
+                          <td>
+                            <NumberInput
+                              aria-label={l("Kuantitas", "Quantity")}
+                              disabled={!editable}
+                              className="num short"
+                              inputMode="decimal"
+                              value={x.quantity}
+                              onChange={(e) => setInv(i, { quantity: e.target.value })}
+                            />
+                          </td>
+                          <td>
+                            <NumberInput
+                              aria-label={l("Harga satuan", "Unit price")}
+                              disabled={!editable}
+                              className="num"
+                              inputMode="decimal"
+                              value={x.priceUnit}
+                              onChange={(e) => setInv(i, { priceUnit: e.target.value })}
+                            />
+                            {err(`lines.${i}.priceUnit`)}
+                          </td>
+                          <td>
+                            <NumberInput
+                              aria-label={l("Diskon %", "Discount %")}
+                              disabled={!editable}
+                              className="num short"
+                              inputMode="decimal"
+                              value={x.discount}
+                              onChange={(e) => setInv(i, { discount: e.target.value })}
+                            />
+                          </td>
+                          <td>
+                            <div className="tax-picks">
+                              {usableTaxes.map((t) => (
+                                <label key={t.id} title={t.name}>
+                                  <input
+                                    type="checkbox"
+                                    disabled={!editable}
+                                    checked={x.taxIds.includes(t.id)}
+                                    onChange={(e) =>
+                                      setInv(i, {
+                                        taxIds: e.target.checked
+                                          ? [...x.taxIds, t.id]
+                                          : x.taxIds.filter((tid) => tid !== t.id),
+                                      })
+                                    }
+                                  />{" "}
+                                  {t.name}
+                                </label>
+                              ))}
+                            </div>
+                            {err(`lines.${i}.taxIds`)}
+                          </td>
+                          <td className="num">
+                            {preview ? money(preview.lines[i]?.subtotal, locale, decimals) : ""}
+                          </td>
+                          {editable && (
+                            <td>
+                              <button
+                                type="button"
+                                className="link"
+                                disabled={invoiceLines.length === 1}
+                                onClick={() => setInvoiceLines((r) => r.filter((_, j) => j !== i))}
+                                aria-label={l("Hapus baris", "Remove line")}
+                              >
+                                ✕
+                              </button>
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+            {!isEntry && editable && (
+              <button
+                type="button"
+                className="link"
+                onClick={() => setInvoiceLines((r) => [...r, emptyInvoiceLine()])}
+              >
+                + {l("Tambah baris", "Add line")}
+              </button>
+            )}
+
+            {!isEntry && preview && (
+              <dl className="totals">
+                <dt>{l("Subtotal", "Untaxed amount")}</dt>
+                <dd>{money(preview.amountUntaxed, locale, decimals)}</dd>
+                {preview.taxes.map((t) => (
+                  <div key={t.taxId} className="contents">
+                    <dt>
+                      {usableTaxes.find((x) => x.id === t.taxId)?.name}
+                      <small className="muted"> · DPP {money(t.taxBase, locale, decimals)}</small>
+                    </dt>
+                    <dd>{money(t.amount, locale, decimals)}</dd>
+                  </div>
+                ))}
+                <dt>
+                  <strong>{l("Total", "Total")}</strong>
+                </dt>
+                <dd>
+                  <strong>
+                    {header.currencyCode || ""} {money(preview.amountTotal, locale, decimals)}
+                  </strong>
+                </dd>
+                {move?.state === "posted" && (
+                  <>
+                    <dt>{l("Sisa tagihan (mata uang perusahaan)", "Amount due (company currency)")}</dt>
+                    <dd>{money(move.amountResidual, locale)}</dd>
+                  </>
+                )}
+              </dl>
+            )}
+          </form>
+
+          {move?.state === "posted" &&
+            !isEntry &&
+            Number(move.amountResidual) > 0 &&
+            can(me.permissions, "accounting.post") && (
+              <PaymentPanel move={move} journals={journals} onDone={() => setVersion((v) => v + 1)} />
+            )}
+
+          {move && move.lines.length > 0 && (
+            <section className="panel">
+              <h2>{l("Jurnal akuntansi", "Journal items")}</h2>
+              <div className="table-wrap">
+                <table>
                   <thead>
                     <tr>
                       <th>{l("Akun", "Account")}</th>
                       <th>{l("Keterangan", "Label")}</th>
-                      <th>{l("Partner", "Partner")}</th>
-                      <th>{l("Cabang", "Branch")}</th>
-                      {costCenters.length > 0 && <th>{l("Cost center", "Cost center")}</th>}
                       <th className="num">{l("Debit", "Debit")}</th>
                       <th className="num">{l("Kredit", "Credit")}</th>
-                      {editable && <th />}
                     </tr>
                   </thead>
                   <tbody>
-                    {entryLines.map((x, i) => (
-                      <tr key={i}>
-                        <td>
-                          <select
-                            aria-label={l("Akun", "Account")}
-                            disabled={!editable}
-                            value={x.accountId}
-                            onChange={(e) => setEnt(i, { accountId: e.target.value })}
-                          >
-                            <option value="">—</option>
-                            {accounts.map((a) => (
-                              <option key={a.id} value={a.id}>
-                                {a.code} {a.name}
-                              </option>
-                            ))}
-                          </select>
-                          {err(`lines.${i}.accountId`)}
-                          {err(`lines.${i}`)}
-                          {projects.length > 0 && (
-                            <select
-                              className="line-center"
-                              disabled={!editable}
-                              aria-label={l("Proyek", "Project")}
-                              value={x.projectId}
-                              onChange={(e) => setEnt(i, { projectId: e.target.value })}
-                            >
-                              <option value="">{l("Proyek: —", "Project: —")}</option>
-                              {projects.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  {p.code} {p.name}
-                                </option>
-                              ))}
-                            </select>
-                          )}
-                          {err(`lines.${i}.projectId`)}
-                        </td>
-                        <td>
-                          <input
-                            aria-label={l("Deskripsi", "Description")}
-                            disabled={!editable}
-                            value={x.name}
-                            onChange={(e) => setEnt(i, { name: e.target.value })}
-                          />
-                        </td>
-                        <td>
-                          <RefSelect
-                            name="partnerId"
-                            resource="partners"
-                            display="name"
-                            value={x.partnerId}
-                            disabled={!editable}
-                            onChange={(v) => setEnt(i, { partnerId: v })}
-                          />
-                        </td>
-                        <td>
-                          <select
-                            aria-label={l("Cabang", "Branch")}
-                            disabled={!editable}
-                            value={x.branchId}
-                            onChange={(e) => setEnt(i, { branchId: e.target.value })}
-                          >
-                            <option value="">—</option>
-                            {branches.map((b) => (
-                              <option key={b.id} value={b.id}>
-                                {b.name}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        {costCenters.length > 0 && (
-                          <td>
-                            <select
-                              disabled={!editable}
-                              aria-label={l("Cost center", "Cost center")}
-                              value={x.costCenterId}
-                              onChange={(e) => setEnt(i, { costCenterId: e.target.value })}
-                            >
-                              <option value="">{l("Otomatis", "Automatic")}</option>
-                              {costCenters.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                  {c.code} {c.name}
-                                </option>
-                              ))}
-                            </select>
-                            {err(`lines.${i}.costCenterId`)}
-                          </td>
-                        )}
-                        <td>
-                          <NumberInput
-                            aria-label={l("Debit", "Debit")}
-                            disabled={!editable}
-                            className="num"
-                            inputMode="decimal"
-                            value={x.debit}
-                            onChange={(e) =>
-                              setEnt(i, { debit: e.target.value, credit: e.target.value ? "" : x.credit })
-                            }
-                          />
-                        </td>
-                        <td>
-                          <NumberInput
-                            aria-label={l("Kredit", "Credit")}
-                            disabled={!editable}
-                            className="num"
-                            inputMode="decimal"
-                            value={x.credit}
-                            onChange={(e) =>
-                              setEnt(i, { credit: e.target.value, debit: e.target.value ? "" : x.debit })
-                            }
-                          />
-                        </td>
-                        {editable && (
-                          <td>
-                            <button
-                              type="button"
-                              className="link"
-                              onClick={() => setEntryLines((r) => r.filter((_, j) => j !== i))}
-                              aria-label={l("Hapus baris", "Remove line")}
-                            >
-                              ✕
-                            </button>
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr>
-                      <td colSpan={costCenters.length > 0 ? 5 : 4}>
-                        {editable && (
-                          <button
-                            type="button"
-                            className="link"
-                            onClick={() => setEntryLines((r) => [...r, emptyEntryLine()])}
-                          >
-                            + {l("Tambah baris", "Add line")}
-                          </button>
-                        )}
-                        {entryTotals.diff !== 0 && (
-                          <span className="error">
-                            {" "}
-                            {l("Selisih", "Difference")}: {money(entryTotals.diff, locale)}
-                          </span>
-                        )}
-                      </td>
-                      <td className="num">{money(entryTotals.debit, locale)}</td>
-                      <td className="num">{money(entryTotals.credit, locale)}</td>
-                      {editable && <td />}
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            ) : (
-              <div className="table-scroll">
-                <table className="lines">
-                  <thead>
-                    <tr>
-                      <th>{l("Produk", "Product")}</th>
-                      <th>{l("Deskripsi *", "Description *")}</th>
-                      <th>{l("Akun", "Account")}</th>
-                      <th className="num">{l("Qty", "Qty")}</th>
-                      <th className="num">{l("Harga", "Price")}</th>
-                      <th className="num">{l("Disk %", "Disc %")}</th>
-                      <th>{l("Pajak", "Taxes")}</th>
-                      <th className="num">{l("Subtotal", "Subtotal")}</th>
-                      {editable && <th />}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {invoiceLines.map((x, i) => (
-                      <tr key={i}>
-                        <td>
-                          <select
-                            aria-label={l("Produk", "Product")}
-                            disabled={!editable}
-                            value={x.productId}
-                            onChange={(e) => {
-                              const p = products.find((pr) => pr.id === e.target.value);
-                              setInv(i, {
-                                productId: e.target.value,
-                                ...(p
-                                  ? { name: x.name || p.name, priceUnit: sale ? p.salePrice : p.cost }
-                                  : {}),
-                              });
-                            }}
-                          >
-                            <option value="">—</option>
-                            {products.map((p) => (
-                              <option key={p.id} value={p.id}>
-                                {p.sku} {p.name}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td>
-                          <input
-                            aria-label={l("Deskripsi", "Description")}
-                            disabled={!editable}
-                            required
-                            value={x.name}
-                            onChange={(e) => setInv(i, { name: e.target.value })}
-                          />
-                          {err(`lines.${i}.name`)}
-                          {(editable || x.deferralStart) && (
-                            <div className="deferral-dates">
-                              <span className="muted">{l("Ditangguhkan", "Deferred")}</span>
-                              <input
-                                type="date"
-                                disabled={!editable}
-                                aria-label={l("Mulai penangguhan", "Deferral start")}
-                                value={x.deferralStart}
-                                onChange={(e) => setInv(i, { deferralStart: e.target.value })}
-                              />
-                              <span aria-hidden>–</span>
-                              <input
-                                type="date"
-                                disabled={!editable}
-                                aria-label={l("Akhir penangguhan", "Deferral end")}
-                                value={x.deferralEnd}
-                                min={x.deferralStart || undefined}
-                                onChange={(e) => setInv(i, { deferralEnd: e.target.value })}
-                              />
-                            </div>
-                          )}
-                          {err(`lines.${i}.deferralStart`)}
-                          {err(`lines.${i}.deferralEnd`)}
-                        </td>
-                        <td>
-                          <select
-                            aria-label={l("Akun", "Account")}
-                            disabled={!editable}
-                            value={x.accountId}
-                            onChange={(e) => setInv(i, { accountId: e.target.value })}
-                          >
-                            <option value="">{l("Bawaan jurnal", "Journal default")}</option>
-                            {accounts.map((a) => (
-                              <option key={a.id} value={a.id}>
-                                {a.code} {a.name}
-                              </option>
-                            ))}
-                          </select>
-                          {err(`lines.${i}.accountId`)}
-                          {sale
-                            ? profitCenters.length > 0 && (
-                                <select
-                                  className="line-center"
-                                  disabled={!editable}
-                                  aria-label={l("Profit center", "Profit center")}
-                                  value={x.profitCenterId}
-                                  onChange={(e) => setInv(i, { profitCenterId: e.target.value })}
-                                >
-                                  <option value="">
-                                    {l("Profit center: otomatis", "Profit center: automatic")}
-                                  </option>
-                                  {profitCenters.map((c) => (
-                                    <option key={c.id} value={c.id}>
-                                      {c.code} {c.name}
-                                    </option>
-                                  ))}
-                                </select>
-                              )
-                            : costCenters.length > 0 && (
-                                <select
-                                  className="line-center"
-                                  disabled={!editable}
-                                  aria-label={l("Cost center", "Cost center")}
-                                  value={x.costCenterId}
-                                  onChange={(e) => setInv(i, { costCenterId: e.target.value })}
-                                >
-                                  <option value="">
-                                    {l("Cost center: otomatis", "Cost center: automatic")}
-                                  </option>
-                                  {costCenters.map((c) => (
-                                    <option key={c.id} value={c.id}>
-                                      {c.code} {c.name}
-                                    </option>
-                                  ))}
-                                </select>
-                              )}
-                          {projects.length > 0 && (
-                            <select
-                              className="line-center"
-                              disabled={!editable}
-                              aria-label={l("Proyek", "Project")}
-                              value={x.projectId}
-                              onChange={(e) => setInv(i, { projectId: e.target.value })}
-                            >
-                              <option value="">{l("Proyek: —", "Project: —")}</option>
-                              {projects.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  {p.code} {p.name}
-                                </option>
-                              ))}
-                            </select>
-                          )}
-                          {err(`lines.${i}.costCenterId`)}
-                          {err(`lines.${i}.profitCenterId`)}
-                          {err(`lines.${i}.projectId`)}
-                        </td>
-                        <td>
-                          <NumberInput
-                            aria-label={l("Kuantitas", "Quantity")}
-                            disabled={!editable}
-                            className="num short"
-                            inputMode="decimal"
-                            value={x.quantity}
-                            onChange={(e) => setInv(i, { quantity: e.target.value })}
-                          />
-                        </td>
-                        <td>
-                          <NumberInput
-                            aria-label={l("Harga satuan", "Unit price")}
-                            disabled={!editable}
-                            className="num"
-                            inputMode="decimal"
-                            value={x.priceUnit}
-                            onChange={(e) => setInv(i, { priceUnit: e.target.value })}
-                          />
-                          {err(`lines.${i}.priceUnit`)}
-                        </td>
-                        <td>
-                          <NumberInput
-                            aria-label={l("Diskon %", "Discount %")}
-                            disabled={!editable}
-                            className="num short"
-                            inputMode="decimal"
-                            value={x.discount}
-                            onChange={(e) => setInv(i, { discount: e.target.value })}
-                          />
-                        </td>
-                        <td>
-                          <div className="tax-picks">
-                            {usableTaxes.map((t) => (
-                              <label key={t.id} title={t.name}>
-                                <input
-                                  type="checkbox"
-                                  disabled={!editable}
-                                  checked={x.taxIds.includes(t.id)}
-                                  onChange={(e) =>
-                                    setInv(i, {
-                                      taxIds: e.target.checked
-                                        ? [...x.taxIds, t.id]
-                                        : x.taxIds.filter((tid) => tid !== t.id),
-                                    })
-                                  }
-                                />{" "}
-                                {t.name}
-                              </label>
-                            ))}
-                          </div>
-                          {err(`lines.${i}.taxIds`)}
-                        </td>
-                        <td className="num">
-                          {preview ? money(preview.lines[i]?.subtotal, locale, decimals) : ""}
-                        </td>
-                        {editable && (
-                          <td>
-                            <button
-                              type="button"
-                              className="link"
-                              disabled={invoiceLines.length === 1}
-                              onClick={() => setInvoiceLines((r) => r.filter((_, j) => j !== i))}
-                              aria-label={l("Hapus baris", "Remove line")}
-                            >
-                              ✕
-                            </button>
-                          </td>
-                        )}
+                    {move.lines.map((x) => (
+                      <tr key={x.id}>
+                        <td>{accountLabel(x.accountId)}</td>
+                        <td className="wrap">{x.name}</td>
+                        <td className="num">{Number(x.debit) ? money(x.debit, locale) : ""}</td>
+                        <td className="num">{Number(x.credit) ? money(x.credit, locale) : ""}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            )}
-          </div>
-          {!isEntry && editable && (
-            <button
-              type="button"
-              className="link"
-              onClick={() => setInvoiceLines((r) => [...r, emptyInvoiceLine()])}
-            >
-              + {l("Tambah baris", "Add line")}
-            </button>
+            </section>
           )}
-
-          {!isEntry && preview && (
-            <dl className="totals">
-              <dt>{l("Subtotal", "Untaxed amount")}</dt>
-              <dd>{money(preview.amountUntaxed, locale, decimals)}</dd>
-              {preview.taxes.map((t) => (
-                <div key={t.taxId} className="contents">
-                  <dt>
-                    {usableTaxes.find((x) => x.id === t.taxId)?.name}
-                    <small className="muted"> · DPP {money(t.taxBase, locale, decimals)}</small>
-                  </dt>
-                  <dd>{money(t.amount, locale, decimals)}</dd>
-                </div>
-              ))}
-              <dt>
-                <strong>{l("Total", "Total")}</strong>
-              </dt>
-              <dd>
-                <strong>
-                  {header.currencyCode || ""} {money(preview.amountTotal, locale, decimals)}
-                </strong>
-              </dd>
-              {move?.state === "posted" && (
-                <>
-                  <dt>{l("Sisa tagihan (mata uang perusahaan)", "Amount due (company currency)")}</dt>
-                  <dd>{money(move.amountResidual, locale)}</dd>
-                </>
-              )}
-            </dl>
+          {move?.state === "posted" && move.lines.some((x) => x.deferralAccountId) && (
+            <DeferralSchedule moveId={move.id} version={version} />
           )}
-        </form>
-
-        {move?.state === "posted" &&
-          !isEntry &&
-          Number(move.amountResidual) > 0 &&
-          can(me.permissions, "accounting.post") && (
-            <PaymentPanel move={move} journals={journals} onDone={() => setVersion((v) => v + 1)} />
-          )}
-
-        {move && move.lines.length > 0 && (
-          <section className="panel">
-            <h2>{l("Jurnal akuntansi", "Journal items")}</h2>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>{l("Akun", "Account")}</th>
-                    <th>{l("Keterangan", "Label")}</th>
-                    <th className="num">{l("Debit", "Debit")}</th>
-                    <th className="num">{l("Kredit", "Credit")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {move.lines.map((x) => (
-                    <tr key={x.id}>
-                      <td>{accountLabel(x.accountId)}</td>
-                      <td>{x.name}</td>
-                      <td className="num">{Number(x.debit) ? money(x.debit, locale) : ""}</td>
-                      <td className="num">{Number(x.credit) ? money(x.credit, locale) : ""}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-        {move?.state === "posted" && move.lines.some((x) => x.deferralAccountId) && (
-          <DeferralSchedule moveId={move.id} version={version} />
-        )}
-        {move && <RelatedDocuments model="account_move" id={move.id} version={version} />}
+          {move && <RelatedDocuments model="account_move" id={move.id} version={version} />}
+        </div>
+        {move && <Chatter model="account_move" id={move.id} version={version} labels={{}} />}
       </div>
-      {move && <Chatter model="account_move" id={move.id} version={version} labels={{}} />}
-    </div>
+    </>
   );
 }
 

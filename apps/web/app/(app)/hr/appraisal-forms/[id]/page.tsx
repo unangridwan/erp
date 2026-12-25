@@ -112,7 +112,7 @@ export default function AppraisalFormPage() {
   const n = (v: string | null) => (v ? Number(v).toFixed(2) : "—");
 
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>
           {a.employeeName} <small className="muted">{a.cycleName}</small>
@@ -124,150 +124,152 @@ export default function AppraisalFormPage() {
           <Link href={`/hr/appraisals/${a.cycleId}`}>{l("Kembali ke siklus", "Back to cycle")}</Link>
         )}
       </header>
-      <p className="muted">
-        {l("Penilai", "Reviewer")}: {a.managerName ?? "HR"} · {l("skor diri", "self")} {n(a.selfScore)} ·{" "}
-        {l("skor atasan", "manager")} {n(a.managerScore)}
-        {a.finalScore && (
-          <>
-            {" "}
-            · {l("akhir", "final")} <strong>{n(a.finalScore)}</strong> · {l("predikat", "rating")}{" "}
-            <strong>{a.rating}</strong> · {l("usulan kenaikan", "raise")} {Number(a.raisePercent)}%
-          </>
-        )}
-      </p>
-      {error && (
-        <p className="error" role="alert">
-          {error}
+      <div className="panel">
+        <p className="muted">
+          {l("Penilai", "Reviewer")}: {a.managerName ?? "HR"} · {l("skor diri", "self")} {n(a.selfScore)} ·{" "}
+          {l("skor atasan", "manager")} {n(a.managerScore)}
+          {a.finalScore && (
+            <>
+              {" "}
+              · {l("akhir", "final")} <strong>{n(a.finalScore)}</strong> · {l("predikat", "rating")}{" "}
+              <strong>{a.rating}</strong> · {l("usulan kenaikan", "raise")} {Number(a.raisePercent)}%
+            </>
+          )}
         </p>
-      )}
-      <div className="table-scroll">
-        <table className="lines">
-          <thead>
-            <tr>
-              <th>{l("Indikator", "Indicator")}</th>
-              <th className="num">{l("Bobot", "Weight")}</th>
-              <th className="num">{l("Diri", "Self")}</th>
-              <th className="num">{l("Atasan", "Manager")}</th>
-              {mode && <th>{l("Nilai Anda (1–5)", "Your score (1–5)")}</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {a.lines.map((x) => (
-              <tr key={x.id}>
-                <td>
-                  {x.name}
-                  {x.comment && <small className="muted"> — {x.comment}</small>}
-                </td>
-                <td className="num">{Number(x.weight)}</td>
-                <td className="num">{x.selfScore ?? "—"}</td>
-                <td className="num">{x.managerScore ?? "—"}</td>
-                {mode && (
-                  <td>
-                    <span role="radiogroup" aria-label={x.name}>
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <label key={s} className="check" style={{ marginRight: 8 }}>
-                          <input
-                            type="radio"
-                            name={`score-${x.id}`}
-                            checked={scores[x.id] === s}
-                            onChange={() => setScores((v) => ({ ...v, [x.id]: s }))}
-                          />
-                          {s}
-                        </label>
-                      ))}
-                    </span>
-                  </td>
-                )}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="table-scroll">
+          <table className="lines">
+            <thead>
+              <tr>
+                <th>{l("Indikator", "Indicator")}</th>
+                <th className="num">{l("Bobot", "Weight")}</th>
+                <th className="num">{l("Diri", "Self")}</th>
+                <th className="num">{l("Atasan", "Manager")}</th>
+                {mode && <th>{l("Nilai Anda (1–5)", "Your score (1–5)")}</th>}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {(a.employeeComment || a.managerComment || a.hrComment) && (
-        <dl>
-          {a.employeeComment && (
-            <>
-              <dt>{l("Catatan karyawan", "Employee note")}</dt>
-              <dd>{a.employeeComment}</dd>
-            </>
-          )}
-          {a.managerComment && (
-            <>
-              <dt>{l("Catatan atasan", "Manager note")}</dt>
-              <dd>{a.managerComment}</dd>
-            </>
-          )}
-          {a.hrComment && (
-            <>
-              <dt>{l("Catatan HR", "HR note")}</dt>
-              <dd>{a.hrComment}</dd>
-            </>
-          )}
-        </dl>
-      )}
-      {mode && (
-        <div className="inline-panel">
-          <label className="field">
-            <span>{l("Catatan", "Note")}</span>
-            <input value={comment} onChange={(e) => setComment(e.target.value)} />
-          </label>
-          <button
-            type="button"
-            className="primary"
-            disabled={a.lines.some((x) => !scores[x.id])}
-            onClick={submit}
-          >
-            {mode === "self"
-              ? l("Kirim penilaian diri", "Submit self-assessment")
-              : l("Kirim penilaian atasan", "Submit review")}
-          </button>
-        </div>
-      )}
-      {a.state === "calibration" && hr && (
-        <div className="inline-panel">
-          <label className="field">
-            <span>{l("Skor akhir (kosong = skor atasan)", "Final score (empty = manager)")}</span>
-            <NumberInput
-              className="num"
-              inputMode="decimal"
-              value={calib.finalScore}
-              onChange={(e) => setCalib((c) => ({ ...c, finalScore: e.target.value }))}
-            />
-          </label>
-          <label className="field">
-            <span>{l("Predikat", "Rating")}</span>
-            <select
-              value={calib.rating}
-              onChange={(e) => setCalib((c) => ({ ...c, rating: e.target.value }))}
-            >
-              <option value="">{l("(dari skor)", "(from score)")}</option>
-              {["A", "B", "C", "D", "E"].map((r) => (
-                <option key={r}>{r}</option>
+            </thead>
+            <tbody>
+              {a.lines.map((x) => (
+                <tr key={x.id}>
+                  <td>
+                    {x.name}
+                    {x.comment && <small className="muted"> — {x.comment}</small>}
+                  </td>
+                  <td className="num">{Number(x.weight)}</td>
+                  <td className="num">{x.selfScore ?? "—"}</td>
+                  <td className="num">{x.managerScore ?? "—"}</td>
+                  {mode && (
+                    <td>
+                      <span role="radiogroup" aria-label={x.name}>
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <label key={s} className="check" style={{ marginRight: 8 }}>
+                            <input
+                              type="radio"
+                              name={`score-${x.id}`}
+                              checked={scores[x.id] === s}
+                              onChange={() => setScores((v) => ({ ...v, [x.id]: s }))}
+                            />
+                            {s}
+                          </label>
+                        ))}
+                      </span>
+                    </td>
+                  )}
+                </tr>
               ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>{l("Kenaikan upah % (kosong = bawaan)", "Raise % (empty = default)")}</span>
-            <NumberInput
-              className="num"
-              inputMode="decimal"
-              value={calib.raisePercent}
-              onChange={(e) => setCalib((c) => ({ ...c, raisePercent: e.target.value }))}
-            />
-          </label>
-          <label className="field">
-            <span>{l("Catatan HR", "HR note")}</span>
-            <input
-              value={calib.comment}
-              onChange={(e) => setCalib((c) => ({ ...c, comment: e.target.value }))}
-            />
-          </label>
-          <button type="button" className="primary" onClick={calibrate}>
-            {l("Kalibrasi & selesaikan", "Calibrate & finish")}
-          </button>
+            </tbody>
+          </table>
         </div>
-      )}
-      <KpiEvidence employeeId={a.employeeId} from={a.cycleStart} to={a.cycleEnd} />
-    </div>
+        {(a.employeeComment || a.managerComment || a.hrComment) && (
+          <dl>
+            {a.employeeComment && (
+              <>
+                <dt>{l("Catatan karyawan", "Employee note")}</dt>
+                <dd>{a.employeeComment}</dd>
+              </>
+            )}
+            {a.managerComment && (
+              <>
+                <dt>{l("Catatan atasan", "Manager note")}</dt>
+                <dd>{a.managerComment}</dd>
+              </>
+            )}
+            {a.hrComment && (
+              <>
+                <dt>{l("Catatan HR", "HR note")}</dt>
+                <dd>{a.hrComment}</dd>
+              </>
+            )}
+          </dl>
+        )}
+        {mode && (
+          <div className="inline-panel">
+            <label className="field">
+              <span>{l("Catatan", "Note")}</span>
+              <input value={comment} onChange={(e) => setComment(e.target.value)} />
+            </label>
+            <button
+              type="button"
+              className="primary"
+              disabled={a.lines.some((x) => !scores[x.id])}
+              onClick={submit}
+            >
+              {mode === "self"
+                ? l("Kirim penilaian diri", "Submit self-assessment")
+                : l("Kirim penilaian atasan", "Submit review")}
+            </button>
+          </div>
+        )}
+        {a.state === "calibration" && hr && (
+          <div className="inline-panel">
+            <label className="field">
+              <span>{l("Skor akhir (kosong = skor atasan)", "Final score (empty = manager)")}</span>
+              <NumberInput
+                className="num"
+                inputMode="decimal"
+                value={calib.finalScore}
+                onChange={(e) => setCalib((c) => ({ ...c, finalScore: e.target.value }))}
+              />
+            </label>
+            <label className="field">
+              <span>{l("Predikat", "Rating")}</span>
+              <select
+                value={calib.rating}
+                onChange={(e) => setCalib((c) => ({ ...c, rating: e.target.value }))}
+              >
+                <option value="">{l("(dari skor)", "(from score)")}</option>
+                {["A", "B", "C", "D", "E"].map((r) => (
+                  <option key={r}>{r}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>{l("Kenaikan upah % (kosong = bawaan)", "Raise % (empty = default)")}</span>
+              <NumberInput
+                className="num"
+                inputMode="decimal"
+                value={calib.raisePercent}
+                onChange={(e) => setCalib((c) => ({ ...c, raisePercent: e.target.value }))}
+              />
+            </label>
+            <label className="field">
+              <span>{l("Catatan HR", "HR note")}</span>
+              <input
+                value={calib.comment}
+                onChange={(e) => setCalib((c) => ({ ...c, comment: e.target.value }))}
+              />
+            </label>
+            <button type="button" className="primary" onClick={calibrate}>
+              {l("Kalibrasi & selesaikan", "Calibrate & finish")}
+            </button>
+          </div>
+        )}
+        <KpiEvidence employeeId={a.employeeId} from={a.cycleStart} to={a.cycleEnd} />
+      </div>
+    </>
   );
 }

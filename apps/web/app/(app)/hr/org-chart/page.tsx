@@ -48,28 +48,30 @@ export default function OrgChartPage() {
     api<Node[]>("/hr/org-chart").then(setTree, (e) => setError(errorText(e)));
   }, []);
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>{l("Struktur Organisasi", "Org Chart")}</h1>
       </header>
-      <p className="muted">
-        {l(
-          'Disusun dari isian "Atasan" pada data karyawan aktif.',
-          'Built from the "Manager" field of active employees.',
-        )}
-      </p>
-      {error && (
-        <p className="error" role="alert">
-          {error}
+      <div className="panel">
+        <p className="muted">
+          {l(
+            'Disusun dari isian "Atasan" pada data karyawan aktif.',
+            'Built from the "Manager" field of active employees.',
+          )}
         </p>
-      )}
-      {tree && (
-        <ul className="org-tree">
-          {tree.map((n) => (
-            <Branch key={n.id} node={n} />
-          ))}
-        </ul>
-      )}
-    </div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {tree && (
+          <ul className="org-tree">
+            {tree.map((n) => (
+              <Branch key={n.id} node={n} />
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
   );
 }

@@ -146,213 +146,220 @@ export default function MyPortalPage() {
 
   if (notLinked)
     return (
-      <div className="panel narrow">
-        <h1>{l("Portal Saya", "My Portal")}</h1>
-        <p className="muted">
-          {l(
-            'Akun Anda belum terhubung dengan data karyawan. Minta HR mengisi "Akun login" pada data karyawan Anda.',
-            "Your account is not linked to an employee record yet. Ask HR to set the user account on your employee record.",
-          )}
-        </p>
-      </div>
+      <>
+        <header className="toolbar">
+          <h1>{l("Portal Saya", "My Portal")}</h1>
+        </header>
+        <div className="panel narrow">
+          <p className="muted">
+            {l(
+              'Akun Anda belum terhubung dengan data karyawan. Minta HR mengisi "Akun login" pada data karyawan Anda.',
+              "Your account is not linked to an employee record yet. Ask HR to set the user account on your employee record.",
+            )}
+          </p>
+        </div>
+      </>
     );
   if (!employee) return <p className="muted">{error ?? l("Memuat…", "Loading…")}</p>;
 
   return (
-    <div className="stack-wide">
-      <AnnouncementsFeed />
-      <section className="panel">
-        <header className="toolbar">
-          <h1>
-            {employee.name} <small className="muted">{employee.employeeNumber}</small>
-          </h1>
-          <InstallAppButton />
-          {employee.openAttendance ? (
-            <button
-              type="button"
-              className="danger"
-              onClick={() => run(() => api("/attendance/check-out", { method: "POST" }))}
-            >
-              {l("Absen pulang", "Check out")}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="primary"
-              onClick={() =>
-                run(
-                  () =>
-                    new Promise((resolve, reject) => {
-                      // Lokasi opsional: bila izin tidak dijawab/ditolak, absen tetap dikirim tanpa koordinat.
-                      let sent = false;
-                      const send = (coords?: GeolocationCoordinates) => {
-                        if (sent) return;
-                        sent = true;
-                        api("/attendance/check-in", {
-                          method: "POST",
-                          body: coords ? { latitude: coords.latitude, longitude: coords.longitude } : {},
-                        }).then(resolve, reject);
-                      };
-                      setTimeout(() => send(), 4000);
-                      if (!navigator.geolocation) return send();
-                      navigator.geolocation.getCurrentPosition(
-                        (p) => send(p.coords),
-                        () => send(),
-                        { timeout: 3000 },
-                      );
-                    }),
-                )
-              }
-            >
-              {l("Absen masuk", "Check in")}
-            </button>
-          )}
-        </header>
-        {employee.openAttendance && (
-          <p className="notice">
-            {l("Masuk sejak", "Checked in since")}{" "}
-            {new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-GB", { timeStyle: "short" }).format(
-              new Date(employee.openAttendance.checkIn),
-            )}
-          </p>
-        )}
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-      </section>
-
-      <section className="panel">
-        <h2>{l("Cuti", "Time off")}</h2>
-        <ul className="grid">
-          {leaves?.balances.map((b) => (
-            <li key={b.leaveTypeId} className="card">
-              <span>{b.leaveTypeName}</span>
-              <strong>
-                {Number(b.remaining)} / {Number(b.allocated)} {l("hari tersisa", "days left")}
-              </strong>
-              {Number(b.expiringSoon) > 0 && (
-                <small className="muted">
-                  {l(
-                    `${Number(b.expiringSoon)} hari hangus ${formatDate(b.expiringOn, locale)}`,
-                    `${Number(b.expiringSoon)} days expire ${formatDate(b.expiringOn, locale)}`,
-                  )}
-                </small>
-              )}
-            </li>
-          ))}
-        </ul>
-        <LeaveRequestForm types={types} colleagues={colleagues} onSaved={() => setVersion((v) => v + 1)} />
-        <div className="table-wrap">
-          <table>
-            <tbody>
-              {leaves?.requests.map((r) => (
-                <tr key={r.id}>
-                  <td>{r.leaveTypeName}</td>
-                  <td>
-                    {formatDate(r.dateFrom, locale)} – {formatDate(r.dateTo, locale)}
-                  </td>
-                  <td className="num">
-                    {Number(r.days)} {l("hari", "days")}
-                  </td>
-                  <td>{tx(LEAVE_STATE_LABEL[r.state]!)}</td>
-                  <td>
-                    {(r.state === "confirm" || (r.state === "approved" && r.dateFrom > businessToday())) && (
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={() => run(() => api(`/leaves/${r.id}/cancel`, { method: "POST" }))}
-                      >
-                        {l("Batalkan", "Cancel")}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <MyProfile name={employee.name} />
-      <MyContracts />
-      <MyAppraisals />
-      <section className="panel">
-        <h2>{l("Sasaran saya", "My goals")}</h2>
-        <GoalTree path="/me/goals" allowCreate={false} />
-      </section>
-      <BenefitEnrollments mine />
-      <TotalRewardsPanel mine />
-      <TeamCompensation />
-      <MyManpowerPlans />
-      <FeedbackInbox />
-      <WhosOffPanel />
-      <MyVehiclesPanel />
-      <MyBreakdownPanel />
-      <MyChecklistTasks />
-      <MyOvertime />
-      <MyAttendance />
-      <MyClaims />
-      <MyApprovalRequests />
-      <MyLoans />
-      <MyAdvances />
-      <MyAgenda />
-      <MySkills />
-      <MyAssets />
-
-      <section className="panel">
-        <h2>{l("Slip gaji", "Payslips")}</h2>
-        {slipsLocked ? (
-          <PayslipPinGate onUnlocked={() => setVersion((v) => v + 1)} />
-        ) : slips.length === 0 ? (
-          <p className="muted">{l("Belum ada slip gaji.", "No payslips yet.")}</p>
+    <>
+      <header className="toolbar">
+        <h1>
+          {employee.name} <small className="muted">{employee.employeeNumber}</small>
+        </h1>
+        <InstallAppButton />
+        {employee.openAttendance ? (
+          <button
+            type="button"
+            className="danger"
+            onClick={() => run(() => api("/attendance/check-out", { method: "POST" }))}
+          >
+            {l("Absen pulang", "Check out")}
+          </button>
         ) : (
-          <div className="table-scroll">
+          <button
+            type="button"
+            className="primary"
+            onClick={() =>
+              run(
+                () =>
+                  new Promise((resolve, reject) => {
+                    // Lokasi opsional: bila izin tidak dijawab/ditolak, absen tetap dikirim tanpa koordinat.
+                    let sent = false;
+                    const send = (coords?: GeolocationCoordinates) => {
+                      if (sent) return;
+                      sent = true;
+                      api("/attendance/check-in", {
+                        method: "POST",
+                        body: coords ? { latitude: coords.latitude, longitude: coords.longitude } : {},
+                      }).then(resolve, reject);
+                    };
+                    setTimeout(() => send(), 4000);
+                    if (!navigator.geolocation) return send();
+                    navigator.geolocation.getCurrentPosition(
+                      (p) => send(p.coords),
+                      () => send(),
+                      { timeout: 3000 },
+                    );
+                  }),
+              )
+            }
+          >
+            {l("Absen masuk", "Check in")}
+          </button>
+        )}
+      </header>
+      <div className="stack-wide">
+        <AnnouncementsFeed />
+        <section className="panel">
+          {employee.openAttendance && (
+            <p className="notice">
+              {l("Masuk sejak", "Checked in since")}{" "}
+              {new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-GB", { timeStyle: "short" }).format(
+                new Date(employee.openAttendance.checkIn),
+              )}
+            </p>
+          )}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+        </section>
+
+        <section className="panel">
+          <h2>{l("Cuti", "Time off")}</h2>
+          <ul className="grid">
+            {leaves?.balances.map((b) => (
+              <li key={b.leaveTypeId} className="card">
+                <span>{b.leaveTypeName}</span>
+                <strong>
+                  {Number(b.remaining)} / {Number(b.allocated)} {l("hari tersisa", "days left")}
+                </strong>
+                {Number(b.expiringSoon) > 0 && (
+                  <small className="muted">
+                    {l(
+                      `${Number(b.expiringSoon)} hari hangus ${formatDate(b.expiringOn, locale)}`,
+                      `${Number(b.expiringSoon)} days expire ${formatDate(b.expiringOn, locale)}`,
+                    )}
+                  </small>
+                )}
+              </li>
+            ))}
+          </ul>
+          <LeaveRequestForm types={types} colleagues={colleagues} onSaved={() => setVersion((v) => v + 1)} />
+          <div className="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <SortTh view={slipTable} col="runName">
-                    {l("Payroll", "Payroll")}
-                  </SortTh>
-                  <SortTh view={slipTable} col="paymentDate">
-                    {l("Tanggal bayar", "Payment date")}
-                  </SortTh>
-                  <SortTh view={slipTable} col="net" className="num">
-                    {l("Gaji bersih", "Net pay")}
-                  </SortTh>
-                  <th />
-                </tr>
-              </thead>
               <tbody>
-                {slipTable.rows.map((s) => (
-                  <tr key={s.id}>
-                    <td>{s.runName}</td>
-                    <td>{formatDate(s.paymentDate, locale)}</td>
-                    <td className="num">{money(s.net, locale)}</td>
+                {leaves?.requests.map((r) => (
+                  <tr key={r.id}>
+                    <td>{r.leaveTypeName}</td>
                     <td>
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={() =>
-                          run(() =>
-                            download(`/payslips/${s.id}/pdf`, `slip-${s.periodStart.slice(0, 7)}.pdf`),
-                          )
-                        }
-                      >
-                        PDF
-                      </button>
+                      {formatDate(r.dateFrom, locale)} – {formatDate(r.dateTo, locale)}
+                    </td>
+                    <td className="num">
+                      {Number(r.days)} {l("hari", "days")}
+                    </td>
+                    <td>{tx(LEAVE_STATE_LABEL[r.state]!)}</td>
+                    <td>
+                      {(r.state === "confirm" ||
+                        (r.state === "approved" && r.dateFrom > businessToday())) && (
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() => run(() => api(`/leaves/${r.id}/cancel`, { method: "POST" }))}
+                        >
+                          {l("Batalkan", "Cancel")}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        )}
-        <TablePager view={slipTable} />
-      </section>
-      <MyTaxSlips />
-      <MyChangeRequest />
-    </div>
+        </section>
+
+        <MyProfile name={employee.name} />
+        <MyContracts />
+        <MyAppraisals />
+        <section className="panel">
+          <h2>{l("Sasaran saya", "My goals")}</h2>
+          <GoalTree path="/me/goals" allowCreate={false} />
+        </section>
+        <BenefitEnrollments mine />
+        <TotalRewardsPanel mine />
+        <TeamCompensation />
+        <MyManpowerPlans />
+        <FeedbackInbox />
+        <WhosOffPanel />
+        <MyVehiclesPanel />
+        <MyBreakdownPanel />
+        <MyChecklistTasks />
+        <MyOvertime />
+        <MyAttendance />
+        <MyClaims />
+        <MyApprovalRequests />
+        <MyLoans />
+        <MyAdvances />
+        <MyAgenda />
+        <MySkills />
+        <MyAssets />
+
+        <section className="panel">
+          <h2>{l("Slip gaji", "Payslips")}</h2>
+          {slipsLocked ? (
+            <PayslipPinGate onUnlocked={() => setVersion((v) => v + 1)} />
+          ) : slips.length === 0 ? (
+            <p className="muted">{l("Belum ada slip gaji.", "No payslips yet.")}</p>
+          ) : (
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <SortTh view={slipTable} col="runName">
+                      {l("Payroll", "Payroll")}
+                    </SortTh>
+                    <SortTh view={slipTable} col="paymentDate">
+                      {l("Tanggal bayar", "Payment date")}
+                    </SortTh>
+                    <SortTh view={slipTable} col="net" className="num">
+                      {l("Gaji bersih", "Net pay")}
+                    </SortTh>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {slipTable.rows.map((s) => (
+                    <tr key={s.id}>
+                      <td>{s.runName}</td>
+                      <td>{formatDate(s.paymentDate, locale)}</td>
+                      <td className="num">{money(s.net, locale)}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() =>
+                            run(() =>
+                              download(`/payslips/${s.id}/pdf`, `slip-${s.periodStart.slice(0, 7)}.pdf`),
+                            )
+                          }
+                        >
+                          PDF
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <TablePager view={slipTable} />
+        </section>
+        <MyTaxSlips />
+        <MyChangeRequest />
+      </div>
+    </>
   );
 }

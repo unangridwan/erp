@@ -121,196 +121,201 @@ export default function LeaveBalancesPage() {
   };
 
   return (
-    <div className="stack-wide">
-      <section className="panel">
-        <header className="toolbar">
-          <h1>{l("Saldo Cuti", "Time Off Balances")}</h1>
-          <label className="field">
-            <span>{l("Per tanggal", "As of")}</span>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </label>
-          <label className="field">
-            <span>{l("Departemen", "Department")}</span>
-            <RefSelect
-              name="departmentId"
-              resource="departments"
-              display="name"
-              value={departmentId}
-              onChange={setDepartmentId}
-            />
-          </label>
-        </header>
-        <p className="muted">
-          {l(
-            "Saldo = jatah yang berlaku pada tanggal itu − cuti yang dipakai. Jatah yang kedaluwarsa paling awal (mis. sisa tahun lalu) dipakai lebih dulu. Klik angka sisa untuk melihat buku besar.",
-            "Balance = allocations valid on that date − time off taken. The allocation that expires first (e.g. last year's carry-over) is used first. Click a balance to see the ledger.",
-          )}
-        </p>
-        {error && (
-          <p className="error" role="alert">
-            {error}
+    <>
+      <header className="toolbar">
+        <h1>{l("Saldo Cuti", "Time Off Balances")}</h1>
+        <label className="field">
+          <span>{l("Per tanggal", "As of")}</span>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>{l("Departemen", "Department")}</span>
+          <RefSelect
+            name="departmentId"
+            emptyLabel={l("Semua", "All")}
+            resource="departments"
+            display="name"
+            value={departmentId}
+            onChange={setDepartmentId}
+          />
+        </label>
+      </header>
+      <div className="stack-wide">
+        <section>
+          <p className="muted">
+            {l(
+              "Saldo = jatah yang berlaku pada tanggal itu − cuti yang dipakai. Jatah yang kedaluwarsa paling awal (mis. sisa tahun lalu) dipakai lebih dulu. Klik angka sisa untuk melihat buku besar.",
+              "Balance = allocations valid on that date − time off taken. The allocation that expires first (e.g. last year's carry-over) is used first. Click a balance to see the ledger.",
+            )}
           </p>
-        )}
-        {report && <TableTools view={table} placeholder={l("Cari karyawan…", "Search employee…")} />}
-        {report && (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <SortTh view={table} col="employee">
-                    {l("Karyawan", "Employee")}
-                  </SortTh>
-                  <SortTh view={table} col="department">
-                    {l("Departemen", "Department")}
-                  </SortTh>
-                  {report.types.map((t) => (
-                    <SortTh key={t.id} view={table} col={`type:${t.id}`} className="num">
-                      {t.name}
-                    </SortTh>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {table.rows.map((r) => (
-                  <Fragment key={r.id}>
-                    <tr>
-                      <td>
-                        {r.name} <span className="muted">{r.employeeNumber}</span>
-                      </td>
-                      <td>{r.departmentName}</td>
-                      {r.balances.map((b) => (
-                        <td key={b.leaveTypeId} className="num">
-                          <button
-                            type="button"
-                            className="link"
-                            title={l(
-                              `Jatah ${n(b.allocated)}, dipakai ${n(b.taken)}`,
-                              `Allocated ${n(b.allocated)}, taken ${n(b.taken)}`,
-                            )}
-                            onClick={() => openLedger(r.id, b.leaveTypeId)}
-                          >
-                            <span className={Number(b.remaining) < 0 ? "error" : ""}>{n(b.remaining)}</span>
-                            {" / "}
-                            {n(b.allocated)}
-                          </button>
-                          {Number(b.expiringSoon) > 0 && (
-                            <div>
-                              <small className="muted">
-                                {l(
-                                  `${n(b.expiringSoon)} hangus ${formatDate(b.expiringOn, locale)}`,
-                                  `${n(b.expiringSoon)} expire ${formatDate(b.expiringOn, locale)}`,
-                                )}
-                              </small>
-                            </div>
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                    {ledger && ledger.key.startsWith(`${r.id}:`) && (
-                      <tr>
-                        <td colSpan={2 + report.types.length}>
-                          <strong>
-                            {l("Buku besar", "Ledger")} {ledger.data.leaveType.name} —{" "}
-                            {ledger.data.employee.name}
-                          </strong>
-                          <div className="table-scroll">
-                            <table>
-                              <thead>
-                                <tr>
-                                  <th>{l("Tanggal", "Date")}</th>
-                                  <th>{l("Jenis", "Kind")}</th>
-                                  <th>{l("Keterangan", "Description")}</th>
-                                  <th className="num">{l("Hari", "Days")}</th>
-                                  <th className="num">{l("Saldo berjalan", "Running")}</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {ledger.data.entries.length === 0 && (
-                                  <tr>
-                                    <td colSpan={5} className="muted">
-                                      {l("Belum ada jatah atau pemakaian.", "No allocations or usage yet.")}
-                                    </td>
-                                  </tr>
-                                )}
-                                {ledger.data.entries.map((e, i) => (
-                                  <tr key={i}>
-                                    <td>{formatDate(e.date, locale)}</td>
-                                    <td>{KIND[e.kind]}</td>
-                                    <td>{e.label}</td>
-                                    <td className="num">
-                                      {e.kind === "credit" ? "+" : "−"}
-                                      {n(e.days)}
-                                    </td>
-                                    <td className="num">{n(e.balance)}</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                ))}
-                {table.rows.length === 0 && (
-                  <tr>
-                    <td colSpan={2 + report.types.length} className="muted">
-                      {report.rows.length
-                        ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
-                        : l("Tidak ada karyawan.", "No employees.")}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {report && <TablePager view={table} />}
-      </section>
-
-      <section className="panel">
-        <h2>{l("Cuti pengganti dari lembur hari libur", "Compensatory leave from rest-day overtime")}</h2>
-        <p className="muted">
-          {l(
-            "Lembur hari istirahat/libur yang sudah disetujui (≥ 4 jam) bisa dijadikan jatah Cuti pengganti (8 jam = 1 hari, berlaku 3 bulan). Lembur yang dijadikan cuti tidak dibayar di payroll.",
-            "Approved rest-day overtime (≥ 4 hours) can become Compensatory leave (8 hours = 1 day, valid 3 months). Converted overtime is not paid in payroll.",
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
           )}
-        </p>
-        {overtimes.length === 0 ? (
-          <p className="muted">{l("Tidak ada lembur yang bisa dijadikan cuti.", "No eligible overtime.")}</p>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>{l("Karyawan", "Employee")}</th>
-                  <th>{l("Tanggal", "Date")}</th>
-                  <th className="num">{l("Jam", "Hours")}</th>
-                  <th>{l("Keterangan", "Description")}</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {overtimes.map((o) => (
-                  <tr key={o.id}>
-                    <td>{o.employeeName}</td>
-                    <td>{formatDate(o.date, locale)}</td>
-                    <td className="num">{Number(o.hours)}</td>
-                    <td>{o.description}</td>
-                    <td>
-                      {can(me.permissions, "hr.write") && (
-                        <button type="button" className="link" onClick={() => compensate(o.id)}>
-                          {l("Jadikan cuti pengganti", "Convert to leave")}
-                        </button>
-                      )}
-                    </td>
+          {report && <TableTools view={table} placeholder={l("Cari karyawan…", "Search employee…")} />}
+          {report && (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <SortTh view={table} col="employee">
+                      {l("Karyawan", "Employee")}
+                    </SortTh>
+                    <SortTh view={table} col="department">
+                      {l("Departemen", "Department")}
+                    </SortTh>
+                    {report.types.map((t) => (
+                      <SortTh key={t.id} view={table} col={`type:${t.id}`} className="num">
+                        {t.name}
+                      </SortTh>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-    </div>
+                </thead>
+                <tbody>
+                  {table.rows.map((r) => (
+                    <Fragment key={r.id}>
+                      <tr>
+                        <td>
+                          {r.name} <span className="muted">{r.employeeNumber}</span>
+                        </td>
+                        <td>{r.departmentName}</td>
+                        {r.balances.map((b) => (
+                          <td key={b.leaveTypeId} className="num">
+                            <button
+                              type="button"
+                              className="link"
+                              title={l(
+                                `Jatah ${n(b.allocated)}, dipakai ${n(b.taken)}`,
+                                `Allocated ${n(b.allocated)}, taken ${n(b.taken)}`,
+                              )}
+                              onClick={() => openLedger(r.id, b.leaveTypeId)}
+                            >
+                              <span className={Number(b.remaining) < 0 ? "error" : ""}>{n(b.remaining)}</span>
+                              {" / "}
+                              {n(b.allocated)}
+                            </button>
+                            {Number(b.expiringSoon) > 0 && (
+                              <div>
+                                <small className="muted">
+                                  {l(
+                                    `${n(b.expiringSoon)} hangus ${formatDate(b.expiringOn, locale)}`,
+                                    `${n(b.expiringSoon)} expire ${formatDate(b.expiringOn, locale)}`,
+                                  )}
+                                </small>
+                              </div>
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+                      {ledger && ledger.key.startsWith(`${r.id}:`) && (
+                        <tr>
+                          <td colSpan={2 + report.types.length}>
+                            <strong>
+                              {l("Buku besar", "Ledger")} {ledger.data.leaveType.name} —{" "}
+                              {ledger.data.employee.name}
+                            </strong>
+                            <div className="table-scroll">
+                              <table>
+                                <thead>
+                                  <tr>
+                                    <th>{l("Tanggal", "Date")}</th>
+                                    <th>{l("Jenis", "Kind")}</th>
+                                    <th>{l("Keterangan", "Description")}</th>
+                                    <th className="num">{l("Hari", "Days")}</th>
+                                    <th className="num">{l("Saldo berjalan", "Running")}</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {ledger.data.entries.length === 0 && (
+                                    <tr>
+                                      <td colSpan={5} className="muted">
+                                        {l("Belum ada jatah atau pemakaian.", "No allocations or usage yet.")}
+                                      </td>
+                                    </tr>
+                                  )}
+                                  {ledger.data.entries.map((e, i) => (
+                                    <tr key={i}>
+                                      <td>{formatDate(e.date, locale)}</td>
+                                      <td>{KIND[e.kind]}</td>
+                                      <td>{e.label}</td>
+                                      <td className="num">
+                                        {e.kind === "credit" ? "+" : "−"}
+                                        {n(e.days)}
+                                      </td>
+                                      <td className="num">{n(e.balance)}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  ))}
+                  {table.rows.length === 0 && (
+                    <tr>
+                      <td colSpan={2 + report.types.length} className="muted">
+                        {report.rows.length
+                          ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
+                          : l("Tidak ada karyawan.", "No employees.")}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {report && <TablePager view={table} />}
+        </section>
+
+        <section className="panel">
+          <h2>{l("Cuti pengganti dari lembur hari libur", "Compensatory leave from rest-day overtime")}</h2>
+          <p className="muted">
+            {l(
+              "Lembur hari istirahat/libur yang sudah disetujui (≥ 4 jam) bisa dijadikan jatah Cuti pengganti (8 jam = 1 hari, berlaku 3 bulan). Lembur yang dijadikan cuti tidak dibayar di payroll.",
+              "Approved rest-day overtime (≥ 4 hours) can become Compensatory leave (8 hours = 1 day, valid 3 months). Converted overtime is not paid in payroll.",
+            )}
+          </p>
+          {overtimes.length === 0 ? (
+            <p className="muted">
+              {l("Tidak ada lembur yang bisa dijadikan cuti.", "No eligible overtime.")}
+            </p>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{l("Karyawan", "Employee")}</th>
+                    <th>{l("Tanggal", "Date")}</th>
+                    <th className="num">{l("Jam", "Hours")}</th>
+                    <th>{l("Keterangan", "Description")}</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {overtimes.map((o) => (
+                    <tr key={o.id}>
+                      <td>{o.employeeName}</td>
+                      <td>{formatDate(o.date, locale)}</td>
+                      <td className="num">{Number(o.hours)}</td>
+                      <td>{o.description}</td>
+                      <td>
+                        {can(me.permissions, "hr.write") && (
+                          <button type="button" className="link" onClick={() => compensate(o.id)}>
+                            {l("Jadikan cuti pengganti", "Convert to leave")}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+    </>
   );
 }

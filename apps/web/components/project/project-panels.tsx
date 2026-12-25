@@ -420,7 +420,7 @@ export function TimesheetTable({
             <thead>
               <tr>
                 {selectable.length > 0 && (
-                  <th>
+                  <th className="col-check">
                     <input
                       type="checkbox"
                       aria-label={l("Pilih semua", "Select all")}
@@ -443,7 +443,7 @@ export function TimesheetTable({
               {rows.map((r) => (
                 <tr key={r.id}>
                   {selectable.length > 0 && (
-                    <td>
+                    <td className="col-check">
                       {r.state === "submitted" && (
                         <input
                           type="checkbox"
@@ -462,11 +462,11 @@ export function TimesheetTable({
                   <td>{formatDate(r.date, locale)}</td>
                   <td>{r.employeeName}</td>
                   {showProject && (
-                    <td>
+                    <td className="wrap">
                       <strong>{r.projectCode}</strong> {r.projectName}
                     </td>
                   )}
-                  <td>
+                  <td className="wrap">
                     {r.taskName ?? "—"}
                     {r.description && <small className="muted"> · {r.description}</small>}
                     {!r.billable && <small className="muted"> · {l("tidak ditagih", "non-billable")}</small>}

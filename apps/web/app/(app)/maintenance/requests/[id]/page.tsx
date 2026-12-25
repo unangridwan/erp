@@ -278,8 +278,9 @@ export default function MaintenanceRequestPage() {
       <header className="toolbar control-panel">
         <div className="cp-left">
           <nav className="breadcrumb">
-            <Link href="/maintenance/requests">{l("Permintaan Perawatan", "Maintenance Requests")}</Link> /{" "}
-            {data?.name ?? l("Baru", "New")}
+            <Link href="/maintenance/requests">{l("Permintaan Perawatan", "Maintenance Requests")}</Link>
+            <span>/</span>
+            <h1>{data?.name ?? l("Baru", "New")}</h1>
           </nav>
           {data && <StateBadge state={data.state} />}
         </div>

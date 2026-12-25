@@ -39,9 +39,11 @@ export default function DmsTrashPage() {
     <>
       <header className="toolbar control-panel">
         <div className="cp-left">
-          <h1>
-            <Link href="/dms">{l("Dokumen", "Documents")}</Link> / {l("Tempat sampah", "Trash")}
-          </h1>
+          <nav className="breadcrumb">
+            <Link href="/dms">{l("Dokumen", "Documents")}</Link>
+            <span>/</span>
+            <h1>{l("Tempat sampah", "Trash")}</h1>
+          </nav>
         </div>
       </header>
       {error && <p className="error">{error}</p>}

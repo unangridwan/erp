@@ -37,106 +37,121 @@ export default function PayrollCostPage() {
     groupBy === "branch" ? l("(tanpa cabang)", "(no branch)") : l("(tanpa departemen)", "(no department)");
 
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>{l("Biaya Tenaga Kerja", "Labour Cost")}</h1>
-        <select value={groupBy} onChange={(e) => setGroupBy(e.target.value)}>
+        <select
+          aria-label={l("Kelompokkan", "Group by")}
+          value={groupBy}
+          onChange={(e) => setGroupBy(e.target.value)}
+        >
           <option value="department">{l("Per departemen", "By department")}</option>
           <option value="branch">{l("Per cabang", "By branch")}</option>
           <option value="month">{l("Per bulan", "By month")}</option>
         </select>
-        <input type="month" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <input type="month" value={to} onChange={(e) => setTo(e.target.value)} />
+        <label className="field inline">
+          <span>{l("Dari", "From")}</span>
+          <input type="month" value={from} onChange={(e) => setFrom(e.target.value)} />
+        </label>
+        <label className="field inline">
+          <span>{l("Sampai", "To")}</span>
+          <input type="month" value={to} onChange={(e) => setTo(e.target.value)} />
+        </label>
       </header>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {report && (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>
-                  {groupBy === "month"
-                    ? l("Bulan", "Month")
-                    : groupBy === "branch"
-                      ? l("Cabang", "Branch")
-                      : l("Departemen", "Department")}
-                </th>
-                <th className="num">{l("Karyawan", "Employees")}</th>
-                <th className="num">{l("Pendapatan", "Earnings")}</th>
-                <th className="num">{l("BPJS Kesehatan (perusahaan)", "BPJS Health (employer)")}</th>
-                <th className="num">
-                  {l("BPJS Ketenagakerjaan (perusahaan)", "BPJS Employment (employer)")}
-                </th>
-                <th className="num">{l("Total biaya", "Total cost")}</th>
-                <th className="num">PPh 21</th>
-                <th className="num">{l("Gaji bersih", "Net pay")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.items.map((r) => (
-                <tr key={r.key ?? ""}>
-                  <td>
-                    <button
-                      type="button"
-                      className="link"
-                      onClick={() =>
-                        setDrill({
-                          title: r.key ?? none,
-                          body: {
-                            dataset: "payslips_history",
-                            filters: { from: `${from}-01`, to: `${to}-01`, includeCorrections: "1" },
-                            match:
-                              groupBy === "department"
-                                ? { department: r.key ?? "" }
-                                : groupBy === "branch"
-                                  ? { _branch: r.key ?? "" }
-                                  : { month: r.key ?? "" },
-                          },
-                        })
-                      }
-                    >
-                      {r.key ?? none}
-                    </button>
-                  </td>
-                  <td className="num">{r.employees}</td>
-                  <td className="num">{n(r.earnings)}</td>
-                  <td className="num">{n(r.kesEmployer)}</td>
-                  <td className="num">{n(r.tkEmployer)}</td>
-                  <td className="num">
-                    <strong>{n(r.cost)}</strong>
-                  </td>
-                  <td className="num">{n(r.pph21)}</td>
-                  <td className="num">{n(r.net)}</td>
-                </tr>
-              ))}
-              {report.items.length === 0 && (
+      <div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {report && (
+          <div className="table-wrap">
+            <table>
+              <thead>
                 <tr>
-                  <td colSpan={8} className="muted">
-                    {l("Belum ada payroll terposting pada periode ini.", "No posted payroll in this period.")}
-                  </td>
+                  <th>
+                    {groupBy === "month"
+                      ? l("Bulan", "Month")
+                      : groupBy === "branch"
+                        ? l("Cabang", "Branch")
+                        : l("Departemen", "Department")}
+                  </th>
+                  <th className="num">{l("Karyawan", "Employees")}</th>
+                  <th className="num">{l("Pendapatan", "Earnings")}</th>
+                  <th className="num">{l("BPJS Kesehatan (perusahaan)", "BPJS Health (employer)")}</th>
+                  <th className="num">
+                    {l("BPJS Ketenagakerjaan (perusahaan)", "BPJS Employment (employer)")}
+                  </th>
+                  <th className="num">{l("Total biaya", "Total cost")}</th>
+                  <th className="num">PPh 21</th>
+                  <th className="num">{l("Gaji bersih", "Net pay")}</th>
                 </tr>
-              )}
-            </tbody>
-            <tfoot>
-              <tr>
-                <th>{l("Total", "Total")}</th>
-                <th />
-                <th className="num">{n(report.totals.earnings)}</th>
-                <th className="num">{n(report.totals.kesEmployer)}</th>
-                <th className="num">{n(report.totals.tkEmployer)}</th>
-                <th className="num">{n(report.totals.cost)}</th>
-                <th className="num">{n(report.totals.pph21)}</th>
-                <th className="num">{n(report.totals.net)}</th>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      )}
-      <DatasetDrillPanel request={drill} onClose={() => setDrill(null)} />
-    </div>
+              </thead>
+              <tbody>
+                {report.items.map((r) => (
+                  <tr key={r.key ?? ""}>
+                    <td>
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() =>
+                          setDrill({
+                            title: r.key ?? none,
+                            body: {
+                              dataset: "payslips_history",
+                              filters: { from: `${from}-01`, to: `${to}-01`, includeCorrections: "1" },
+                              match:
+                                groupBy === "department"
+                                  ? { department: r.key ?? "" }
+                                  : groupBy === "branch"
+                                    ? { _branch: r.key ?? "" }
+                                    : { month: r.key ?? "" },
+                            },
+                          })
+                        }
+                      >
+                        {r.key ?? none}
+                      </button>
+                    </td>
+                    <td className="num">{r.employees}</td>
+                    <td className="num">{n(r.earnings)}</td>
+                    <td className="num">{n(r.kesEmployer)}</td>
+                    <td className="num">{n(r.tkEmployer)}</td>
+                    <td className="num">
+                      <strong>{n(r.cost)}</strong>
+                    </td>
+                    <td className="num">{n(r.pph21)}</td>
+                    <td className="num">{n(r.net)}</td>
+                  </tr>
+                ))}
+                {report.items.length === 0 && (
+                  <tr>
+                    <td colSpan={8} className="muted">
+                      {l(
+                        "Belum ada payroll terposting pada periode ini.",
+                        "No posted payroll in this period.",
+                      )}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th>{l("Total", "Total")}</th>
+                  <th />
+                  <th className="num">{n(report.totals.earnings)}</th>
+                  <th className="num">{n(report.totals.kesEmployer)}</th>
+                  <th className="num">{n(report.totals.tkEmployer)}</th>
+                  <th className="num">{n(report.totals.cost)}</th>
+                  <th className="num">{n(report.totals.pph21)}</th>
+                  <th className="num">{n(report.totals.net)}</th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
+        <DatasetDrillPanel request={drill} onClose={() => setDrill(null)} />
+      </div>
+    </>
   );
 }

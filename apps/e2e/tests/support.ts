@@ -89,13 +89,24 @@ export function samplePdf(text: string) {
  * `tenant` membuat tenant baru per tes.
  */
 export const test = base.extend<{ tenant: Tenant; problems: string[] }>({
-  problems: async ({ page }, use) => {
+  problems: async ({ page }, use, info) => {
     const problems: string[] = [];
+    const trail: string[] = [];
+    page.on("framenavigated", (f) => f === page.mainFrame() && trail.push(`buka ${f.url()}`));
+    page.on("response", (r) => {
+      if (r.url().startsWith(API)) trail.push(`${r.status()} ${r.request().method()} ${r.url()}`);
+    });
+    page.on("requestfailed", (r) => trail.push(`gagal ${r.url()} ${r.failure()?.errorText ?? ""}`));
     page.on("pageerror", (e) => problems.push(`pageerror di ${page.url()}: ${e.message}`));
     page.on("response", (r) => {
       if (r.status() >= 500) problems.push(`${r.status()} ${r.request().method()} ${r.url()}`);
     });
     await use(problems);
+    // Keadaan halaman langsung di log, agar kegagalan yang jarang muncul bisa ditelusuri tanpa mengunduh trace.
+    if (info.status !== info.expectedStatus) {
+      const text = await page.evaluate(() => document.body.innerText).catch((e: Error) => e.message);
+      console.log([`[${info.title}] ${page.url()}`, text.slice(0, 600), ...trail.slice(-30)].join("\n"));
+    }
     expect(problems, "galat halaman / API 5xx selama tes").toEqual([]);
   },
   // eslint-disable-next-line no-empty-pattern -- fixture Playwright wajib berupa destrukturisasi objek.

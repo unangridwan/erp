@@ -241,431 +241,435 @@ export default function ManpowerPlanPage() {
     }).format(v);
 
   return (
-    <div className="stack-wide">
-      <section className="panel">
-        <header className="toolbar">
-          <h1>
-            <Link href={`/hr/manpower-plans?year=${d.year}`}>Man Power Planning</Link> / {d.name}
-          </h1>
-          <span className={`pill ${planStatePill(d.state)}`}>{l(...PLAN_STATE_LABEL[d.state])}</span>
-          {editable && (
-            <>
-              <button type="button" className="primary" disabled={busy} onClick={save}>
-                {l("Simpan", "Save")}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => act(`/manpower-plans/${id}/submit`, l("MPP diajukan.", "Plan submitted."))}
-              >
-                {l("Ajukan persetujuan", "Submit for approval")}
-              </button>
-              <button type="button" className="danger" disabled={busy} onClick={remove}>
-                {l("Hapus", "Delete")}
-              </button>
-            </>
-          )}
-          {d.canEdit && d.state === "approved" && (
+    <>
+      <header className="toolbar">
+        <h1>
+          <Link href={`/hr/manpower-plans?year=${d.year}`}>Man Power Planning</Link> / {d.name}
+        </h1>
+        <span className={`pill ${planStatePill(d.state)}`}>{l(...PLAN_STATE_LABEL[d.state])}</span>
+        {editable && (
+          <>
+            <button type="button" className="primary" disabled={busy} onClick={save}>
+              {l("Simpan", "Save")}
+            </button>
             <button
               type="button"
               disabled={busy}
-              onClick={() =>
-                act(
-                  `/manpower-plans/${id}/revise`,
-                  l("MPP kembali draft untuk revisi.", "Plan reopened for revision."),
-                )
-              }
+              onClick={() => act(`/manpower-plans/${id}/submit`, l("MPP diajukan.", "Plan submitted."))}
             >
-              {l("Revisi", "Revise")}
+              {l("Ajukan persetujuan", "Submit for approval")}
             </button>
-          )}
-          {d.canEdit && (d.state === "in_approval" || (d.state === "approved" && d.canManage)) && (
-            <button
-              type="button"
-              className="danger"
-              disabled={busy}
-              onClick={async () =>
-                (await ask(
-                  l(
-                    "Batalkan MPP ini? Anggarannya akan dicabut.",
-                    "Cancel this plan? Its budget will be removed.",
-                  ),
-                )) && act(`/manpower-plans/${id}/cancel`, l("MPP dibatalkan.", "Plan cancelled."))
-              }
-            >
-              {l("Batalkan", "Cancel")}
+            <button type="button" className="danger" disabled={busy} onClick={remove}>
+              {l("Hapus", "Delete")}
             </button>
-          )}
+          </>
+        )}
+        {d.canEdit && d.state === "approved" && (
           <button
             type="button"
+            disabled={busy}
             onClick={() =>
-              download(`/manpower-plans/${id}/export`, undefined, "mpp.xlsx").catch((e: Error) =>
-                setError(e.message),
+              act(
+                `/manpower-plans/${id}/revise`,
+                l("MPP kembali draft untuk revisi.", "Plan reopened for revision."),
               )
             }
           >
-            {l("Ekspor Excel", "Export Excel")}
+            {l("Revisi", "Revise")}
           </button>
-        </header>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
         )}
-        {notice && <p className="muted">{notice}</p>}
-        {d.warnings.map((w) => (
-          <p key={w} className="error">
-            {w}
-          </p>
-        ))}
-        <p className="muted">
-          {d.department} · {d.year}
-          {d.approvalRequest && (
-            <>
-              {" · "}
-              <Link href={`/hr/approval-requests/${d.approvalRequest.id}`}>
-                {l("Permintaan persetujuan", "Approval request")} {d.approvalRequest.number}
-              </Link>
-            </>
+        {d.canEdit && (d.state === "in_approval" || (d.state === "approved" && d.canManage)) && (
+          <button
+            type="button"
+            className="danger"
+            disabled={busy}
+            onClick={async () =>
+              (await ask(
+                l(
+                  "Batalkan MPP ini? Anggarannya akan dicabut.",
+                  "Cancel this plan? Its budget will be removed.",
+                ),
+              )) && act(`/manpower-plans/${id}/cancel`, l("MPP dibatalkan.", "Plan cancelled."))
+            }
+          >
+            {l("Batalkan", "Cancel")}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() =>
+            download(`/manpower-plans/${id}/export`, undefined, "mpp.xlsx").catch((e: Error) =>
+              setError(e.message),
+            )
+          }
+        >
+          {l("Ekspor Excel", "Export Excel")}
+        </button>
+      </header>
+      <div className="stack-wide">
+        <section className="panel">
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
           )}
-          {d.state === "approved" && (
-            <>
-              {" · "}
-              <Link href={`/hr/manpower-budget`}>{l("Anggaran Tenaga Kerja", "Manpower Budget")}</Link>
-              {d.accountingBudget && (
-                <>
-                  {" · "}
-                  <Link href={`/accounting/budgets/${d.accountingBudget.id}`}>{d.accountingBudget.name}</Link>
-                </>
-              )}
-            </>
-          )}
-        </p>
-        <ul className="grid">
-          {(
-            [
-              [l("Headcount awal", "Start headcount"), String(s.startHeadcount)],
-              [l("Headcount akhir", "End headcount"), String(s.endHeadcount)],
-              [l("Tambahan", "New positions"), String(s.additions)],
-              [l("Pengganti", "Replacements"), String(s.replacements)],
-              ...(d.showCost && s.annualCost !== null
-                ? [
-                    [l("Biaya tahunan", "Annual cost"), money(s.annualCost, locale)],
-                    [l("Gaji + tunjangan + THR", "Pay + allowances + THR"), money(s.salary ?? 0, locale)],
-                    [
-                      l("BPJS perusahaan", "Employer BPJS"),
-                      money((s.bpjsKes ?? 0) + (s.bpjsTk ?? 0), locale),
-                    ],
-                  ]
-                : []),
-            ] as [string, string][]
-          ).map(([label, value]) => (
-            <li key={label} className="card">
-              <span>{label}</span>
-              <strong>{value}</strong>
-            </li>
+          {notice && <p className="muted">{notice}</p>}
+          {d.warnings.map((w) => (
+            <p key={w} className="error">
+              {w}
+            </p>
           ))}
-        </ul>
-        {editable && (
-          <div className="fields">
-            <label className="field">
-              <span>{l("Bulan THR dianggarkan", "THR month")}</span>
-              <select value={thrMonth} onChange={(e) => setThrMonth(e.target.value)}>
-                <option value="">{l("Tidak dianggarkan", "Not budgeted")}</option>
-                {months.map((m, i) => (
-                  <option key={m} value={i + 1}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>{l("Catatan", "Note")}</span>
-              <input value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} />
-            </label>
-          </div>
-        )}
-      </section>
-
-      <section className="panel proj-panel">
-        <header className="toolbar">
-          <h2>{l("Posisi", "Positions")}</h2>
+          <p className="muted">
+            {d.department} · {d.year}
+            {d.approvalRequest && (
+              <>
+                {" · "}
+                <Link href={`/hr/approval-requests/${d.approvalRequest.id}`}>
+                  {l("Permintaan persetujuan", "Approval request")} {d.approvalRequest.number}
+                </Link>
+              </>
+            )}
+            {d.state === "approved" && (
+              <>
+                {" · "}
+                <Link href={`/hr/manpower-budget`}>{l("Anggaran Tenaga Kerja", "Manpower Budget")}</Link>
+                {d.accountingBudget && (
+                  <>
+                    {" · "}
+                    <Link href={`/accounting/budgets/${d.accountingBudget.id}`}>
+                      {d.accountingBudget.name}
+                    </Link>
+                  </>
+                )}
+              </>
+            )}
+          </p>
+          <ul className="grid">
+            {(
+              [
+                [l("Headcount awal", "Start headcount"), String(s.startHeadcount)],
+                [l("Headcount akhir", "End headcount"), String(s.endHeadcount)],
+                [l("Tambahan", "New positions"), String(s.additions)],
+                [l("Pengganti", "Replacements"), String(s.replacements)],
+                ...(d.showCost && s.annualCost !== null
+                  ? [
+                      [l("Biaya tahunan", "Annual cost"), money(s.annualCost, locale)],
+                      [l("Gaji + tunjangan + THR", "Pay + allowances + THR"), money(s.salary ?? 0, locale)],
+                      [
+                        l("BPJS perusahaan", "Employer BPJS"),
+                        money((s.bpjsKes ?? 0) + (s.bpjsTk ?? 0), locale),
+                      ],
+                    ]
+                  : []),
+              ] as [string, string][]
+            ).map(([label, value]) => (
+              <li key={label} className="card">
+                <span>{label}</span>
+                <strong>{value}</strong>
+              </li>
+            ))}
+          </ul>
           {editable && (
-            <>
-              <button type="button" onClick={() => add("new")}>
-                + {l("Posisi tambahan", "New position")}
-              </button>
-              <button type="button" onClick={() => add("replacement")}>
-                + {l("Pengganti", "Replacement")}
-              </button>
-              <button type="button" onClick={() => add("existing")}>
-                + {l("Posisi terisi", "Existing")}
-              </button>
-            </>
+            <div className="fields">
+              <label className="field">
+                <span>{l("Bulan THR dianggarkan", "THR month")}</span>
+                <select value={thrMonth} onChange={(e) => setThrMonth(e.target.value)}>
+                  <option value="">{l("Tidak dianggarkan", "Not budgeted")}</option>
+                  {months.map((m, i) => (
+                    <option key={m} value={i + 1}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>{l("Catatan", "Note")}</span>
+                <input value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} />
+              </label>
+            </div>
           )}
-        </header>
-        <div className="table-wrap">
-          <table className={editable ? "mpp-lines" : undefined}>
-            <thead>
-              <tr>
-                <th>{l("Jabatan", "Job")}</th>
-                <th>{l("Golongan", "Grade")}</th>
-                <th>{l("Jenis", "Type")}</th>
-                <th className="num">{l("Jumlah", "Qty")}</th>
-                <th>{l("Mulai", "From")}</th>
-                <th>{l("Sampai", "Until")}</th>
-                {d.showCost && <th className="num">{l("Upah/bulan", "Wage/mo")}</th>}
-                {d.showCost && <th className="num">{l("Tunjangan", "Allowance")}</th>}
-                <th>{l("Alasan / diganti", "Reason / replaces")}</th>
-                {!editable && <th>{l("Realisasi", "Progress")}</th>}
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {editable && draft
-                ? draft.map((x) => (
-                    <tr key={x.key}>
-                      <td>
-                        <select
-                          aria-label={l("Jabatan", "Job")}
-                          value={x.jobId}
-                          onChange={(e) => set(x.key, { jobId: e.target.value })}
-                        >
-                          {d.options.jobs.map((j) => (
-                            <option key={j.id} value={j.id}>
-                              {j.name}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td>
-                        <select
-                          aria-label={l("Golongan", "Grade")}
-                          value={x.gradeId}
-                          onChange={(e) => set(x.key, { gradeId: e.target.value })}
-                        >
-                          <option value="">—</option>
-                          {d.options.grades.map((g) => (
-                            <option key={g.id} value={g.id}>
-                              {g.name}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td>
-                        <select
-                          aria-label={l("Jenis", "Type")}
-                          value={x.kind}
-                          onChange={(e) => set(x.key, { kind: e.target.value as Kind })}
-                        >
-                          {(Object.keys(KIND_LABEL) as Kind[]).map((k) => (
-                            <option key={k} value={k}>
-                              {l(...KIND_LABEL[k])}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td>
-                        <NumberInput
-                          aria-label={l("Jumlah", "Qty")}
-                          inputMode="numeric"
-                          className="num-input"
-                          value={x.quantity}
-                          onChange={(e) => set(x.key, { quantity: e.target.value.replace(/\D/g, "") })}
-                        />
-                      </td>
-                      <td>
-                        <select
-                          aria-label={l("Mulai", "From")}
-                          value={x.startMonth}
-                          onChange={(e) => set(x.key, { startMonth: e.target.value })}
-                        >
-                          {months.map((m, i) => (
-                            <option key={m} value={i + 1}>
-                              {m}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td>
-                        <select
-                          aria-label={l("Sampai", "Until")}
-                          value={x.endMonth}
-                          onChange={(e) => set(x.key, { endMonth: e.target.value })}
-                        >
-                          <option value="">—</option>
-                          {months.map((m, i) => (
-                            <option key={m} value={i + 1}>
-                              {m}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      {d.showCost && (
+        </section>
+
+        <section className="panel proj-panel">
+          <header className="toolbar">
+            <h2>{l("Posisi", "Positions")}</h2>
+            {editable && (
+              <>
+                <button type="button" onClick={() => add("new")}>
+                  + {l("Posisi tambahan", "New position")}
+                </button>
+                <button type="button" onClick={() => add("replacement")}>
+                  + {l("Pengganti", "Replacement")}
+                </button>
+                <button type="button" onClick={() => add("existing")}>
+                  + {l("Posisi terisi", "Existing")}
+                </button>
+              </>
+            )}
+          </header>
+          <div className="table-wrap">
+            <table className={editable ? "mpp-lines" : undefined}>
+              <thead>
+                <tr>
+                  <th>{l("Jabatan", "Job")}</th>
+                  <th>{l("Golongan", "Grade")}</th>
+                  <th>{l("Jenis", "Type")}</th>
+                  <th className="num">{l("Jumlah", "Qty")}</th>
+                  <th>{l("Mulai", "From")}</th>
+                  <th>{l("Sampai", "Until")}</th>
+                  {d.showCost && <th className="num">{l("Upah/bulan", "Wage/mo")}</th>}
+                  {d.showCost && <th className="num">{l("Tunjangan", "Allowance")}</th>}
+                  <th>{l("Alasan / diganti", "Reason / replaces")}</th>
+                  {!editable && <th>{l("Realisasi", "Progress")}</th>}
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {editable && draft
+                  ? draft.map((x) => (
+                      <tr key={x.key}>
                         <td>
-                          <NumberInput
-                            aria-label={l("Upah/bulan", "Wage/mo")}
-                            inputMode="decimal"
-                            className="num-input"
-                            value={x.monthlyWage}
-                            onChange={(e) =>
-                              set(x.key, { monthlyWage: e.target.value.replace(/[^\d.,]/g, "") })
-                            }
-                          />
-                        </td>
-                      )}
-                      {d.showCost && (
-                        <td>
-                          <NumberInput
-                            aria-label={l("Tunjangan", "Allowance")}
-                            inputMode="decimal"
-                            className="num-input"
-                            value={x.monthlyAllowance}
-                            onChange={(e) =>
-                              set(x.key, { monthlyAllowance: e.target.value.replace(/[^\d.,]/g, "") })
-                            }
-                          />
-                        </td>
-                      )}
-                      <td>
-                        {x.kind === "replacement" && (
                           <select
-                            aria-label={l("Karyawan yang diganti", "Replaced employee")}
-                            value={x.replacesEmployeeId}
-                            onChange={(e) => set(x.key, { replacesEmployeeId: e.target.value })}
+                            aria-label={l("Jabatan", "Job")}
+                            value={x.jobId}
+                            onChange={(e) => set(x.key, { jobId: e.target.value })}
                           >
-                            <option value="">{l("— karyawan diganti —", "— replaced employee —")}</option>
-                            {d.options.employees.map((e) => (
-                              <option key={e.id} value={e.id}>
-                                {e.name}
+                            {d.options.jobs.map((j) => (
+                              <option key={j.id} value={j.id}>
+                                {j.name}
                               </option>
                             ))}
                           </select>
+                        </td>
+                        <td>
+                          <select
+                            aria-label={l("Golongan", "Grade")}
+                            value={x.gradeId}
+                            onChange={(e) => set(x.key, { gradeId: e.target.value })}
+                          >
+                            <option value="">—</option>
+                            {d.options.grades.map((g) => (
+                              <option key={g.id} value={g.id}>
+                                {g.name}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          <select
+                            aria-label={l("Jenis", "Type")}
+                            value={x.kind}
+                            onChange={(e) => set(x.key, { kind: e.target.value as Kind })}
+                          >
+                            {(Object.keys(KIND_LABEL) as Kind[]).map((k) => (
+                              <option key={k} value={k}>
+                                {l(...KIND_LABEL[k])}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          <NumberInput
+                            aria-label={l("Jumlah", "Qty")}
+                            inputMode="numeric"
+                            className="num-input"
+                            value={x.quantity}
+                            onChange={(e) => set(x.key, { quantity: e.target.value.replace(/\D/g, "") })}
+                          />
+                        </td>
+                        <td>
+                          <select
+                            aria-label={l("Mulai", "From")}
+                            value={x.startMonth}
+                            onChange={(e) => set(x.key, { startMonth: e.target.value })}
+                          >
+                            {months.map((m, i) => (
+                              <option key={m} value={i + 1}>
+                                {m}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          <select
+                            aria-label={l("Sampai", "Until")}
+                            value={x.endMonth}
+                            onChange={(e) => set(x.key, { endMonth: e.target.value })}
+                          >
+                            <option value="">—</option>
+                            {months.map((m, i) => (
+                              <option key={m} value={i + 1}>
+                                {m}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        {d.showCost && (
+                          <td>
+                            <NumberInput
+                              aria-label={l("Upah/bulan", "Wage/mo")}
+                              inputMode="decimal"
+                              className="num-input"
+                              value={x.monthlyWage}
+                              onChange={(e) =>
+                                set(x.key, { monthlyWage: e.target.value.replace(/[^\d.,]/g, "") })
+                              }
+                            />
+                          </td>
                         )}
-                        <input
-                          aria-label={l("Alasan", "Reason")}
-                          placeholder={l("Alasan", "Reason")}
-                          maxLength={300}
-                          value={x.reason}
-                          onChange={(e) => set(x.key, { reason: e.target.value })}
-                        />
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="link danger"
-                          aria-label={l("Hapus baris", "Remove line")}
-                          onClick={() => setDraft((rows) => rows?.filter((r) => r.key !== x.key) ?? rows)}
-                        >
-                          ×
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                : d.lines.map((x) => (
-                    <tr key={x.id}>
-                      <td>{x.job}</td>
-                      <td>{x.grade ?? "—"}</td>
-                      <td>{l(...KIND_LABEL[x.kind])}</td>
-                      <td className="num">{x.quantity}</td>
-                      <td>{months[x.startMonth - 1]}</td>
-                      <td>{x.endMonth ? months[x.endMonth - 1] : "—"}</td>
-                      {d.showCost && <td className="num">{money(x.monthlyWage ?? 0, locale)}</td>}
-                      {d.showCost && <td className="num">{money(x.monthlyAllowance ?? 0, locale)}</td>}
-                      <td>
-                        {x.replaces && <div>{l(`Mengganti ${x.replaces}`, `Replaces ${x.replaces}`)}</div>}
-                        <span className="muted">{x.reason}</span>
-                      </td>
-                      <td>
-                        {x.realization && (
-                          <>
-                            <span className={`pill ${realizationPill(x.realization)}`}>
-                              {l(...REALIZATION_LABEL[x.realization])}
-                            </span>{" "}
-                            {x.jobOpeningId && (
-                              <span className="muted">
-                                {x.hired}/{x.quantity} · {x.applicants} {l("pelamar", "applicants")}
-                              </span>
-                            )}
-                          </>
+                        {d.showCost && (
+                          <td>
+                            <NumberInput
+                              aria-label={l("Tunjangan", "Allowance")}
+                              inputMode="decimal"
+                              className="num-input"
+                              value={x.monthlyAllowance}
+                              onChange={(e) =>
+                                set(x.key, { monthlyAllowance: e.target.value.replace(/[^\d.,]/g, "") })
+                              }
+                            />
+                          </td>
                         )}
-                      </td>
-                      <td className="actions">
-                        {x.realization && d.state === "approved" && (
-                          <>
-                            <Link href={`/hr/hiring-requests?lineId=${x.id}`}>FPK</Link>
-                            {x.jobOpeningId && (
-                              <>
-                                {" · "}
-                                <Link href={`/hr/recruitment?openingId=${x.jobOpeningId}`}>
-                                  {l("Rekrutmen", "Recruitment")}
-                                </Link>
-                              </>
-                            )}
-                            {d.canEdit && x.realization !== "fulfilled" && (
-                              <button type="button" disabled={busy} onClick={() => requestHiring(x.id)}>
-                                {l("Ajukan FPK", "Request hire")}
-                              </button>
-                            )}
-                          </>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-              {!(editable ? draft?.length : d.lines.length) && (
-                <tr>
-                  <td colSpan={11} className="muted">
-                    {l("Belum ada posisi.", "No positions yet.")}
-                  </td>
-                </tr>
+                        <td>
+                          {x.kind === "replacement" && (
+                            <select
+                              aria-label={l("Karyawan yang diganti", "Replaced employee")}
+                              value={x.replacesEmployeeId}
+                              onChange={(e) => set(x.key, { replacesEmployeeId: e.target.value })}
+                            >
+                              <option value="">{l("— karyawan diganti —", "— replaced employee —")}</option>
+                              {d.options.employees.map((e) => (
+                                <option key={e.id} value={e.id}>
+                                  {e.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          <input
+                            aria-label={l("Alasan", "Reason")}
+                            placeholder={l("Alasan", "Reason")}
+                            maxLength={300}
+                            value={x.reason}
+                            onChange={(e) => set(x.key, { reason: e.target.value })}
+                          />
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="link danger"
+                            aria-label={l("Hapus baris", "Remove line")}
+                            onClick={() => setDraft((rows) => rows?.filter((r) => r.key !== x.key) ?? rows)}
+                          >
+                            ×
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  : d.lines.map((x) => (
+                      <tr key={x.id}>
+                        <td>{x.job}</td>
+                        <td>{x.grade ?? "—"}</td>
+                        <td>{l(...KIND_LABEL[x.kind])}</td>
+                        <td className="num">{x.quantity}</td>
+                        <td>{months[x.startMonth - 1]}</td>
+                        <td>{x.endMonth ? months[x.endMonth - 1] : "—"}</td>
+                        {d.showCost && <td className="num">{money(x.monthlyWage ?? 0, locale)}</td>}
+                        {d.showCost && <td className="num">{money(x.monthlyAllowance ?? 0, locale)}</td>}
+                        <td>
+                          {x.replaces && <div>{l(`Mengganti ${x.replaces}`, `Replaces ${x.replaces}`)}</div>}
+                          <span className="muted">{x.reason}</span>
+                        </td>
+                        <td>
+                          {x.realization && (
+                            <>
+                              <span className={`pill ${realizationPill(x.realization)}`}>
+                                {l(...REALIZATION_LABEL[x.realization])}
+                              </span>{" "}
+                              {x.jobOpeningId && (
+                                <span className="muted">
+                                  {x.hired}/{x.quantity} · {x.applicants} {l("pelamar", "applicants")}
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </td>
+                        <td className="actions">
+                          {x.realization && d.state === "approved" && (
+                            <>
+                              <Link href={`/hr/hiring-requests?lineId=${x.id}`}>FPK</Link>
+                              {x.jobOpeningId && (
+                                <>
+                                  {" · "}
+                                  <Link href={`/hr/recruitment?openingId=${x.jobOpeningId}`}>
+                                    {l("Rekrutmen", "Recruitment")}
+                                  </Link>
+                                </>
+                              )}
+                              {d.canEdit && x.realization !== "fulfilled" && (
+                                <button type="button" disabled={busy} onClick={() => requestHiring(x.id)}>
+                                  {l("Ajukan FPK", "Request hire")}
+                                </button>
+                              )}
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                {!(editable ? draft?.length : d.lines.length) && (
+                  <tr>
+                    <td colSpan={11} className="muted">
+                      {l("Belum ada posisi.", "No positions yet.")}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          {editable && (
+            <p className="muted">
+              {l(
+                "Posisi terisi = karyawan yang sudah ada (diisi otomatis dari data karyawan). Tambahan menambah headcount mulai bulan yang dipilih; pengganti mengisi posisi karyawan keluar tanpa menambah headcount. Simpan sebelum mengajukan.",
+                "Existing = current employees (prefilled). New adds headcount from the chosen month; replacement fills a leaver's seat without adding headcount. Save before submitting.",
               )}
-            </tbody>
-          </table>
-        </div>
-        {editable && (
-          <p className="muted">
-            {l(
-              "Posisi terisi = karyawan yang sudah ada (diisi otomatis dari data karyawan). Tambahan menambah headcount mulai bulan yang dipilih; pengganti mengisi posisi karyawan keluar tanpa menambah headcount. Simpan sebelum mengajukan.",
-              "Existing = current employees (prefilled). New adds headcount from the chosen month; replacement fills a leaver's seat without adding headcount. Save before submitting.",
-            )}
-          </p>
-        )}
-      </section>
-
-      <div className="grid-2">
-        <section className="panel">
-          <h2>{l("Headcount per bulan", "Headcount by month")}</h2>
-          <BarChart
-            ariaLabel={l("Rencana headcount per bulan", "Planned headcount by month")}
-            labels={months}
-            series={[{ key: "hc", label: "Headcount", slot: 1, values: s.months.map((m) => m.headcount) }]}
-          />
+            </p>
+          )}
         </section>
-        {d.showCost && (
+
+        <div className="grid-2">
           <section className="panel">
-            <h2>{l("Biaya per bulan", "Cost by month")}</h2>
+            <h2>{l("Headcount per bulan", "Headcount by month")}</h2>
             <BarChart
-              ariaLabel={l("Rencana biaya per bulan", "Planned cost by month")}
+              ariaLabel={l("Rencana headcount per bulan", "Planned headcount by month")}
               labels={months}
-              format={compact}
-              series={[
-                {
-                  key: "salary",
-                  label: l("Gaji + tunjangan + THR", "Pay + allowances + THR"),
-                  slot: 1,
-                  values: s.months.map((m) => m.salary ?? 0),
-                },
-                {
-                  key: "bpjs",
-                  label: l("BPJS perusahaan", "Employer BPJS"),
-                  slot: 2,
-                  values: s.months.map((m) => (m.bpjsKes ?? 0) + (m.bpjsTk ?? 0)),
-                },
-              ]}
+              series={[{ key: "hc", label: "Headcount", slot: 1, values: s.months.map((m) => m.headcount) }]}
             />
           </section>
-        )}
+          {d.showCost && (
+            <section className="panel">
+              <h2>{l("Biaya per bulan", "Cost by month")}</h2>
+              <BarChart
+                ariaLabel={l("Rencana biaya per bulan", "Planned cost by month")}
+                labels={months}
+                format={compact}
+                series={[
+                  {
+                    key: "salary",
+                    label: l("Gaji + tunjangan + THR", "Pay + allowances + THR"),
+                    slot: 1,
+                    values: s.months.map((m) => m.salary ?? 0),
+                  },
+                  {
+                    key: "bpjs",
+                    label: l("BPJS perusahaan", "Employer BPJS"),
+                    slot: 2,
+                    values: s.months.map((m) => (m.bpjsKes ?? 0) + (m.bpjsTk ?? 0)),
+                  },
+                ]}
+              />
+            </section>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

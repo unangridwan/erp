@@ -82,6 +82,7 @@ export default function KioskPage() {
 
   return (
     <div className="kiosk">
+      {!result && <h1 className="sr-only">{l("Mode Kiosk Absensi", "Attendance Kiosk")}</h1>}
       <div className="kiosk-clock">
         <strong>{fmt(now, { timeStyle: "medium" })}</strong>
         <span>{fmt(now, { dateStyle: "full" })}</span>

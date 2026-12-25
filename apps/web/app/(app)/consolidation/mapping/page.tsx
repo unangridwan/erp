@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMe } from "../../../../components/me-context";
 import { api, latest } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
-import { can } from "../../../../lib/resources";
+import { ACCOUNT_TYPES, can } from "../../../../lib/resources";
 
 interface Row {
   accountId: string;
@@ -23,7 +23,11 @@ interface GroupAccount {
 /** Pemetaan bagan akun tiap perusahaan ke bagan akun grup (dasar kertas kerja konsolidasi). */
 export default function ConsolidationMappingPage() {
   const me = useMe();
-  const { l } = useI18n();
+  const { l, tx } = useI18n();
+  const typeLabel = (t: string) => {
+    const known = ACCOUNT_TYPES.find(([k]) => k === t);
+    return known ? tx(known[1]) : t;
+  };
   const manage = can(me.permissions, "consolidation.manage");
   const [companyId, setCompanyId] = useState(me.activeCompanyId);
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -192,7 +196,7 @@ export default function ConsolidationMappingPage() {
                     <td>
                       {r.code} {r.name}
                     </td>
-                    <td className="muted">{r.accountType}</td>
+                    <td className="muted">{typeLabel(r.accountType)}</td>
                     <td>
                       {manage ? (
                         <select
@@ -217,7 +221,7 @@ export default function ConsolidationMappingPage() {
                           title={l("Tipe akun berbeda", "Account type differs")}
                         >
                           {" "}
-                          ⚠ {g.accountType}
+                          ⚠ {typeLabel(g.accountType)}
                         </span>
                       )}
                     </td>

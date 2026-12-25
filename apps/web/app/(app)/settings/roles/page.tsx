@@ -56,12 +56,12 @@ export default function RolesPage() {
   return (
     <>
       <header className="toolbar">
+        <h1>{l("Peran & Hak Akses", "Roles & Permissions")}</h1>
         {can(me.permissions, "role.manage") && (
           <Link className="button primary" href="/settings/roles/new">
             {l("Peran baru", "New role")}
           </Link>
         )}
-        <h1>{l("Peran & Hak Akses", "Roles & Permissions")}</h1>
       </header>
       <p className="muted">
         {l(

@@ -200,10 +200,7 @@ export default function AlertSettingsPage() {
                           })
                         }
                       />
-                      <span>
-                        {l(...RECIPIENT[rc])}
-                        {rc === "role" && <code className="muted small"> {r.rolePermission}</code>}
-                      </span>
+                      <span>{l(...RECIPIENT[rc])}</span>
                     </label>
                   ))}
                 </fieldset>

@@ -418,41 +418,47 @@ export function CompanyCalendar({ manage }: { manage: boolean }) {
         </form>
       )}
       <div className="cal-grid" role="grid" aria-label={monthLabel}>
-        {weekdays.map((w) => (
-          <div key={w} className="cal-head" role="columnheader">
-            {w}
+        <div role="row" className="cal-week">
+          {weekdays.map((w) => (
+            <div key={w} className="cal-head" role="columnheader">
+              {w}
+            </div>
+          ))}
+        </div>
+        {Array.from({ length: Math.ceil(days.length / 7) }, (_, w) => (
+          <div key={w} role="row" className="cal-week">
+            {days.slice(w * 7, w * 7 + 7).map((d) => {
+              const dayItems = items.filter((it) => covers(it, d));
+              return (
+                <div
+                  key={d}
+                  role="gridcell"
+                  className={`cal-cell${d.startsWith(month) ? "" : " out"}${d === today ? " today" : ""}${dayItems.some((x) => x.kind === "holiday") ? " holiday" : ""}`}
+                >
+                  <span className="cal-day">{Number(d.slice(8))}</span>
+                  {dayItems.slice(0, 4).map((it, i) => (
+                    <button
+                      key={`${it.kind}-${it.id ?? it.title}-${i}`}
+                      type="button"
+                      className={`cal-chip ${KIND[it.kind][2]}`}
+                      title={[it.time, it.title, it.detail].filter(Boolean).join(" · ")}
+                      disabled={!(manage && it.id)}
+                      onClick={() => it.id && void edit(it.id)}
+                    >
+                      {it.kind === "birthday" ? "🎂 " : it.kind === "anniversary" ? "★ " : ""}
+                      {it.title}
+                    </button>
+                  ))}
+                  {dayItems.length > 4 && (
+                    <small className="muted">
+                      +{dayItems.length - 4} {l("lagi", "more")}
+                    </small>
+                  )}
+                </div>
+              );
+            })}
           </div>
         ))}
-        {days.map((d) => {
-          const dayItems = items.filter((it) => covers(it, d));
-          return (
-            <div
-              key={d}
-              role="gridcell"
-              className={`cal-cell${d.startsWith(month) ? "" : " out"}${d === today ? " today" : ""}${dayItems.some((x) => x.kind === "holiday") ? " holiday" : ""}`}
-            >
-              <span className="cal-day">{Number(d.slice(8))}</span>
-              {dayItems.slice(0, 4).map((it, i) => (
-                <button
-                  key={`${it.kind}-${it.id ?? it.title}-${i}`}
-                  type="button"
-                  className={`cal-chip ${KIND[it.kind][2]}`}
-                  title={[it.time, it.title, it.detail].filter(Boolean).join(" · ")}
-                  disabled={!(manage && it.id)}
-                  onClick={() => it.id && void edit(it.id)}
-                >
-                  {it.kind === "birthday" ? "🎂 " : it.kind === "anniversary" ? "★ " : ""}
-                  {it.title}
-                </button>
-              ))}
-              {dayItems.length > 4 && (
-                <small className="muted">
-                  +{dayItems.length - 4} {l("lagi", "more")}
-                </small>
-              )}
-            </div>
-          );
-        })}
       </div>
       {/* Ponsel: daftar per tanggal (grid disembunyikan lewat CSS). */}
       <div className="cal-agenda">

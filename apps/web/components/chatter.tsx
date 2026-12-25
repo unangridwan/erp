@@ -25,6 +25,9 @@ interface Person {
   department: string | null;
 }
 
+/** Aktivitas terbaru yang langsung tampil; sisanya lewat tombol agar halaman tidak memanjang. */
+const RECENT = 10;
+
 /**
  * Riwayat dokumen (mirip chatter Odoo): komentar & diskusi dengan @mention (yang disebut, pemilik dokumen, dan peserta
  * diskusi mendapat notifikasi) berurutan bersama riwayat perubahan & catatan sistem.
@@ -46,6 +49,7 @@ export function Chatter(props: {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [tick, setTick] = useState(0);
   const [onlyMessages, setOnlyMessages] = useState(false);
+  const [limit, setLimit] = useState(RECENT);
 
   useEffect(() => {
     api<Entry[]>(`/activity/${model}/${id}`)
@@ -81,7 +85,7 @@ export function Chatter(props: {
       )}
       {shown.length === 0 && <p className="muted">{t("chatter.empty")}</p>}
       <ol>
-        {shown.map((e) =>
+        {shown.slice(0, limit).map((e) =>
           e.action === "message" ? (
             <li
               key={e.id}
@@ -127,6 +131,11 @@ export function Chatter(props: {
           ),
         )}
       </ol>
+      {shown.length > limit && (
+        <button type="button" className="link" onClick={() => setLimit(Infinity)}>
+          {l(`Tampilkan ${shown.length - limit} aktivitas lainnya`, `Show ${shown.length - limit} more`)}
+        </button>
+      )}
     </aside>
   );
 }

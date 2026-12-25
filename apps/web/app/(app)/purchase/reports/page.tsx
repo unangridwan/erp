@@ -43,8 +43,14 @@ export default function PurchaseReportPage() {
     <>
       <header className="toolbar">
         <h1>{l("Analisis Pembelian", "Purchase Analysis")}</h1>
-        <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <label className="field inline">
+          <span>{l("Dari", "From")}</span>
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        </label>
+        <label className="field inline">
+          <span>{l("Sampai", "To")}</span>
+          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        </label>
       </header>
       <div role="tablist" className="tabs">
         {GROUPS.map((g) => (

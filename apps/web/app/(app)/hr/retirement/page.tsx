@@ -179,211 +179,213 @@ export default function RetirementPage() {
   );
 
   return (
-    <div className="stack-wide">
-      <section className="panel">
-        <header className="toolbar">
-          <h1>{l("Usia Pensiun", "Retirement Age")}</h1>
-        </header>
-        <p className="muted">
-          {l(
-            "Kebijakan usia pensiun perusahaan aktif (sesuai Peraturan Perusahaan/PKB). Urutan yang berlaku: usia khusus karyawan (di data karyawan) → jabatan → golongan → departemen → usia bawaan. Kontrak tidak bisa melewati tanggal pensiun; karyawan yang mendekati pensiun muncul di Pengingat HR.",
-            "Retirement policy of the active company (per company regulation/CLA). Precedence: employee-specific age (on the employee) → job position → grade → department → default age. Contracts cannot run past the retirement date; employees nearing retirement appear in HR Reminders.",
-          )}
-        </p>
-        {error && (
-          <p className="error" role="alert">
-            {error}
+    <>
+      <header className="toolbar">
+        <h1>{l("Usia Pensiun", "Retirement Age")}</h1>
+      </header>
+      <div className="stack-wide">
+        <section>
+          <p className="muted">
+            {l(
+              "Kebijakan usia pensiun perusahaan aktif (sesuai Peraturan Perusahaan/PKB). Urutan yang berlaku: usia khusus karyawan (di data karyawan) → jabatan → golongan → departemen → usia bawaan. Kontrak tidak bisa melewati tanggal pensiun; karyawan yang mendekati pensiun muncul di Pengingat HR.",
+              "Retirement policy of the active company (per company regulation/CLA). Precedence: employee-specific age (on the employee) → job position → grade → department → default age. Contracts cannot run past the retirement date; employees nearing retirement appear in HR Reminders.",
+            )}
           </p>
-        )}
-        {notice && <p className="success">{notice}</p>}
-        {policy && (
-          <>
-            <fieldset className="fields" disabled={!manage || busy}>
-              <label className="field">
-                <span>{l("Usia pensiun bawaan (tahun) *", "Default retirement age (years) *")}</span>
-                <NumberInput
-                  min={40}
-                  max={80}
-                  value={policy.retirementAge}
-                  onChange={(e) => set("retirementAge", e.target.value)}
-                />
-                {fe("retirementAge")}
-              </label>
-              <label className="field">
-                <span>{l("Tanggal pensiun jatuh pada", "Retirement date falls on")}</span>
-                <select
-                  value={policy.dateRule}
-                  onChange={(e) => set("dateRule", e.target.value as RetirementDateRule)}
-                >
-                  {Object.entries(RETIREMENT_DATE_RULE_LABEL).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {l(...v)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                <span>{l("Pengingat HR (bulan sebelumnya)", "HR reminder (months before)")}</span>
-                <NumberInput
-                  min={0}
-                  max={60}
-                  value={policy.reminderMonths}
-                  onChange={(e) => set("reminderMonths", e.target.value)}
-                />
-                {fe("reminderMonths")}
-              </label>
-            </fieldset>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {notice && <p className="success">{notice}</p>}
+          {policy && (
+            <>
+              <fieldset className="fields" disabled={!manage || busy}>
+                <label className="field">
+                  <span>{l("Usia pensiun bawaan (tahun) *", "Default retirement age (years) *")}</span>
+                  <NumberInput
+                    min={40}
+                    max={80}
+                    value={policy.retirementAge}
+                    onChange={(e) => set("retirementAge", e.target.value)}
+                  />
+                  {fe("retirementAge")}
+                </label>
+                <label className="field">
+                  <span>{l("Tanggal pensiun jatuh pada", "Retirement date falls on")}</span>
+                  <select
+                    value={policy.dateRule}
+                    onChange={(e) => set("dateRule", e.target.value as RetirementDateRule)}
+                  >
+                    {Object.entries(RETIREMENT_DATE_RULE_LABEL).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {l(...v)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>{l("Pengingat HR (bulan sebelumnya)", "HR reminder (months before)")}</span>
+                  <NumberInput
+                    min={0}
+                    max={60}
+                    value={policy.reminderMonths}
+                    onChange={(e) => set("reminderMonths", e.target.value)}
+                  />
+                  {fe("reminderMonths")}
+                </label>
+              </fieldset>
 
-            <h2>{l("Pengecualian", "Exceptions")}</h2>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>{l("Berlaku untuk", "Applies to")}</th>
-                    <th>{l("Jabatan / golongan / departemen", "Job / grade / department")}</th>
-                    <th className="num">{l("Usia pensiun", "Retirement age")}</th>
-                    <th>{l("Catatan", "Note")}</th>
-                    {manage && <th />}
-                  </tr>
-                </thead>
-                <tbody>
-                  {policy.rules.map((r, i) => (
-                    <tr key={i}>
-                      <td>
-                        <select
-                          value={r.kind}
-                          disabled={!manage}
-                          aria-label={l("Berlaku untuk", "Applies to")}
-                          onChange={(e) =>
-                            setRule(i, { kind: e.target.value as RetirementRuleKind, refId: "" })
-                          }
-                        >
-                          {Object.entries(RETIREMENT_RULE_KIND_LABEL).map(([k, v]) => (
-                            <option key={k} value={k}>
-                              {l(...v)}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td>
-                        {manage ? (
-                          <RefSelect
-                            key={r.kind}
-                            name={`rules.${i}.refId`}
-                            resource={REF_RESOURCE[r.kind]}
-                            display="name"
-                            value={r.refId}
-                            onChange={(v) => setRule(i, { refId: v })}
-                          />
-                        ) : (
-                          r.refName
-                        )}
-                        {fe(`rules.${i}.refId`)}
-                      </td>
-                      <td className="num">
-                        <NumberInput
-                          min={40}
-                          max={80}
-                          className="num"
-                          style={{ maxWidth: 90 }}
-                          disabled={!manage}
-                          aria-label={l("Usia pensiun", "Retirement age")}
-                          value={r.retirementAge}
-                          onChange={(e) => setRule(i, { retirementAge: e.target.value })}
-                        />
-                        {fe(`rules.${i}.retirementAge`)}
-                      </td>
-                      <td>
-                        <input
-                          value={r.note ?? ""}
-                          maxLength={300}
-                          disabled={!manage}
-                          aria-label={l("Catatan", "Note")}
-                          onChange={(e) => setRule(i, { note: e.target.value })}
-                        />
-                      </td>
-                      {manage && (
+              <h2>{l("Pengecualian", "Exceptions")}</h2>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{l("Berlaku untuk", "Applies to")}</th>
+                      <th>{l("Jabatan / golongan / departemen", "Job / grade / department")}</th>
+                      <th className="num">{l("Usia pensiun", "Retirement age")}</th>
+                      <th>{l("Catatan", "Note")}</th>
+                      {manage && <th />}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {policy.rules.map((r, i) => (
+                      <tr key={i}>
                         <td>
-                          <button
-                            type="button"
-                            className="link danger"
-                            onClick={() =>
-                              setPolicy((p) => (p ? { ...p, rules: p.rules.filter((_, j) => j !== i) } : p))
+                          <select
+                            value={r.kind}
+                            disabled={!manage}
+                            aria-label={l("Berlaku untuk", "Applies to")}
+                            onChange={(e) =>
+                              setRule(i, { kind: e.target.value as RetirementRuleKind, refId: "" })
                             }
                           >
-                            {l("Hapus", "Remove")}
-                          </button>
+                            {Object.entries(RETIREMENT_RULE_KIND_LABEL).map(([k, v]) => (
+                              <option key={k} value={k}>
+                                {l(...v)}
+                              </option>
+                            ))}
+                          </select>
                         </td>
-                      )}
-                    </tr>
-                  ))}
-                  {policy.rules.length === 0 && (
-                    <tr>
-                      <td colSpan={manage ? 5 : 4} className="muted">
-                        {l(
-                          "Belum ada pengecualian — semua karyawan memakai usia pensiun bawaan.",
-                          "No exceptions — every employee uses the default retirement age.",
+                        <td>
+                          {manage ? (
+                            <RefSelect
+                              key={r.kind}
+                              name={`rules.${i}.refId`}
+                              resource={REF_RESOURCE[r.kind]}
+                              display="name"
+                              value={r.refId}
+                              onChange={(v) => setRule(i, { refId: v })}
+                            />
+                          ) : (
+                            r.refName
+                          )}
+                          {fe(`rules.${i}.refId`)}
+                        </td>
+                        <td className="num">
+                          <NumberInput
+                            min={40}
+                            max={80}
+                            className="num"
+                            style={{ maxWidth: 90 }}
+                            disabled={!manage}
+                            aria-label={l("Usia pensiun", "Retirement age")}
+                            value={r.retirementAge}
+                            onChange={(e) => setRule(i, { retirementAge: e.target.value })}
+                          />
+                          {fe(`rules.${i}.retirementAge`)}
+                        </td>
+                        <td>
+                          <input
+                            value={r.note ?? ""}
+                            maxLength={300}
+                            disabled={!manage}
+                            aria-label={l("Catatan", "Note")}
+                            onChange={(e) => setRule(i, { note: e.target.value })}
+                          />
+                        </td>
+                        {manage && (
+                          <td>
+                            <button
+                              type="button"
+                              className="link danger"
+                              onClick={() =>
+                                setPolicy((p) => (p ? { ...p, rules: p.rules.filter((_, j) => j !== i) } : p))
+                              }
+                            >
+                              {l("Hapus", "Remove")}
+                            </button>
+                          </td>
                         )}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            {manage && (
-              <div className="row-actions">
-                <button
-                  type="button"
-                  onClick={() =>
-                    set("rules", [
-                      ...policy.rules,
-                      { kind: "job", refId: "", retirementAge: policy.retirementAge, note: "" },
-                    ])
-                  }
-                >
-                  {l("Tambah pengecualian", "Add exception")}
-                </button>
-                <button type="button" className="primary" disabled={busy} onClick={save}>
-                  {l("Simpan", "Save")}
-                </button>
+                      </tr>
+                    ))}
+                    {policy.rules.length === 0 && (
+                      <tr>
+                        <td colSpan={manage ? 5 : 4} className="muted">
+                          {l(
+                            "Belum ada pengecualian — semua karyawan memakai usia pensiun bawaan.",
+                            "No exceptions — every employee uses the default retirement age.",
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
-            )}
-          </>
-        )}
-      </section>
+              {manage && (
+                <div className="row-actions">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      set("rules", [
+                        ...policy.rules,
+                        { kind: "job", refId: "", retirementAge: policy.retirementAge, note: "" },
+                      ])
+                    }
+                  >
+                    {l("Tambah pengecualian", "Add exception")}
+                  </button>
+                  <button type="button" className="primary" disabled={busy} onClick={save}>
+                    {l("Simpan", "Save")}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </section>
 
-      <section className="panel">
-        <header className="toolbar">
-          <h2>{l("Akan pensiun", "Upcoming retirements")}</h2>
-          <select
-            value={months}
-            onChange={(e) => setMonths(e.target.value)}
-            aria-label={l("Rentang", "Range")}
-          >
-            {["6", "12", "24", "60"].map((m) => (
-              <option key={m} value={m}>
-                {l(`${m} bulan ke depan`, `Next ${m} months`)}
-              </option>
-            ))}
-          </select>
-        </header>
-        {upcoming ? (
-          <DataTable
-            rows={upcoming}
-            columns={columns}
-            storageKey="retirement-upcoming"
-            rowKey={(r) => r.employeeId}
-            defaultSort={{ key: "date", dir: "asc" }}
-            searchPlaceholder={l("Cari karyawan…", "Search employee…")}
-            empty={l(
-              "Tidak ada karyawan yang pensiun pada rentang ini (karyawan tanpa tanggal lahir tidak dihitung).",
-              "No employees retire in this range (employees without a birth date are not counted).",
-            )}
-          />
-        ) : (
-          <p className="muted">{l("Memuat…", "Loading…")}</p>
-        )}
-      </section>
-    </div>
+        <section className="panel">
+          <header className="toolbar">
+            <h2>{l("Akan pensiun", "Upcoming retirements")}</h2>
+            <select
+              value={months}
+              onChange={(e) => setMonths(e.target.value)}
+              aria-label={l("Rentang", "Range")}
+            >
+              {["6", "12", "24", "60"].map((m) => (
+                <option key={m} value={m}>
+                  {l(`${m} bulan ke depan`, `Next ${m} months`)}
+                </option>
+              ))}
+            </select>
+          </header>
+          {upcoming ? (
+            <DataTable
+              rows={upcoming}
+              columns={columns}
+              storageKey="retirement-upcoming"
+              rowKey={(r) => r.employeeId}
+              defaultSort={{ key: "date", dir: "asc" }}
+              searchPlaceholder={l("Cari karyawan…", "Search employee…")}
+              empty={l(
+                "Tidak ada karyawan yang pensiun pada rentang ini (karyawan tanpa tanggal lahir tidak dihitung).",
+                "No employees retire in this range (employees without a birth date are not counted).",
+              )}
+            />
+          ) : (
+            <p className="muted">{l("Memuat…", "Loading…")}</p>
+          )}
+        </section>
+      </div>
+    </>
   );
 }

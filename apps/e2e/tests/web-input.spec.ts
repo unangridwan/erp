@@ -10,15 +10,39 @@ test("angka format Indonesia tersimpan benar di form produk", async ({ page, ten
   const price = page.locator('input[name="salePrice"]');
   await price.fill("15.000");
   await price.blur();
-  await expect(price).toHaveValue("15000");
+  await expect(price).toHaveValue("15.000");
   await page.getByRole("button", { name: "Simpan", exact: true }).first().click();
   const saved = () => tenant.call<{ salePrice: string }>(`/products/${s.product}`).then((p) => p.salePrice);
   await expect.poll(async () => Number(await saved())).toBe(15000);
   await price.fill("1.250.500,75");
   await price.blur();
-  await expect(price).toHaveValue("1250500,75");
+  await expect(price).toHaveValue("1.250.500,75");
   await page.getByRole("button", { name: "Simpan", exact: true }).first().click();
   await expect.poll(async () => Number(await saved())).toBe(1250500.75);
+  // Pindah dengan Tab memilih seluruh isi: ketikan baru mengganti angka lama, bukan menempel padanya.
+  await price.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(price).toBeFocused();
+  await page.keyboard.type("275000");
+  await expect(price).toHaveValue("275000");
+  await price.blur();
+  await expect(price).toHaveValue("275.000");
+  // Klik lalu tambah satu angka di akhir.
+  await price.click();
+  await page.keyboard.press("End");
+  await page.keyboard.type("0");
+  await price.blur();
+  await expect(price).toHaveValue("2.750.000");
+  // Menyunting di tengah: hapus "5" pada "2.750.000".
+  await price.click();
+  await page.keyboard.press("Home");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Backspace");
+  await expect(price).toHaveValue("270000");
+  await page.keyboard.type("1");
+  await expect(price).toHaveValue("2710000");
+  await price.blur();
+  await expect(price).toHaveValue("2.710.000");
   // Bukan angka: form tidak terkirim.
   await price.fill("seribu");
   await expect(price).toHaveAttribute("aria-invalid", "true");

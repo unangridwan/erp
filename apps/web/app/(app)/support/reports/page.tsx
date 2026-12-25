@@ -54,6 +54,7 @@ export default function SupportReportsPage() {
   const counts = (title: string, map: Record<string, number>, labels: Record<string, [string, string]>) => (
     <section className="panel">
       <h2>{title}</h2>
+      {Object.keys(map).length === 0 && <p className="muted">{l("Belum ada tiket.", "No tickets yet.")}</p>}
       <table>
         <tbody>
           {Object.entries(map)
@@ -98,6 +99,13 @@ export default function SupportReportsPage() {
                 <td className="num">{g.avgSatisfaction === null ? "—" : `${g.avgSatisfaction} / 5`}</td>
               </tr>
             ))}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={8} className="muted">
+                  {l("Belum ada tiket pada periode ini.", "No tickets in this period.")}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

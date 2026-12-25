@@ -197,7 +197,9 @@ export default function QualityCheckPage() {
       <header className="toolbar control-panel">
         <div className="cp-left">
           <nav className="breadcrumb">
-            <Link href="/quality/checks">{l("Pemeriksaan Mutu", "Quality Checks")}</Link> / {d.name}
+            <Link href="/quality/checks">{l("Pemeriksaan Mutu", "Quality Checks")}</Link>
+            <span>/</span>
+            <h1>{d.name}</h1>
           </nav>
           <QualityBadge state={d.state} />
         </div>

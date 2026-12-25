@@ -136,266 +136,189 @@ function HrAnalytics() {
   const s = d?.summary;
 
   return (
-    <div className="stack-wide">
-      <section className="panel">
-        <header className="toolbar">
-          <h1>{l("Dashboard & Analitik SDM", "HR Dashboard & Analytics")}</h1>
-          <select
-            value={year}
-            onChange={(e) => setYear(Number(e.target.value))}
-            aria-label={l("Tahun", "Year")}
+    <>
+      <header className="toolbar">
+        <h1>{l("Dashboard & Analitik SDM", "HR Dashboard & Analytics")}</h1>
+        <select
+          value={year}
+          onChange={(e) => setYear(Number(e.target.value))}
+          aria-label={l("Tahun", "Year")}
+        >
+          {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map((y) => (
+            <option key={y}>{y}</option>
+          ))}
+        </select>
+        {tab === "analytics" && (
+          <label className="field">
+            <span>{l("Departemen", "Department")}</span>
+            <RefSelect
+              name="departmentId"
+              emptyLabel={l("Semua", "All")}
+              resource="departments"
+              display="name"
+              value={departmentId}
+              onChange={setDepartmentId}
+            />
+          </label>
+        )}
+        {tab === "analytics" && (
+          <button
+            type="button"
+            onClick={() =>
+              download(`/hr/analytics?${query}&format=xlsx`, undefined, `analitik-sdm-${year}.xlsx`).catch(
+                (e: Error) => setError(e.message),
+              )
+            }
           >
-            {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map((y) => (
-              <option key={y}>{y}</option>
-            ))}
-          </select>
-          {tab === "analytics" && (
-            <label className="field">
-              <span>{l("Departemen", "Department")}</span>
-              <RefSelect
-                name="departmentId"
-                resource="departments"
-                display="name"
-                value={departmentId}
-                onChange={setDepartmentId}
-              />
-            </label>
-          )}
-          {tab === "analytics" && (
+            {l("Ekspor Excel", "Export Excel")}
+          </button>
+        )}
+      </header>
+      <div className="stack-wide">
+        <section className="panel">
+          <nav className="tabs" role="tablist">
             <button
-              type="button"
-              onClick={() =>
-                download(`/hr/analytics?${query}&format=xlsx`, undefined, `analitik-sdm-${year}.xlsx`).catch(
-                  (e: Error) => setError(e.message),
-                )
-              }
+              role="tab"
+              aria-selected={tab === "analytics"}
+              className={tab === "analytics" ? "active" : ""}
+              onClick={() => setTab("analytics")}
             >
-              {l("Ekspor Excel", "Export Excel")}
+              {l("Analitik tenaga kerja", "Workforce analytics")}
             </button>
-          )}
-        </header>
-        <nav className="tabs" role="tablist">
-          <button
-            role="tab"
-            aria-selected={tab === "analytics"}
-            className={tab === "analytics" ? "active" : ""}
-            onClick={() => setTab("analytics")}
-          >
-            {l("Analitik tenaga kerja", "Workforce analytics")}
-          </button>
-          <button
-            role="tab"
-            aria-selected={tab === "costs"}
-            className={tab === "costs" ? "active" : ""}
-            onClick={() => setTab("costs")}
-          >
-            {l("Biaya & aktivitas", "Cost & activity")}
-          </button>
-          <button
-            role="tab"
-            aria-selected={tab === "group"}
-            className={tab === "group" ? "active" : ""}
-            onClick={() => setTab("group")}
-          >
-            {l("Grup perusahaan", "Company group")}
-          </button>
-        </nav>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        {tab === "analytics" && s && (
-          <>
-            <ul className="grid">
-              {(
-                [
-                  [l("Karyawan aktif", "Active employees"), nf(s.headcount)],
-                  [l("Awal tahun", "Start of year"), nf(s.startHeadcount)],
-                  [l("Masuk", "Hires"), nf(s.hires)],
-                  [l("Keluar", "Leavers"), nf(s.leavers)],
-                  [l("Turnover", "Turnover"), pct(s.turnover)],
-                  [l("Turnover sukarela", "Voluntary turnover"), pct(s.voluntaryTurnover)],
-                  [l("Turnover tidak sukarela", "Involuntary turnover"), pct(s.involuntaryTurnover)],
-                  [l("Retensi", "Retention"), pct(s.retention)],
-                  [l("Rata-rata masa kerja", "Average tenure"), `${nf(s.averageTenure)} ${l("thn", "yrs")}`],
-                  [
-                    l("Rata-rata usia", "Average age"),
-                    s.averageAge === null ? "—" : `${nf(s.averageAge)} ${l("thn", "yrs")}`,
-                  ],
-                ] as const
-              ).map(([label, value]) => (
-                <li key={label} className="card">
-                  <span>{label}</span>
-                  <strong>{value}</strong>
-                </li>
-              ))}
-            </ul>
-            <p className="muted">
-              {l(
-                `Per ${d.asOf}. Turnover = keluar ÷ rata-rata headcount awal & akhir; retensi = karyawan awal tahun yang masih aktif. Sukarela = mengundurkan diri.`,
-                `As of ${d.asOf}. Turnover = leavers ÷ average of start & end headcount; retention = start-of-year employees still active. Voluntary = resignation.`,
-              )}
+            <button
+              role="tab"
+              aria-selected={tab === "costs"}
+              className={tab === "costs" ? "active" : ""}
+              onClick={() => setTab("costs")}
+            >
+              {l("Biaya & aktivitas", "Cost & activity")}
+            </button>
+            <button
+              role="tab"
+              aria-selected={tab === "group"}
+              className={tab === "group" ? "active" : ""}
+              onClick={() => setTab("group")}
+            >
+              {l("Grup perusahaan", "Company group")}
+            </button>
+          </nav>
+          {error && (
+            <p className="error" role="alert">
+              {error}
             </p>
-          </>
-        )}
-      </section>
-      {tab === "analytics" && d && (
-        <>
-          <div className="grid-2">
-            <section className="panel">
-              <h2>{l("Headcount akhir bulan", "Month-end headcount")}</h2>
-              <BarChart
-                ariaLabel={l("Headcount per bulan", "Headcount by month")}
-                labels={locale === "id" ? MONTHS_ID : MONTHS_EN}
-                series={[
-                  {
-                    key: "hc",
-                    label: l("Karyawan", "Employees"),
-                    slot: 1,
-                    values: d.months.map((m) => m.headcount ?? 0),
-                  },
-                ]}
-              />
-            </section>
-            <section className="panel">
-              <h2>{l("Masuk & keluar", "Hires & leavers")}</h2>
-              <BarChart
-                ariaLabel={l("Karyawan masuk dan keluar per bulan", "Hires and leavers by month")}
-                labels={locale === "id" ? MONTHS_ID : MONTHS_EN}
-                series={[
-                  { key: "in", label: l("Masuk", "Hires"), slot: 1, values: d.months.map((m) => m.hires) },
-                  {
-                    key: "out",
-                    label: l("Keluar", "Leavers"),
-                    slot: 2,
-                    values: d.months.map((m) => m.leavers),
-                  },
-                ]}
-              />
-            </section>
-          </div>
-          <section className="panel proj-panel">
-            <h2>{l("Turnover per departemen", "Turnover by department")}</h2>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>{l("Departemen", "Department")}</th>
-                    <th className="num">{l("Awal", "Start")}</th>
-                    <th className="num">{l("Masuk", "Hires")}</th>
-                    <th className="num">{l("Keluar", "Leavers")}</th>
-                    <th className="num">{l("Akhir", "End")}</th>
-                    <th className="num">Turnover</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {d.byDepartment.map((r) => (
-                    <tr key={r.department}>
-                      <td>{r.department}</td>
-                      <td className="num">{r.start}</td>
-                      <td className="num">
-                        {people(r.department, "joinDate", r.hires, l("Masuk", "Hires"), d.asOf)}
-                      </td>
-                      <td className="num">
-                        {people(r.department, "resignDate", r.leavers, l("Keluar", "Leavers"), d.asOf)}
-                      </td>
-                      <td className="num">{r.end}</td>
-                      <td className="num">
-                        <span className={`pill ${r.turnover > 20 ? "bad" : r.turnover > 10 ? "warn" : "ok"}`}>
-                          {pct(r.turnover)}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                  {!d.byDepartment.length && (
-                    <tr>
-                      <td colSpan={6} className="muted">
-                        {l("Belum ada data karyawan.", "No employee data yet.")}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-          <div className="grid-2">
-            <Dist
-              title={l("Alasan keluar", "Leave reasons")}
-              rows={rows(d.leaveReasons)}
-              empty={l("Tidak ada karyawan keluar.", "No leavers.")}
-            />
-            <Dist
-              title={l("Masa kerja saat keluar", "Tenure at exit")}
-              rows={rows(d.leaversByTenure)}
-              empty={l("Tidak ada karyawan keluar.", "No leavers.")}
-            />
-            <Dist title={l("Usia", "Age")} rows={rows(d.distribution.age)} />
-            <Dist title={l("Gender", "Gender")} rows={rows(d.distribution.gender)} />
-            <Dist
-              title={l("Pendidikan terakhir", "Highest education")}
-              rows={rows(d.distribution.education)}
-            />
-            <Dist title={l("Masa kerja", "Tenure")} rows={rows(d.distribution.tenure)} />
-            <Dist title={l("Golongan", "Grade")} rows={rows(d.distribution.grade)} />
-            <Dist title={l("Jenis kontrak", "Contract type")} rows={rows(d.distribution.contractType)} />
-            <Dist
-              title={l("Jenis karyawan", "Employment type")}
-              rows={rows(d.distribution.employmentType ?? [])}
-            />
-          </div>
-          {d.payEquity && (
-            <section className="panel proj-panel">
-              <h2>{l("Kesetaraan gaji (upah kontrak berjalan)", "Pay equity (current contract wage)")}</h2>
+          )}
+          {tab === "analytics" && s && (
+            <>
+              <ul className="grid">
+                {(
+                  [
+                    [l("Karyawan aktif", "Active employees"), nf(s.headcount)],
+                    [l("Awal tahun", "Start of year"), nf(s.startHeadcount)],
+                    [l("Masuk", "Hires"), nf(s.hires)],
+                    [l("Keluar", "Leavers"), nf(s.leavers)],
+                    [l("Turnover", "Turnover"), pct(s.turnover)],
+                    [l("Turnover sukarela", "Voluntary turnover"), pct(s.voluntaryTurnover)],
+                    [l("Turnover tidak sukarela", "Involuntary turnover"), pct(s.involuntaryTurnover)],
+                    [l("Retensi", "Retention"), pct(s.retention)],
+                    [
+                      l("Rata-rata masa kerja", "Average tenure"),
+                      `${nf(s.averageTenure)} ${l("thn", "yrs")}`,
+                    ],
+                    [
+                      l("Rata-rata usia", "Average age"),
+                      s.averageAge === null ? "—" : `${nf(s.averageAge)} ${l("thn", "yrs")}`,
+                    ],
+                  ] as const
+                ).map(([label, value]) => (
+                  <li key={label} className="card">
+                    <span>{label}</span>
+                    <strong>{value}</strong>
+                  </li>
+                ))}
+              </ul>
               <p className="muted">
                 {l(
-                  `Median laki-laki ${money(d.payEquity.overall.maleMedian, locale)} · perempuan ${money(d.payEquity.overall.femaleMedian, locale)} · kesenjangan ${pct(d.payEquity.overall.gap)}. Compa-ratio = upah ÷ titik tengah skala golongan; < 0,8 di bawah, > 1,2 di atas skala.`,
-                  `Male median ${money(d.payEquity.overall.maleMedian, locale)} · female ${money(d.payEquity.overall.femaleMedian, locale)} · gap ${pct(d.payEquity.overall.gap)}. Compa-ratio = wage ÷ grade midpoint; < 0.8 below, > 1.2 above range.`,
+                  `Per ${d.asOf}. Turnover = keluar ÷ rata-rata headcount awal & akhir; retensi = karyawan awal tahun yang masih aktif. Sukarela = mengundurkan diri.`,
+                  `As of ${d.asOf}. Turnover = leavers ÷ average of start & end headcount; retention = start-of-year employees still active. Voluntary = resignation.`,
                 )}
               </p>
+            </>
+          )}
+        </section>
+        {tab === "analytics" && d && (
+          <>
+            <div className="grid-2">
+              <section className="panel">
+                <h2>{l("Headcount akhir bulan", "Month-end headcount")}</h2>
+                <BarChart
+                  ariaLabel={l("Headcount per bulan", "Headcount by month")}
+                  labels={locale === "id" ? MONTHS_ID : MONTHS_EN}
+                  series={[
+                    {
+                      key: "hc",
+                      label: l("Karyawan", "Employees"),
+                      slot: 1,
+                      values: d.months.map((m) => m.headcount ?? 0),
+                    },
+                  ]}
+                />
+              </section>
+              <section className="panel">
+                <h2>{l("Masuk & keluar", "Hires & leavers")}</h2>
+                <BarChart
+                  ariaLabel={l("Karyawan masuk dan keluar per bulan", "Hires and leavers by month")}
+                  labels={locale === "id" ? MONTHS_ID : MONTHS_EN}
+                  series={[
+                    { key: "in", label: l("Masuk", "Hires"), slot: 1, values: d.months.map((m) => m.hires) },
+                    {
+                      key: "out",
+                      label: l("Keluar", "Leavers"),
+                      slot: 2,
+                      values: d.months.map((m) => m.leavers),
+                    },
+                  ]}
+                />
+              </section>
+            </div>
+            <section className="panel proj-panel">
+              <h2>{l("Turnover per departemen", "Turnover by department")}</h2>
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>{l("Golongan", "Grade")}</th>
-                      <th className="num">{l("Jml L", "Male #")}</th>
-                      <th className="num">{l("Median L", "Male median")}</th>
-                      <th className="num">{l("Jml P", "Female #")}</th>
-                      <th className="num">{l("Median P", "Female median")}</th>
-                      <th className="num">{l("Kesenjangan", "Gap")}</th>
-                      <th className="num">Compa-ratio</th>
-                      <th className="num">{l("Di bawah / di atas skala", "Below / above range")}</th>
+                      <th>{l("Departemen", "Department")}</th>
+                      <th className="num">{l("Awal", "Start")}</th>
+                      <th className="num">{l("Masuk", "Hires")}</th>
+                      <th className="num">{l("Keluar", "Leavers")}</th>
+                      <th className="num">{l("Akhir", "End")}</th>
+                      <th className="num">Turnover</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {d.payEquity.byGrade.map((g) => (
-                      <tr key={g.grade}>
-                        <td>{g.grade}</td>
-                        <td className="num">{g.maleCount}</td>
-                        <td className="num">{g.maleCount ? money(g.maleMedian, locale) : "—"}</td>
-                        <td className="num">{g.femaleCount}</td>
-                        <td className="num">{g.femaleCount ? money(g.femaleMedian, locale) : "—"}</td>
+                    {d.byDepartment.map((r) => (
+                      <tr key={r.department}>
+                        <td>{r.department}</td>
+                        <td className="num">{r.start}</td>
                         <td className="num">
-                          {g.gap === null ? (
-                            "—"
-                          ) : (
-                            <span
-                              className={`pill ${Math.abs(g.gap) > 10 ? "bad" : Math.abs(g.gap) > 5 ? "warn" : "ok"}`}
-                            >
-                              {pct(g.gap)}
-                            </span>
-                          )}
+                          {people(r.department, "joinDate", r.hires, l("Masuk", "Hires"), d.asOf)}
                         </td>
-                        <td className="num">{g.compaRatio === null ? "—" : nf(g.compaRatio)}</td>
                         <td className="num">
-                          {g.below} / {g.above}
+                          {people(r.department, "resignDate", r.leavers, l("Keluar", "Leavers"), d.asOf)}
+                        </td>
+                        <td className="num">{r.end}</td>
+                        <td className="num">
+                          <span
+                            className={`pill ${r.turnover > 20 ? "bad" : r.turnover > 10 ? "warn" : "ok"}`}
+                          >
+                            {pct(r.turnover)}
+                          </span>
                         </td>
                       </tr>
                     ))}
-                    {!d.payEquity.byGrade.length && (
+                    {!d.byDepartment.length && (
                       <tr>
-                        <td colSpan={8} className="muted">
-                          {l("Belum ada kontrak berjalan.", "No running contracts.")}
+                        <td colSpan={6} className="muted">
+                          {l("Belum ada data karyawan.", "No employee data yet.")}
                         </td>
                       </tr>
                     )}
@@ -403,13 +326,98 @@ function HrAnalytics() {
                 </table>
               </div>
             </section>
-          )}
-        </>
-      )}
-      {tab === "costs" && <HrCostActivity year={year} />}
-      {tab === "group" && <GroupAnalytics year={year} />}
-      <DatasetDrillPanel request={drill} onClose={() => setDrill(null)} />
-    </div>
+            <div className="grid-2">
+              <Dist
+                title={l("Alasan keluar", "Leave reasons")}
+                rows={rows(d.leaveReasons)}
+                empty={l("Tidak ada karyawan keluar.", "No leavers.")}
+              />
+              <Dist
+                title={l("Masa kerja saat keluar", "Tenure at exit")}
+                rows={rows(d.leaversByTenure)}
+                empty={l("Tidak ada karyawan keluar.", "No leavers.")}
+              />
+              <Dist title={l("Usia", "Age")} rows={rows(d.distribution.age)} />
+              <Dist title={l("Gender", "Gender")} rows={rows(d.distribution.gender)} />
+              <Dist
+                title={l("Pendidikan terakhir", "Highest education")}
+                rows={rows(d.distribution.education)}
+              />
+              <Dist title={l("Masa kerja", "Tenure")} rows={rows(d.distribution.tenure)} />
+              <Dist title={l("Golongan", "Grade")} rows={rows(d.distribution.grade)} />
+              <Dist title={l("Jenis kontrak", "Contract type")} rows={rows(d.distribution.contractType)} />
+              <Dist
+                title={l("Jenis karyawan", "Employment type")}
+                rows={rows(d.distribution.employmentType ?? [])}
+              />
+            </div>
+            {d.payEquity && (
+              <section className="panel proj-panel">
+                <h2>{l("Kesetaraan gaji (upah kontrak berjalan)", "Pay equity (current contract wage)")}</h2>
+                <p className="muted">
+                  {l(
+                    `Median laki-laki ${money(d.payEquity.overall.maleMedian, locale)} · perempuan ${money(d.payEquity.overall.femaleMedian, locale)} · kesenjangan ${pct(d.payEquity.overall.gap)}. Compa-ratio = upah ÷ titik tengah skala golongan; < 0,8 di bawah, > 1,2 di atas skala.`,
+                    `Male median ${money(d.payEquity.overall.maleMedian, locale)} · female ${money(d.payEquity.overall.femaleMedian, locale)} · gap ${pct(d.payEquity.overall.gap)}. Compa-ratio = wage ÷ grade midpoint; < 0.8 below, > 1.2 above range.`,
+                  )}
+                </p>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>{l("Golongan", "Grade")}</th>
+                        <th className="num">{l("Jml L", "Male #")}</th>
+                        <th className="num">{l("Median L", "Male median")}</th>
+                        <th className="num">{l("Jml P", "Female #")}</th>
+                        <th className="num">{l("Median P", "Female median")}</th>
+                        <th className="num">{l("Kesenjangan", "Gap")}</th>
+                        <th className="num">Compa-ratio</th>
+                        <th className="num">{l("Di bawah / di atas skala", "Below / above range")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {d.payEquity.byGrade.map((g) => (
+                        <tr key={g.grade}>
+                          <td>{g.grade}</td>
+                          <td className="num">{g.maleCount}</td>
+                          <td className="num">{g.maleCount ? money(g.maleMedian, locale) : "—"}</td>
+                          <td className="num">{g.femaleCount}</td>
+                          <td className="num">{g.femaleCount ? money(g.femaleMedian, locale) : "—"}</td>
+                          <td className="num">
+                            {g.gap === null ? (
+                              "—"
+                            ) : (
+                              <span
+                                className={`pill ${Math.abs(g.gap) > 10 ? "bad" : Math.abs(g.gap) > 5 ? "warn" : "ok"}`}
+                              >
+                                {pct(g.gap)}
+                              </span>
+                            )}
+                          </td>
+                          <td className="num">{g.compaRatio === null ? "—" : nf(g.compaRatio)}</td>
+                          <td className="num">
+                            {g.below} / {g.above}
+                          </td>
+                        </tr>
+                      ))}
+                      {!d.payEquity.byGrade.length && (
+                        <tr>
+                          <td colSpan={8} className="muted">
+                            {l("Belum ada kontrak berjalan.", "No running contracts.")}
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+          </>
+        )}
+        {tab === "costs" && <HrCostActivity year={year} />}
+        {tab === "group" && <GroupAnalytics year={year} />}
+        <DatasetDrillPanel request={drill} onClose={() => setDrill(null)} />
+      </div>
+    </>
   );
 }
 

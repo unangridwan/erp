@@ -57,7 +57,7 @@ export default function ChecklistPage() {
   if (!c) return <p className="muted">{error ?? l("Memuat…", "Loading…")}</p>;
   const now = today();
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>
           {c.name} — <Link href={`/employees/${c.employeeId}`}>{c.employeeName}</Link>
@@ -66,73 +66,75 @@ export default function ChecklistPage() {
           {c.state === "done" ? l("Selesai", "Done") : l("Berjalan", "Open")}
         </span>
       </header>
-      <p className="muted">
-        {c.kind === "onboarding" ? l("Tanggal masuk", "Start date") : l("Tanggal keluar", "Leaving date")}:{" "}
-        {formatDate(c.baseDate, locale)}
-      </p>
-      {error && (
-        <p className="error" role="alert">
-          {error}
+      <div className="panel">
+        <p className="muted">
+          {c.kind === "onboarding" ? l("Tanggal masuk", "Start date") : l("Tanggal keluar", "Leaving date")}:{" "}
+          {formatDate(c.baseDate, locale)}
         </p>
-      )}
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th />
-              <th>{l("Tugas", "Task")}</th>
-              <th>{l("Penanggung jawab", "Owner")}</th>
-              <th>{l("Tenggat", "Due")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {c.tasks.map((t) => (
-              <tr key={t.id}>
-                <td>
-                  <input
-                    type="checkbox"
-                    aria-label={t.name}
-                    checked={Boolean(t.doneAt)}
-                    onChange={async (e) => {
-                      const checked = e.target.checked;
-                      if (
-                        checked &&
-                        t.action === "deactivate_user" &&
-                        !(await ask(
-                          l(
-                            "Akun login karyawan akan dinonaktifkan. Lanjutkan?",
-                            "The employee's login will be deactivated. Continue?",
-                          ),
-                        ))
-                      )
-                        return;
-                      toggle(t.id, checked);
-                    }}
-                  />
-                </td>
-                <td>
-                  {t.doneAt ? <s>{t.name}</s> : t.name}
-                  {t.action === "severance" && (
-                    <>
-                      {" "}
-                      <Link href={`/employees/${c.employeeId}`}>
-                        {l("→ hitung pesangon", "→ compute severance")}
-                      </Link>
-                    </>
-                  )}
-                </td>
-                <td>
-                  {l(...RESPONSIBLE[t.responsible]!)}
-                  {t.userName ? ` (${t.userName})` : ""}
-                </td>
-                <td className={!t.doneAt && t.dueDate < now ? "error" : undefined}>
-                  {formatDate(t.dueDate, locale)}
-                </td>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th />
+                <th>{l("Tugas", "Task")}</th>
+                <th>{l("Penanggung jawab", "Owner")}</th>
+                <th>{l("Tenggat", "Due")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {c.tasks.map((t) => (
+                <tr key={t.id}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={t.name}
+                      checked={Boolean(t.doneAt)}
+                      onChange={async (e) => {
+                        const checked = e.target.checked;
+                        if (
+                          checked &&
+                          t.action === "deactivate_user" &&
+                          !(await ask(
+                            l(
+                              "Akun login karyawan akan dinonaktifkan. Lanjutkan?",
+                              "The employee's login will be deactivated. Continue?",
+                            ),
+                          ))
+                        )
+                          return;
+                        toggle(t.id, checked);
+                      }}
+                    />
+                  </td>
+                  <td>
+                    {t.doneAt ? <s>{t.name}</s> : t.name}
+                    {t.action === "severance" && (
+                      <>
+                        {" "}
+                        <Link href={`/employees/${c.employeeId}`}>
+                          {l("→ hitung pesangon", "→ compute severance")}
+                        </Link>
+                      </>
+                    )}
+                  </td>
+                  <td>
+                    {l(...RESPONSIBLE[t.responsible]!)}
+                    {t.userName ? ` (${t.userName})` : ""}
+                  </td>
+                  <td className={!t.doneAt && t.dueDate < now ? "error" : undefined}>
+                    {formatDate(t.dueDate, locale)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

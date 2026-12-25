@@ -597,161 +597,170 @@ export function WarningsPanel({ employeeId }: { employeeId?: string }) {
       setError(errorText(err));
     }
   }
-  return (
-    <section className="panel">
-      <header className="toolbar">
-        <h2>{l("Surat peringatan", "Warning letters")}</h2>
-        {!form && (
-          <button type="button" className="link" onClick={() => setForm(empty)}>
-            + {l("Terbitkan SP", "Issue warning")}
-          </button>
-        )}
-      </header>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
+  // Halaman sendiri: bilah judul halaman; di profil karyawan: judul bagian di dalam kartu.
+  const Title = employeeId ? "h2" : "h1";
+  const head = (
+    <header className="toolbar">
+      <Title>{l("Surat peringatan", "Warning letters")}</Title>
+      {!form && (
+        <button type="button" className="link" onClick={() => setForm(empty)}>
+          + {l("Terbitkan SP", "Issue warning")}
+        </button>
       )}
-      {form && (
-        <form className="inline-panel" onSubmit={save}>
-          {!employeeId && (
+    </header>
+  );
+  return (
+    <>
+      {!employeeId && head}
+      <section className="panel">
+        {employeeId && head}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {form && (
+          <form className="inline-panel" onSubmit={save}>
+            {!employeeId && (
+              <label className="field">
+                <span>{l("Karyawan *", "Employee *")}</span>
+                <RefSelect
+                  name="employeeId"
+                  resource="employees"
+                  display="name"
+                  required
+                  value={form.employeeId}
+                  onChange={(v) => setForm({ ...form, employeeId: v })}
+                />
+              </label>
+            )}
             <label className="field">
-              <span>{l("Karyawan *", "Employee *")}</span>
-              <RefSelect
-                name="employeeId"
-                resource="employees"
-                display="name"
+              <span>{l("Tingkat", "Level")}</span>
+              <select value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}>
+                <option value="sp1">SP1</option>
+                <option value="sp2">SP2</option>
+                <option value="sp3">SP3</option>
+              </select>
+            </label>
+            <label className="field">
+              <span>{l("No. surat", "Letter no.")}</span>
+              <input value={form.decreeNo} onChange={(e) => setForm({ ...form, decreeNo: e.target.value })} />
+            </label>
+            <label className="field">
+              <span>{l("Tanggal *", "Date *")}</span>
+              <input
+                type="date"
                 required
-                value={form.employeeId}
-                onChange={(v) => setForm({ ...form, employeeId: v })}
+                value={form.date}
+                onChange={(e) => setForm({ ...form, date: e.target.value })}
               />
             </label>
-          )}
-          <label className="field">
-            <span>{l("Tingkat", "Level")}</span>
-            <select value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}>
-              <option value="sp1">SP1</option>
-              <option value="sp2">SP2</option>
-              <option value="sp3">SP3</option>
-            </select>
-          </label>
-          <label className="field">
-            <span>{l("No. surat", "Letter no.")}</span>
-            <input value={form.decreeNo} onChange={(e) => setForm({ ...form, decreeNo: e.target.value })} />
-          </label>
-          <label className="field">
-            <span>{l("Tanggal *", "Date *")}</span>
-            <input
-              type="date"
-              required
-              value={form.date}
-              onChange={(e) => setForm({ ...form, date: e.target.value })}
-            />
-          </label>
-          <label className="field">
-            <span>{l("Berlaku s.d. (kosong = 6 bulan)", "Valid until (empty = 6 months)")}</span>
-            <input
-              type="date"
-              value={form.validUntil}
-              onChange={(e) => setForm({ ...form, validUntil: e.target.value })}
-            />
-          </label>
-          <label className="field">
-            <span>{l("Alasan/pelanggaran *", "Reason/violation *")}</span>
-            <input
-              required
-              value={form.reason}
-              onChange={(e) => setForm({ ...form, reason: e.target.value })}
-            />
-          </label>
-          <label className="field">
-            <span>{l("Scan surat (opsional)", "Letter scan (optional)")}</span>
-            <input
-              type="file"
-              accept="application/pdf,image/jpeg,image/png"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            />
-          </label>
-          <div className="form-actions">
-            <button className="primary" disabled={!form.employeeId}>
-              {l("Simpan", "Save")}
-            </button>
-            <button type="button" className="link" onClick={() => setForm(null)}>
-              {l("Batal", "Cancel")}
-            </button>
-          </div>
-        </form>
-      )}
-      {rows.length === 0 ? (
-        <p className="muted">{l("Belum ada surat peringatan.", "No warning letters.")}</p>
-      ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                {!employeeId && <th>{l("Karyawan", "Employee")}</th>}
-                <th>{l("Tingkat", "Level")}</th>
-                <th>{l("Tanggal", "Date")}</th>
-                <th>{l("Berlaku s.d.", "Valid until")}</th>
-                <th>{l("Alasan", "Reason")}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((w) => (
-                <tr key={w.id}>
-                  {!employeeId && <td>{w.employeeName}</td>}
-                  <td>
-                    <span className={`badge ${w.active ? "state-cancel" : "state-draft"}`}>
-                      {w.level.toUpperCase()}
-                    </span>{" "}
-                    {w.decreeNo && <small className="muted">{w.decreeNo}</small>}
-                  </td>
-                  <td>{formatDate(w.date, locale)}</td>
-                  <td>
-                    {formatDate(w.validUntil, locale)}
-                    {!w.active && <small className="muted"> · {l("tidak berlaku", "expired")}</small>}
-                  </td>
-                  <td>
-                    {w.reason}
-                    {w.documentId && (
-                      <>
-                        {" "}
-                        <button
-                          type="button"
-                          className="link"
-                          onClick={() =>
-                            download(`/hr-documents/${w.documentId}/file`, w.documentName ?? "sp.pdf").catch(
-                              (e) => setError(errorText(e)),
-                            )
-                          }
-                        >
-                          {l("surat", "letter")}
-                        </button>
-                      </>
-                    )}
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="link"
-                      onClick={async () =>
-                        (await ask(l("Hapus surat peringatan ini?", "Delete this warning letter?"))) &&
-                        api(`/employee-warnings/${w.id}`, { method: "DELETE" }).then(load, (e) =>
-                          setError(errorText(e)),
-                        )
-                      }
-                    >
-                      {l("Hapus", "Delete")}
-                    </button>
-                  </td>
+            <label className="field">
+              <span>{l("Berlaku s.d. (kosong = 6 bulan)", "Valid until (empty = 6 months)")}</span>
+              <input
+                type="date"
+                value={form.validUntil}
+                onChange={(e) => setForm({ ...form, validUntil: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>{l("Alasan/pelanggaran *", "Reason/violation *")}</span>
+              <input
+                required
+                value={form.reason}
+                onChange={(e) => setForm({ ...form, reason: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>{l("Scan surat (opsional)", "Letter scan (optional)")}</span>
+              <input
+                type="file"
+                accept="application/pdf,image/jpeg,image/png"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+            </label>
+            <div className="form-actions">
+              <button className="primary" disabled={!form.employeeId}>
+                {l("Simpan", "Save")}
+              </button>
+              <button type="button" className="link" onClick={() => setForm(null)}>
+                {l("Batal", "Cancel")}
+              </button>
+            </div>
+          </form>
+        )}
+        {rows.length === 0 ? (
+          <p className="muted">{l("Belum ada surat peringatan.", "No warning letters.")}</p>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  {!employeeId && <th>{l("Karyawan", "Employee")}</th>}
+                  <th>{l("Tingkat", "Level")}</th>
+                  <th>{l("Tanggal", "Date")}</th>
+                  <th>{l("Berlaku s.d.", "Valid until")}</th>
+                  <th>{l("Alasan", "Reason")}</th>
+                  <th />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
+              </thead>
+              <tbody>
+                {rows.map((w) => (
+                  <tr key={w.id}>
+                    {!employeeId && <td>{w.employeeName}</td>}
+                    <td>
+                      <span className={`badge ${w.active ? "state-cancel" : "state-draft"}`}>
+                        {w.level.toUpperCase()}
+                      </span>{" "}
+                      {w.decreeNo && <small className="muted">{w.decreeNo}</small>}
+                    </td>
+                    <td>{formatDate(w.date, locale)}</td>
+                    <td>
+                      {formatDate(w.validUntil, locale)}
+                      {!w.active && <small className="muted"> · {l("tidak berlaku", "expired")}</small>}
+                    </td>
+                    <td>
+                      {w.reason}
+                      {w.documentId && (
+                        <>
+                          {" "}
+                          <button
+                            type="button"
+                            className="link"
+                            onClick={() =>
+                              download(
+                                `/hr-documents/${w.documentId}/file`,
+                                w.documentName ?? "sp.pdf",
+                              ).catch((e) => setError(errorText(e)))
+                            }
+                          >
+                            {l("surat", "letter")}
+                          </button>
+                        </>
+                      )}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={async () =>
+                          (await ask(l("Hapus surat peringatan ini?", "Delete this warning letter?"))) &&
+                          api(`/employee-warnings/${w.id}`, { method: "DELETE" }).then(load, (e) =>
+                            setError(errorText(e)),
+                          )
+                        }
+                      >
+                        {l("Hapus", "Delete")}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
   );
 }
 
@@ -901,221 +910,229 @@ export function MovementsPanel({ employeeId }: { employeeId?: string }) {
     done: L("Diterapkan", "Applied"),
     cancel: L("Batal", "Cancelled"),
   };
-  return (
-    <section className="panel">
-      <header className="toolbar">
-        <h2>{l("Promosi, demosi & mutasi", "Promotions, demotions & transfers")}</h2>
-        {manage && !form && (
-          <button type="button" className="link" onClick={() => setForm(empty)}>
-            + {l("Buat SK", "New decree")}
-          </button>
-        )}
-      </header>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
+  // Halaman sendiri: bilah judul halaman; di profil karyawan: judul bagian di dalam kartu.
+  const Title = employeeId ? "h2" : "h1";
+  const head = (
+    <header className="toolbar">
+      <Title>{l("Promosi, demosi & mutasi", "Promotions, demotions & transfers")}</Title>
+      {manage && !form && (
+        <button type="button" className="link" onClick={() => setForm(empty)}>
+          + {l("Buat SK", "New decree")}
+        </button>
       )}
-      {form && (
-        <form className="inline-panel" onSubmit={save}>
-          {!employeeId && ref("employeeId", L("Karyawan *", "Employee *"), "employees")}
-          <label className="field">
-            <span>{l("Jenis", "Kind")}</span>
-            <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
-              {Object.entries(MOVEMENT_KIND_LABEL).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {tx(v)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>{l("No. SK", "Decree no.")}</span>
-            <input value={form.decreeNo} onChange={(e) => setForm({ ...form, decreeNo: e.target.value })} />
-          </label>
-          <label className="field">
-            <span>{l("Tanggal efektif *", "Effective date *")}</span>
-            <input
-              type="date"
-              required
-              value={form.effectiveDate}
-              onChange={(e) => setForm({ ...form, effectiveDate: e.target.value })}
-            />
-          </label>
-          {form.kind === "company_transfer" && (
+    </header>
+  );
+  return (
+    <>
+      {!employeeId && head}
+      <section className="panel">
+        {employeeId && head}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {form && (
+          <form className="inline-panel" onSubmit={save}>
+            {!employeeId && ref("employeeId", L("Karyawan *", "Employee *"), "employees")}
             <label className="field">
-              <span>{l("Perusahaan tujuan *", "Destination company *")}</span>
-              <select
-                required
-                value={form.toCompanyId}
-                onChange={(e) => setForm({ ...form, toCompanyId: e.target.value })}
-              >
-                <option value="">{l("— pilih —", "— choose —")}</option>
-                {otherCompanies.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
+              <span>{l("Jenis", "Kind")}</span>
+              <select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
+                {Object.entries(MOVEMENT_KIND_LABEL).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {tx(v)}
                   </option>
                 ))}
               </select>
-              <small className="muted">
-                {l(
-                  "Rekaman lama diakhiri sehari sebelum tanggal efektif (bukan turnover), lalu dibuat rekaman baru dengan NPP baru dan draf kontrak di perusahaan tujuan. Departemen, atasan & jadwal diatur di perusahaan tujuan.",
-                  "The current record ends the day before the effective date (not counted as turnover); a new record with a new employee number and a draft contract is created in the destination company. Set department, manager & schedule there.",
-                )}
-              </small>
             </label>
-          )}
-          {form.kind !== "wage_adjustment" && form.kind !== "company_transfer" && (
-            <>
-              {ref("toJobId", L("Jabatan baru", "New job"), "job-positions")}
-              {ref("toDepartmentId", L("Departemen baru", "New department"), "departments")}
-              {ref("toBranchId", L("Cabang baru", "New branch"), "branches")}
-              {ref("toManagerId", L("Atasan baru", "New manager"), "employees")}
-              {ref("toGradeId", L("Golongan baru", "New grade"), "salary-grades")}
-            </>
-          )}
-          <label className="field">
-            <span>
-              {form.kind === "wage_adjustment"
-                ? l("Upah pokok baru *", "New base wage *")
-                : l("Upah pokok baru (kosong = tetap)", "New base wage (empty = unchanged)")}
-            </span>
-            <NumberInput
-              className="num"
-              inputMode="decimal"
-              required={form.kind === "wage_adjustment"}
-              value={form.newWage}
-              onChange={(e) => setForm({ ...form, newWage: e.target.value })}
-            />
-          </label>
-          <label className="field">
-            <span>{l("Alasan", "Reason")}</span>
-            <input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
-          </label>
-          <label className="field">
-            <span>{l("Scan SK (opsional)", "Decree scan (optional)")}</span>
-            <input
-              type="file"
-              accept="application/pdf,image/jpeg,image/png"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            />
-          </label>
-          <div className="form-actions">
-            <button className="primary" disabled={!form.employeeId}>
-              {l("Simpan draft", "Save draft")}
-            </button>
-            <button type="button" className="link" onClick={() => setForm(null)}>
-              {l("Batal", "Cancel")}
-            </button>
-          </div>
-        </form>
-      )}
-      {rows.length === 0 ? (
-        <p className="muted">{l("Belum ada SK mutasi.", "No movements yet.")}</p>
-      ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                {!employeeId && <th>{l("Karyawan", "Employee")}</th>}
-                <th>{l("Jenis", "Kind")}</th>
-                <th>{l("Efektif", "Effective")}</th>
-                <th>{l("Perubahan", "Changes")}</th>
-                <th>{l("Status", "Status")}</th>
-                {manage && <th />}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((m) => (
-                <tr key={m.id}>
-                  {!employeeId && <td>{m.employeeName}</td>}
-                  <td>
-                    {tx(MOVEMENT_KIND_LABEL[m.kind]!)}
-                    {m.decreeNo && <small className="muted"> · {m.decreeNo}</small>}
-                  </td>
-                  <td>{formatDate(m.effectiveDate, locale)}</td>
-                  <td>
-                    {m.toCompanyId && (
-                      <div>
-                        {l("Perusahaan", "Company")}: <strong>{companyName(m.toCompanyId) ?? "—"}</strong>
-                      </div>
-                    )}
-                    {MOVE_PAIRS.filter(([, to]) => m.names[to]).map(([from, to, label]) => (
-                      <div key={to}>
-                        {tx(label)}: {m.names[from] && <span className="muted">{m.names[from]} → </span>}
-                        <strong>{m.names[to]}</strong>
-                      </div>
-                    ))}
-                    {m.newWage && (
-                      <div>
-                        {l("Upah", "Wage")}:{" "}
-                        {m.oldWage && <span className="muted">{money(m.oldWage, locale)} → </span>}
-                        <strong>{money(m.newWage, locale)}</strong>
-                      </div>
-                    )}
-                    {m.reason && <small className="muted">{m.reason}</small>}
-                  </td>
-                  <td>
-                    <span className={`badge state-${m.state === "done" ? "sale" : m.state}`}>
-                      {tx(STATE[m.state]!)}
-                    </span>
-                  </td>
-                  {manage && (
+            <label className="field">
+              <span>{l("No. SK", "Decree no.")}</span>
+              <input value={form.decreeNo} onChange={(e) => setForm({ ...form, decreeNo: e.target.value })} />
+            </label>
+            <label className="field">
+              <span>{l("Tanggal efektif *", "Effective date *")}</span>
+              <input
+                type="date"
+                required
+                value={form.effectiveDate}
+                onChange={(e) => setForm({ ...form, effectiveDate: e.target.value })}
+              />
+            </label>
+            {form.kind === "company_transfer" && (
+              <label className="field">
+                <span>{l("Perusahaan tujuan *", "Destination company *")}</span>
+                <select
+                  required
+                  value={form.toCompanyId}
+                  onChange={(e) => setForm({ ...form, toCompanyId: e.target.value })}
+                >
+                  <option value="">{l("— pilih —", "— choose —")}</option>
+                  {otherCompanies.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <small className="muted">
+                  {l(
+                    "Rekaman lama diakhiri sehari sebelum tanggal efektif (bukan turnover), lalu dibuat rekaman baru dengan NPP baru dan draf kontrak di perusahaan tujuan. Departemen, atasan & jadwal diatur di perusahaan tujuan.",
+                    "The current record ends the day before the effective date (not counted as turnover); a new record with a new employee number and a draft contract is created in the destination company. Set department, manager & schedule there.",
+                  )}
+                </small>
+              </label>
+            )}
+            {form.kind !== "wage_adjustment" && form.kind !== "company_transfer" && (
+              <>
+                {ref("toJobId", L("Jabatan baru", "New job"), "job-positions")}
+                {ref("toDepartmentId", L("Departemen baru", "New department"), "departments")}
+                {ref("toBranchId", L("Cabang baru", "New branch"), "branches")}
+                {ref("toManagerId", L("Atasan baru", "New manager"), "employees")}
+                {ref("toGradeId", L("Golongan baru", "New grade"), "salary-grades")}
+              </>
+            )}
+            <label className="field">
+              <span>
+                {form.kind === "wage_adjustment"
+                  ? l("Upah pokok baru *", "New base wage *")
+                  : l("Upah pokok baru (kosong = tetap)", "New base wage (empty = unchanged)")}
+              </span>
+              <NumberInput
+                className="num"
+                inputMode="decimal"
+                required={form.kind === "wage_adjustment"}
+                value={form.newWage}
+                onChange={(e) => setForm({ ...form, newWage: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>{l("Alasan", "Reason")}</span>
+              <input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
+            </label>
+            <label className="field">
+              <span>{l("Scan SK (opsional)", "Decree scan (optional)")}</span>
+              <input
+                type="file"
+                accept="application/pdf,image/jpeg,image/png"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+            </label>
+            <div className="form-actions">
+              <button className="primary" disabled={!form.employeeId}>
+                {l("Simpan draft", "Save draft")}
+              </button>
+              <button type="button" className="link" onClick={() => setForm(null)}>
+                {l("Batal", "Cancel")}
+              </button>
+            </div>
+          </form>
+        )}
+        {rows.length === 0 ? (
+          <p className="muted">{l("Belum ada SK mutasi.", "No movements yet.")}</p>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  {!employeeId && <th>{l("Karyawan", "Employee")}</th>}
+                  <th>{l("Jenis", "Kind")}</th>
+                  <th>{l("Efektif", "Effective")}</th>
+                  <th>{l("Perubahan", "Changes")}</th>
+                  <th>{l("Status", "Status")}</th>
+                  {manage && <th />}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((m) => (
+                  <tr key={m.id}>
+                    {!employeeId && <td>{m.employeeName}</td>}
                     <td>
-                      {m.state !== "cancel" && (
-                        <button
-                          type="button"
-                          className="link"
-                          onClick={() =>
-                            download(
-                              `/employee-movements/${m.id}/decree`,
-                              `sk-${(m.decreeNo ?? m.id).replace(/[^\w.-]+/g, "_")}.pdf`,
-                            ).catch((e: Error) => setError(e.message))
-                          }
-                        >
-                          {l("Cetak SK", "Print decree")}
-                        </button>
-                      )}{" "}
-                      {m.state === "draft" && (
-                        <>
-                          <ApprovalStatus
-                            approval={m.approval}
-                            onSubmit={() =>
-                              api(`/employee-movements/${m.id}/submit-approval`, { method: "POST" }).then(
-                                load,
-                                (e) => setError(errorText(e)),
-                              )
-                            }
-                          />{" "}
+                      {tx(MOVEMENT_KIND_LABEL[m.kind]!)}
+                      {m.decreeNo && <small className="muted"> · {m.decreeNo}</small>}
+                    </td>
+                    <td>{formatDate(m.effectiveDate, locale)}</td>
+                    <td>
+                      {m.toCompanyId && (
+                        <div>
+                          {l("Perusahaan", "Company")}: <strong>{companyName(m.toCompanyId) ?? "—"}</strong>
+                        </div>
+                      )}
+                      {MOVE_PAIRS.filter(([, to]) => m.names[to]).map(([from, to, label]) => (
+                        <div key={to}>
+                          {tx(label)}: {m.names[from] && <span className="muted">{m.names[from]} → </span>}
+                          <strong>{m.names[to]}</strong>
+                        </div>
+                      ))}
+                      {m.newWage && (
+                        <div>
+                          {l("Upah", "Wage")}:{" "}
+                          {m.oldWage && <span className="muted">{money(m.oldWage, locale)} → </span>}
+                          <strong>{money(m.newWage, locale)}</strong>
+                        </div>
+                      )}
+                      {m.reason && <small className="muted">{m.reason}</small>}
+                    </td>
+                    <td>
+                      <span className={`badge state-${m.state === "done" ? "sale" : m.state}`}>
+                        {tx(STATE[m.state]!)}
+                      </span>
+                    </td>
+                    {manage && (
+                      <td>
+                        {m.state !== "cancel" && (
                           <button
                             type="button"
-                            className="primary"
-                            disabled={!approvalCleared(m.approval)}
-                            title={
-                              approvalCleared(m.approval)
-                                ? undefined
-                                : l(
-                                    "SK harus disetujui sebelum diterapkan",
-                                    "The decree must be approved first",
-                                  )
+                            className="link"
+                            onClick={() =>
+                              download(
+                                `/employee-movements/${m.id}/decree`,
+                                `sk-${(m.decreeNo ?? m.id).replace(/[^\w.-]+/g, "_")}.pdf`,
+                              ).catch((e: Error) => setError(e.message))
                             }
-                            onClick={() => act(m.id, "apply")}
                           >
-                            {l("Terapkan", "Apply")}
-                          </button>{" "}
-                          <button type="button" className="link" onClick={() => act(m.id, "cancel")}>
-                            {l("Batalkan", "Cancel")}
+                            {l("Cetak SK", "Print decree")}
                           </button>
-                        </>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
+                        )}{" "}
+                        {m.state === "draft" && (
+                          <>
+                            <ApprovalStatus
+                              approval={m.approval}
+                              onSubmit={() =>
+                                api(`/employee-movements/${m.id}/submit-approval`, { method: "POST" }).then(
+                                  load,
+                                  (e) => setError(errorText(e)),
+                                )
+                              }
+                            />{" "}
+                            <button
+                              type="button"
+                              className="primary"
+                              disabled={!approvalCleared(m.approval)}
+                              title={
+                                approvalCleared(m.approval)
+                                  ? undefined
+                                  : l(
+                                      "SK harus disetujui sebelum diterapkan",
+                                      "The decree must be approved first",
+                                    )
+                              }
+                              onClick={() => act(m.id, "apply")}
+                            >
+                              {l("Terapkan", "Apply")}
+                            </button>{" "}
+                            <button type="button" className="link" onClick={() => act(m.id, "cancel")}>
+                              {l("Batalkan", "Cancel")}
+                            </button>
+                          </>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
   );
 }

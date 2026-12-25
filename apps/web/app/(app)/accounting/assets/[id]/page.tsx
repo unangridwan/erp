@@ -184,220 +184,226 @@ export default function AssetPage() {
   if (!isNew && !asset) return <p className="muted">{error ?? l("Memuat…", "Loading…")}</p>;
 
   return (
-    <div className="stack-wide">
-      <form className="panel" onSubmit={save}>
-        <header className="toolbar">
-          <h1>{isNew ? l("Aset baru", "New asset") : values.name}</h1>
-          {editable && <button className="primary">{l("Simpan", "Save")}</button>}
-          {asset?.state === "draft" && can(me.permissions, "accounting.post") && (
-            <button type="button" className="primary" onClick={confirmAsset}>
-              {l("Konfirmasi & buat jadwal", "Confirm & build schedule")}
-            </button>
-          )}
-        </header>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
+    <>
+      <header className="toolbar form-toolbar">
+        <h1>{isNew ? l("Aset baru", "New asset") : values.name}</h1>
+        {editable && (
+          <button form="page-form" className="primary">
+            {l("Simpan", "Save")}
+          </button>
         )}
-        <fieldset disabled={!editable} className="fields">
-          <label className="field">
-            <span>{l("Kode", "Code")}</span>
-            <input value={values.code} onChange={(e) => set("code", e.target.value)} />
-          </label>
-          <label className="field">
-            <span>{l("Nama *", "Name *")}</span>
-            <input required value={values.name} onChange={(e) => set("name", e.target.value)} />
-          </label>
-          <label className="field">
-            <span>{l("Kelompok fiskal (isi masa manfaat)", "Tax group (fills useful life)")}</span>
-            <select
-              value=""
-              onChange={(e) => {
-                const g = TAX_ASSET_GROUPS.find((x) => x.key === e.target.value);
-                if (g) set("usefulLifeMonths", String(g.years * 12));
-              }}
-            >
-              <option value="">—</option>
-              {TAX_ASSET_GROUPS.map((g) => (
-                <option key={g.key} value={g.key}>
-                  {GROUP_LABEL[g.key]![locale === "id" ? 0 : 1]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>{l("Masa manfaat (bulan) *", "Useful life (months) *")}</span>
-            <NumberInput
-              min={1}
-              required
-              value={values.usefulLifeMonths}
-              onChange={(e) => set("usefulLifeMonths", e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span>{l("Metode", "Method")}</span>
-            <select value={values.method} onChange={(e) => set("method", e.target.value)}>
-              <option value="straight_line">{l("Garis lurus", "Straight line")}</option>
-              <option value="declining_balance">{l("Saldo menurun", "Declining balance")}</option>
-            </select>
-          </label>
-          <label className="field">
-            <span>{l("Harga perolehan *", "Cost *")}</span>
-            <NumberInput
-              className="num"
-              inputMode="decimal"
-              required
-              value={values.cost}
-              onChange={(e) => set("cost", e.target.value)}
-            />
-            {fieldErrors.cost && <small className="error">{fieldErrors.cost}</small>}
-          </label>
-          <label className="field">
-            <span>{l("Nilai sisa", "Salvage value")}</span>
-            <NumberInput
-              className="num"
-              inputMode="decimal"
-              value={values.salvageValue}
-              onChange={(e) => set("salvageValue", e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span>{l("Tanggal perolehan *", "Acquisition date *")}</span>
-            <input
-              type="date"
-              required
-              value={values.acquisitionDate}
-              onChange={(e) => set("acquisitionDate", e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span>{l("Mulai penyusutan *", "Depreciation start *")}</span>
-            <input
-              type="date"
-              required
-              value={values.firstDepreciationDate}
-              onChange={(e) => set("firstDepreciationDate", e.target.value)}
-            />
-          </label>
-          {accountSelect("assetAccountId", l("Akun aset *", "Asset account *"))}
-          {accountSelect(
-            "depreciationAccountId",
-            l("Akun akumulasi penyusutan *", "Accumulated depreciation *"),
+        {asset?.state === "draft" && can(me.permissions, "accounting.post") && (
+          <button type="button" className="primary" onClick={confirmAsset}>
+            {l("Konfirmasi & buat jadwal", "Confirm & build schedule")}
+          </button>
+        )}
+      </header>
+      <div className="stack-wide">
+        <form id="page-form" className="panel" onSubmit={save}>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
           )}
-          {accountSelect("expenseAccountId", l("Akun beban penyusutan *", "Depreciation expense *"))}
-          {costCenters.length > 0 && (
+          <fieldset disabled={!editable} className="fields">
             <label className="field">
-              <span>{l("Cost center", "Cost center")}</span>
-              <select value={values.costCenterId} onChange={(e) => set("costCenterId", e.target.value)}>
+              <span>{l("Kode", "Code")}</span>
+              <input value={values.code} onChange={(e) => set("code", e.target.value)} />
+            </label>
+            <label className="field">
+              <span>{l("Nama *", "Name *")}</span>
+              <input required value={values.name} onChange={(e) => set("name", e.target.value)} />
+            </label>
+            <label className="field">
+              <span>{l("Kelompok fiskal (isi masa manfaat)", "Tax group (fills useful life)")}</span>
+              <select
+                value=""
+                onChange={(e) => {
+                  const g = TAX_ASSET_GROUPS.find((x) => x.key === e.target.value);
+                  if (g) set("usefulLifeMonths", String(g.years * 12));
+                }}
+              >
                 <option value="">—</option>
-                {costCenters.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} {c.name}
+                {TAX_ASSET_GROUPS.map((g) => (
+                  <option key={g.key} value={g.key}>
+                    {GROUP_LABEL[g.key]![locale === "id" ? 0 : 1]}
                   </option>
                 ))}
               </select>
-              {fieldErrors.costCenterId && <small className="error">{fieldErrors.costCenterId}</small>}
             </label>
-          )}
-        </fieldset>
-        <p className="muted">
-          {l(
-            "Catat pembelian aset lewat tagihan pembelian ke akun aset; modul ini menghitung dan memposting penyusutannya.",
-            "Record the purchase through a vendor bill to the asset account; this module computes and posts depreciation.",
-          )}
-        </p>
-      </form>
-
-      {asset &&
-        (asset.state === "running" || asset.state === "closed") &&
-        can(me.permissions, "accounting.post") && (
-          <DisposeForm assetId={asset.id} onDone={() => setVersion((n) => n + 1)} />
-        )}
-      {asset?.state === "disposed" && (
-        <section className="panel">
-          <h2>{l("Pelepasan aset", "Asset disposal")}</h2>
-          <p>
-            {asset.disposalKind === "sale" ? l("Dijual", "Sold") : l("Dihapusbukukan", "Scrapped")}{" "}
-            {l("pada", "on")} {formatDate(asset.disposalDate, locale)}
-            {asset.disposalPrice && (
-              <>
-                {" "}
-                · {l("harga jual", "sale price")} {money(asset.disposalPrice, locale)}
-              </>
-            )}{" "}
-            ·{" "}
-            <span className={Number(asset.disposalGain) < 0 ? "error" : "success"}>
-              {Number(asset.disposalGain) < 0 ? l("rugi", "loss") : l("laba", "gain")}{" "}
-              {money(Math.abs(Number(asset.disposalGain)), locale)}
-            </span>
-          </p>
-          <p>
-            {asset.disposalMoveId && (
-              <Link href={`/accounting/moves/${asset.disposalMoveId}`}>
-                {l("Jurnal pelepasan", "Disposal entry")}
-              </Link>
+            <label className="field">
+              <span>{l("Masa manfaat (bulan) *", "Useful life (months) *")}</span>
+              <NumberInput
+                min={1}
+                required
+                value={values.usefulLifeMonths}
+                onChange={(e) => set("usefulLifeMonths", e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>{l("Metode", "Method")}</span>
+              <select value={values.method} onChange={(e) => set("method", e.target.value)}>
+                <option value="straight_line">{l("Garis lurus", "Straight line")}</option>
+                <option value="declining_balance">{l("Saldo menurun", "Declining balance")}</option>
+              </select>
+            </label>
+            <label className="field">
+              <span>{l("Harga perolehan *", "Cost *")}</span>
+              <NumberInput
+                className="num"
+                inputMode="decimal"
+                required
+                value={values.cost}
+                onChange={(e) => set("cost", e.target.value)}
+              />
+              {fieldErrors.cost && <small className="error">{fieldErrors.cost}</small>}
+            </label>
+            <label className="field">
+              <span>{l("Nilai sisa", "Salvage value")}</span>
+              <NumberInput
+                className="num"
+                inputMode="decimal"
+                value={values.salvageValue}
+                onChange={(e) => set("salvageValue", e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>{l("Tanggal perolehan *", "Acquisition date *")}</span>
+              <input
+                type="date"
+                required
+                value={values.acquisitionDate}
+                onChange={(e) => set("acquisitionDate", e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>{l("Mulai penyusutan *", "Depreciation start *")}</span>
+              <input
+                type="date"
+                required
+                value={values.firstDepreciationDate}
+                onChange={(e) => set("firstDepreciationDate", e.target.value)}
+              />
+            </label>
+            {accountSelect("assetAccountId", l("Akun aset *", "Asset account *"))}
+            {accountSelect(
+              "depreciationAccountId",
+              l("Akun akumulasi penyusutan *", "Accumulated depreciation *"),
             )}
-            {asset.disposalInvoiceId && (
-              <>
-                {" "}
-                ·{" "}
-                <Link href={`/accounting/moves/${asset.disposalInvoiceId}`}>
-                  {l("Faktur penjualan", "Sales invoice")}
+            {accountSelect("expenseAccountId", l("Akun beban penyusutan *", "Depreciation expense *"))}
+            {costCenters.length > 0 && (
+              <label className="field">
+                <span>{l("Cost center", "Cost center")}</span>
+                <select value={values.costCenterId} onChange={(e) => set("costCenterId", e.target.value)}>
+                  <option value="">—</option>
+                  {costCenters.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.code} {c.name}
+                    </option>
+                  ))}
+                </select>
+                {fieldErrors.costCenterId && <small className="error">{fieldErrors.costCenterId}</small>}
+              </label>
+            )}
+          </fieldset>
+          <p className="muted">
+            {l(
+              "Catat pembelian aset lewat tagihan pembelian ke akun aset; modul ini menghitung dan memposting penyusutannya.",
+              "Record the purchase through a vendor bill to the asset account; this module computes and posts depreciation.",
+            )}
+          </p>
+        </form>
+
+        {asset &&
+          (asset.state === "running" || asset.state === "closed") &&
+          can(me.permissions, "accounting.post") && (
+            <DisposeForm assetId={asset.id} onDone={() => setVersion((n) => n + 1)} />
+          )}
+        {asset?.state === "disposed" && (
+          <section className="panel">
+            <h2>{l("Pelepasan aset", "Asset disposal")}</h2>
+            <p>
+              {asset.disposalKind === "sale" ? l("Dijual", "Sold") : l("Dihapusbukukan", "Scrapped")}{" "}
+              {l("pada", "on")} {formatDate(asset.disposalDate, locale)}
+              {asset.disposalPrice && (
+                <>
+                  {" "}
+                  · {l("harga jual", "sale price")} {money(asset.disposalPrice, locale)}
+                </>
+              )}{" "}
+              ·{" "}
+              <span className={Number(asset.disposalGain) < 0 ? "error" : "success"}>
+                {Number(asset.disposalGain) < 0 ? l("rugi", "loss") : l("laba", "gain")}{" "}
+                {money(Math.abs(Number(asset.disposalGain)), locale)}
+              </span>
+            </p>
+            <p>
+              {asset.disposalMoveId && (
+                <Link href={`/accounting/moves/${asset.disposalMoveId}`}>
+                  {l("Jurnal pelepasan", "Disposal entry")}
                 </Link>
-              </>
+              )}
+              {asset.disposalInvoiceId && (
+                <>
+                  {" "}
+                  ·{" "}
+                  <Link href={`/accounting/moves/${asset.disposalInvoiceId}`}>
+                    {l("Faktur penjualan", "Sales invoice")}
+                  </Link>
+                </>
+              )}
+            </p>
+          </section>
+        )}
+        {asset?.sourceAssetId && (
+          <p className="muted">
+            {l(
+              "Aset ini dibeli dari perusahaan grup; laba penjual yang belum terealisasi dieliminasi otomatis di konsolidasi.",
+              "This asset was bought from a group company; the seller's unrealized gain is eliminated in consolidation.",
             )}
           </p>
-        </section>
-      )}
-      {asset?.sourceAssetId && (
-        <p className="muted">
-          {l(
-            "Aset ini dibeli dari perusahaan grup; laba penjual yang belum terealisasi dieliminasi otomatis di konsolidasi.",
-            "This asset was bought from a group company; the seller's unrealized gain is eliminated in consolidation.",
-          )}
-        </p>
-      )}
+        )}
 
-      {asset?.schedule && asset.schedule.length > 0 && (
-        <section className="panel">
-          <h2>{l("Jadwal penyusutan", "Depreciation schedule")}</h2>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>{l("Tanggal", "Date")}</th>
-                  <th className="num">{l("Penyusutan", "Depreciation")}</th>
-                  <th className="num">{l("Akumulasi", "Accumulated")}</th>
-                  <th className="num">{l("Nilai buku", "Book value")}</th>
-                  <th>{l("Entri", "Entry")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {asset.schedule.map((s) => (
-                  <tr key={s.id}>
-                    <td>{s.sequence}</td>
-                    <td>{formatDate(s.date, locale)}</td>
-                    <td className="num">{money(s.amount, locale)}</td>
-                    <td className="num">{money(s.accumulated, locale)}</td>
-                    <td className="num">{money(s.bookValue, locale)}</td>
-                    <td>
-                      {s.moveId ? (
-                        <Link href={`/accounting/moves/${s.moveId}`}>{s.moveName}</Link>
-                      ) : (
-                        <span className="muted">—</span>
-                      )}
-                    </td>
+        {asset?.schedule && asset.schedule.length > 0 && (
+          <section className="panel">
+            <h2>{l("Jadwal penyusutan", "Depreciation schedule")}</h2>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>{l("Tanggal", "Date")}</th>
+                    <th className="num">{l("Penyusutan", "Depreciation")}</th>
+                    <th className="num">{l("Akumulasi", "Accumulated")}</th>
+                    <th className="num">{l("Nilai buku", "Book value")}</th>
+                    <th>{l("Entri", "Entry")}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-      {id && id !== "new" && <RelatedDocuments model="asset" id={id} />}
-    </div>
+                </thead>
+                <tbody>
+                  {asset.schedule.map((s) => (
+                    <tr key={s.id}>
+                      <td>{s.sequence}</td>
+                      <td>{formatDate(s.date, locale)}</td>
+                      <td className="num">{money(s.amount, locale)}</td>
+                      <td className="num">{money(s.accumulated, locale)}</td>
+                      <td className="num">{money(s.bookValue, locale)}</td>
+                      <td>
+                        {s.moveId ? (
+                          <Link href={`/accounting/moves/${s.moveId}`}>{s.moveName}</Link>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+        {id && id !== "new" && <RelatedDocuments model="asset" id={id} />}
+      </div>
+    </>
   );
 }
 

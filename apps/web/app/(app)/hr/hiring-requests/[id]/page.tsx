@@ -128,220 +128,220 @@ export default function HiringRequestPage() {
   };
 
   return (
-    <div className="stack-wide">
-      <section className="panel">
-        <header className="toolbar">
-          <h1>
-            {d.number ?? l("FPK (draft)", "Hiring request (draft)")}{" "}
-            <small className="muted">
-              {d.job} – {d.department}
-            </small>
-          </h1>
-          <span className={`pill ${hiringStatePill(d.state)}`}>{l(...HIRING_STATE_LABEL[d.state])}</span>
-          {d.unplanned && <span className="pill warn">{l("Di luar MPP", "Unplanned")}</span>}
-          {d.canEdit && d.state === "draft" && (
-            <>
-              <button type="button" className="primary" disabled={busy} onClick={() => act("submit")}>
-                {l("Ajukan", "Submit")}
-              </button>
-              <button
-                type="button"
-                className="danger"
-                disabled={busy}
-                onClick={async () => {
-                  if (!(await ask(l("Hapus FPK draft ini?", "Delete this draft?")))) return;
-                  try {
-                    await api(`/hiring-requests/${id}`, { method: "DELETE" });
-                    router.push("/hr/hiring-requests");
-                  } catch (e) {
-                    setError(errorText(e));
-                  }
-                }}
-              >
-                {l("Hapus", "Delete")}
-              </button>
-            </>
-          )}
-          {d.canManage && d.state === "approved" && !d.opening && (
+    <>
+      <header className="toolbar">
+        <h1>
+          {d.number ?? l("FPK (draft)", "Hiring request (draft)")}{" "}
+          <small className="muted">
+            {d.job} – {d.department}
+          </small>
+        </h1>
+        <span className={`pill ${hiringStatePill(d.state)}`}>{l(...HIRING_STATE_LABEL[d.state])}</span>
+        {d.unplanned && <span className="pill warn">{l("Di luar MPP", "Unplanned")}</span>}
+        {d.canEdit && d.state === "draft" && (
+          <>
+            <button type="button" className="primary" disabled={busy} onClick={() => act("submit")}>
+              {l("Ajukan", "Submit")}
+            </button>
             <button
               type="button"
-              className="primary"
+              className="danger"
               disabled={busy}
-              onClick={() => act("job-opening", (o) => router.push(`/hr/recruitment?openingId=${o.id}`))}
+              onClick={async () => {
+                if (!(await ask(l("Hapus FPK draft ini?", "Delete this draft?")))) return;
+                try {
+                  await api(`/hiring-requests/${id}`, { method: "DELETE" });
+                  router.push("/hr/hiring-requests");
+                } catch (e) {
+                  setError(errorText(e));
+                }
+              }}
             >
-              {l("Buka lowongan", "Open job")}
+              {l("Hapus", "Delete")}
             </button>
-          )}
-          {d.canEdit && (d.state === "in_approval" || (d.state === "approved" && !d.opening)) && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () =>
-                (await ask(l("Batalkan FPK ini?", "Cancel this request?"))) && act("cancel")
-              }
-            >
-              {l("Batalkan", "Cancel")}
-            </button>
-          )}
-          <Link href="/hr/hiring-requests">{l("Kembali", "Back")}</Link>
-        </header>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
+          </>
         )}
-
-        <ol className="hiring-steps" aria-label={l("Alur penambahan karyawan", "Hiring flow")}>
-          {STEPS.map(([key, id_, en]) => {
-            const status = d.progress[key];
-            const href = stepLink[key];
-            return (
-              <li key={key} className={`hiring-step ${status}`}>
-                <span className="dot" aria-hidden />
-                <span className="label">{href ? <Link href={href}>{l(id_, en)}</Link> : l(id_, en)}</span>
-                <small>{l(...STEP_STATUS_LABEL[status])}</small>
-              </li>
-            );
-          })}
-        </ol>
-
-        <dl className="facts">
-          <div>
-            <dt>{l("Posisi", "Position")}</dt>
-            <dd>
-              {d.job}
-              {d.grade ? ` · ${d.grade}` : ""} ·{" "}
-              {d.kind === "replacement" ? l("Pengganti", "Replacement") : l("Tambahan", "New")}
-              {d.replaces ? ` (${d.replaces.name})` : ""}
-            </dd>
-          </div>
-          <div>
-            <dt>{l("Jumlah", "Headcount")}</dt>
-            <dd>
-              {d.quantity} {l("orang", "people")} · {types.label(d.contractType)}
-            </dd>
-          </div>
-          <div>
-            <dt>{l("Gaji", "Wage")}</dt>
-            <dd>{wage}</dd>
-          </div>
-          <div>
-            <dt>{l("Target mulai", "Target start")}</dt>
-            <dd>{d.targetDate ? formatDate(d.targetDate, locale) : "—"}</dd>
-          </div>
-          <div>
-            <dt>MPP</dt>
-            <dd>
-              {d.plan ? (
-                <Link href={`/hr/manpower-plans/${d.plan.id}`}>{d.plan.name}</Link>
-              ) : (
-                l("Di luar rencana", "Not in plan")
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>{l("Persetujuan", "Approval")}</dt>
-            <dd>
-              {d.approvalRequest ? (
-                <Link href={`/hr/approval-requests/${d.approvalRequest.id}`}>
-                  {d.approvalRequest.number ?? l("Permintaan", "Request")}
-                </Link>
-              ) : (
-                "—"
-              )}
-            </dd>
-          </div>
-          <div className="wide">
-            <dt>{l("Alasan", "Reason")}</dt>
-            <dd>{d.reason}</dd>
-          </div>
-        </dl>
-      </section>
-
-      {d.opening && (
+        {d.canManage && d.state === "approved" && !d.opening && (
+          <button
+            type="button"
+            className="primary"
+            disabled={busy}
+            onClick={() => act("job-opening", (o) => router.push(`/hr/recruitment?openingId=${o.id}`))}
+          >
+            {l("Buka lowongan", "Open job")}
+          </button>
+        )}
+        {d.canEdit && (d.state === "in_approval" || (d.state === "approved" && !d.opening)) && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => (await ask(l("Batalkan FPK ini?", "Cancel this request?"))) && act("cancel")}
+          >
+            {l("Batalkan", "Cancel")}
+          </button>
+        )}
+        <Link href="/hr/hiring-requests">{l("Kembali", "Back")}</Link>
+      </header>
+      <div className="stack-wide">
         <section className="panel">
-          <header className="toolbar">
-            <h2>{l("Rekrutmen", "Recruitment")}</h2>
-            <Link href={`/hr/recruitment?openingId=${d.opening.id}`}>
-              {d.opening.name} · {d.opening.state === "open" ? l("dibuka", "open") : l("ditutup", "closed")}
-            </Link>
-          </header>
-          <p className="muted">
-            {d.applicants.total} {l("pelamar", "applicants")}:{" "}
-            {Object.entries(d.applicants.byStage)
-              .filter(([, n]) => n > 0)
-              .map(([s, n]) => `${tx(APPLICANT_STAGE_LABEL[s]!)} ${n}`)
-              .join(" · ") || "—"}
-          </p>
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>{l("Kandidat", "Candidate")}</th>
-                  <th>{l("Penawaran", "Offer")}</th>
-                  <th>{l("Kontrak", "Contract")}</th>
-                  <th>{l("Karyawan", "Employee")}</th>
-                  <th>Onboarding</th>
-                </tr>
-              </thead>
-              <tbody>
-                {d.people.map((p) => (
-                  <tr key={p.applicantId}>
-                    <td>
-                      <Link href={`/hr/recruitment/${p.applicantId}`}>{p.name}</Link>
-                    </td>
-                    <td>
-                      {p.offerAccepted ? <span className="pill ok">{l("Diterima", "Accepted")}</span> : "—"}
-                    </td>
-                    <td>
-                      {p.contractId ? (
-                        <Link href={`/hr/contracts/${p.contractId}`}>
-                          {p.contractName} ·{" "}
-                          {p.contractState === "draft" ? l("draft", "draft") : l("berjalan", "running")}
-                        </Link>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td>
-                      {p.employeeId ? (
-                        <Link href={`/employees/${p.employeeId}`}>
-                          {p.active ? (
-                            <span className="pill ok">{l("Aktif", "Active")}</span>
-                          ) : (
-                            <span className="pill warn">{l("Calon", "Pre-hire")}</span>
-                          )}
-                        </Link>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td>
-                      {p.checklistId ? (
-                        <Link href={`/hr/checklists/${p.checklistId}`}>
-                          {p.onboarding === "done" ? l("Selesai", "Done") : l("Berjalan", "In progress")}
-                        </Link>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                  </tr>
-                ))}
-                {!d.people.length && (
-                  <tr>
-                    <td colSpan={5} className="muted">
-                      {l(
-                        "Belum ada kandidat yang menerima penawaran.",
-                        "No candidate has accepted an offer yet.",
-                      )}
-                    </td>
-                  </tr>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+
+          <ol className="hiring-steps" aria-label={l("Alur penambahan karyawan", "Hiring flow")}>
+            {STEPS.map(([key, id_, en]) => {
+              const status = d.progress[key];
+              const href = stepLink[key];
+              return (
+                <li key={key} className={`hiring-step ${status}`}>
+                  <span className="dot" aria-hidden />
+                  <span className="label">{href ? <Link href={href}>{l(id_, en)}</Link> : l(id_, en)}</span>
+                  <small>{l(...STEP_STATUS_LABEL[status])}</small>
+                </li>
+              );
+            })}
+          </ol>
+
+          <dl className="facts">
+            <div>
+              <dt>{l("Posisi", "Position")}</dt>
+              <dd>
+                {d.job}
+                {d.grade ? ` · ${d.grade}` : ""} ·{" "}
+                {d.kind === "replacement" ? l("Pengganti", "Replacement") : l("Tambahan", "New")}
+                {d.replaces ? ` (${d.replaces.name})` : ""}
+              </dd>
+            </div>
+            <div>
+              <dt>{l("Jumlah", "Headcount")}</dt>
+              <dd>
+                {d.quantity} {l("orang", "people")} · {types.label(d.contractType)}
+              </dd>
+            </div>
+            <div>
+              <dt>{l("Gaji", "Wage")}</dt>
+              <dd>{wage}</dd>
+            </div>
+            <div>
+              <dt>{l("Target mulai", "Target start")}</dt>
+              <dd>{d.targetDate ? formatDate(d.targetDate, locale) : "—"}</dd>
+            </div>
+            <div>
+              <dt>MPP</dt>
+              <dd>
+                {d.plan ? (
+                  <Link href={`/hr/manpower-plans/${d.plan.id}`}>{d.plan.name}</Link>
+                ) : (
+                  l("Di luar rencana", "Not in plan")
                 )}
-              </tbody>
-            </table>
-          </div>
+              </dd>
+            </div>
+            <div>
+              <dt>{l("Persetujuan", "Approval")}</dt>
+              <dd>
+                {d.approvalRequest ? (
+                  <Link href={`/hr/approval-requests/${d.approvalRequest.id}`}>
+                    {d.approvalRequest.number ?? l("Permintaan", "Request")}
+                  </Link>
+                ) : (
+                  "—"
+                )}
+              </dd>
+            </div>
+            <div className="wide">
+              <dt>{l("Alasan", "Reason")}</dt>
+              <dd>{d.reason}</dd>
+            </div>
+          </dl>
         </section>
-      )}
-    </div>
+
+        {d.opening && (
+          <section className="panel">
+            <header className="toolbar">
+              <h2>{l("Rekrutmen", "Recruitment")}</h2>
+              <Link href={`/hr/recruitment?openingId=${d.opening.id}`}>
+                {d.opening.name} · {d.opening.state === "open" ? l("dibuka", "open") : l("ditutup", "closed")}
+              </Link>
+            </header>
+            <p className="muted">
+              {d.applicants.total} {l("pelamar", "applicants")}:{" "}
+              {Object.entries(d.applicants.byStage)
+                .filter(([, n]) => n > 0)
+                .map(([s, n]) => `${tx(APPLICANT_STAGE_LABEL[s]!)} ${n}`)
+                .join(" · ") || "—"}
+            </p>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{l("Kandidat", "Candidate")}</th>
+                    <th>{l("Penawaran", "Offer")}</th>
+                    <th>{l("Kontrak", "Contract")}</th>
+                    <th>{l("Karyawan", "Employee")}</th>
+                    <th>Onboarding</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.people.map((p) => (
+                    <tr key={p.applicantId}>
+                      <td>
+                        <Link href={`/hr/recruitment/${p.applicantId}`}>{p.name}</Link>
+                      </td>
+                      <td>
+                        {p.offerAccepted ? <span className="pill ok">{l("Diterima", "Accepted")}</span> : "—"}
+                      </td>
+                      <td>
+                        {p.contractId ? (
+                          <Link href={`/hr/contracts/${p.contractId}`}>
+                            {p.contractName} ·{" "}
+                            {p.contractState === "draft" ? l("draft", "draft") : l("berjalan", "running")}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td>
+                        {p.employeeId ? (
+                          <Link href={`/employees/${p.employeeId}`}>
+                            {p.active ? (
+                              <span className="pill ok">{l("Aktif", "Active")}</span>
+                            ) : (
+                              <span className="pill warn">{l("Calon", "Pre-hire")}</span>
+                            )}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td>
+                        {p.checklistId ? (
+                          <Link href={`/hr/checklists/${p.checklistId}`}>
+                            {p.onboarding === "done" ? l("Selesai", "Done") : l("Berjalan", "In progress")}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {!d.people.length && (
+                    <tr>
+                      <td colSpan={5} className="muted">
+                        {l(
+                          "Belum ada kandidat yang menerima penawaran.",
+                          "No candidate has accepted an offer yet.",
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+      </div>
+    </>
   );
 }

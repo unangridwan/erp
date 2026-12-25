@@ -28,7 +28,22 @@ export function EmptyState({
   return (
     <div className={`empty-state${compact ? " compact" : ""}`} role="status">
       <span className="empty-icon" aria-hidden>
-        {filtered ? "⌕" : "∅"}
+        <svg
+          viewBox="0 0 24 24"
+          width="22"
+          height="22"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          {filtered ? (
+            <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4" />
+          ) : (
+            <path d="M4 13l3-8h10l3 8v6H4v-6Zm0 0h5l1 2.5h4l1-2.5h5" />
+          )}
+        </svg>
       </span>
       <p>
         {message ??

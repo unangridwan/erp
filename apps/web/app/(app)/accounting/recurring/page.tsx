@@ -284,326 +284,330 @@ function Recurring() {
   const err = (k: string) => errors[k] && <small className="error">{errors[k]}</small>;
 
   return (
-    <div className="stack-wide">
-      <div className="panel">
-        <header className="toolbar">
-          <h1>{l("Jurnal Berulang", "Recurring Entries")}</h1>
-          {writable && (
-            <button
-              type="button"
-              className="primary"
-              onClick={() => {
-                setDetail(null);
-                setErrors({});
-                setForm(emptyForm(generalJournal));
-              }}
-            >
-              {l("Baru", "New")}
-            </button>
-          )}
-        </header>
-        <p className="muted">
-          {l(
-            "Template jurnal yang dibuat otomatis sesuai jadwal (sewa, alokasi biaya, akrual). Pilih per template: posting otomatis atau dibuat sebagai draft untuk ditinjau. Opsi balik otomatis membuat pembalik pada hari berikutnya (untuk akrual akhir bulan).",
-            "Journal templates generated on schedule (rent, cost allocation, accruals). Per template: auto-post or create drafts for review. Auto-reverse creates a reversal the next day (for month-end accruals).",
-          )}
-        </p>
-        {!rows ? (
-          <p className="muted">{l("Memuat…", "Loading…")}</p>
-        ) : (
-          <DataTable
-            rows={rows}
-            columns={columns}
-            storageKey="recurring-entries"
-            rowKey={(r) => r.id}
-            defaultSort={{ key: "nextDate", dir: "asc" }}
-            empty={l("Belum ada jurnal berulang.", "No recurring entries yet.")}
-          />
+    <>
+      <header className="toolbar">
+        <h1>{l("Jurnal Berulang", "Recurring Entries")}</h1>
+        {writable && (
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              setDetail(null);
+              setErrors({});
+              setForm(emptyForm(generalJournal));
+            }}
+          >
+            {l("Baru", "New")}
+          </button>
         )}
-      </div>
-
-      {form && (
-        <div className="panel">
-          <header className="toolbar">
-            <h2>{form.id ? form.name : l("Jurnal berulang baru", "New recurring entry")}</h2>
-            {form.id && writable && form.active && (
-              <button type="button" disabled={busy} onClick={generate}>
-                {l("Buat yang jatuh tempo sekarang", "Generate due entries now")}
-              </button>
+      </header>
+      <div className="stack-wide">
+        <div>
+          <p className="muted">
+            {l(
+              "Template jurnal yang dibuat otomatis sesuai jadwal (sewa, alokasi biaya, akrual). Pilih per template: posting otomatis atau dibuat sebagai draft untuk ditinjau. Opsi balik otomatis membuat pembalik pada hari berikutnya (untuk akrual akhir bulan).",
+              "Journal templates generated on schedule (rent, cost allocation, accruals). Per template: auto-post or create drafts for review. Auto-reverse creates a reversal the next day (for month-end accruals).",
             )}
-            {form.id && writable && detail && detail.entries.length === 0 && (
-              <button type="button" className="danger" onClick={remove}>
-                {l("Hapus", "Delete")}
-              </button>
-            )}
-          </header>
-          {detail?.lastError && (
-            <p className="error" role="alert">
-              {detail.lastError}
-            </p>
-          )}
-          <fieldset className="fields" disabled={!writable}>
-            <label className="field">
-              <span>{l("Nama *", "Name *")}</span>
-              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-              {err("name")}
-            </label>
-            <label className="field">
-              <span>{l("Jurnal", "Journal")}</span>
-              <select
-                value={form.journalId || generalJournal}
-                onChange={(e) => setForm({ ...form, journalId: e.target.value })}
-              >
-                {journals.map((j) => (
-                  <option key={j.id} value={j.id}>
-                    {j.code} — {j.name}
-                  </option>
-                ))}
-              </select>
-              {err("journalId")}
-            </label>
-            <label className="field">
-              <span>{l("Frekuensi", "Frequency")}</span>
-              <select
-                value={form.frequency}
-                onChange={(e) => setForm({ ...form, frequency: e.target.value as RecurringFrequency })}
-              >
-                {(Object.keys(RECURRING_FREQUENCY_LABEL) as RecurringFrequency[]).map((f) => (
-                  <option key={f} value={f}>
-                    {l(...RECURRING_FREQUENCY_LABEL[f])}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>{l("Setiap (kali periode)", "Every (periods)")}</span>
-              <NumberInput
-                min={1}
-                max={12}
-                value={form.interval}
-                onChange={(e) => setForm({ ...form, interval: e.target.value })}
-              />
-              {err("interval")}
-            </label>
-            <label className="field">
-              <span>{l("Tanggal mulai *", "Start date *")}</span>
-              <input
-                type="date"
-                value={form.startDate}
-                onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-              />
-              <small className="muted">
-                {l("Tanggal akhir bulan tetap akhir bulan.", "Month-end dates stay at month end.")}
-              </small>
-            </label>
-            <label className="field">
-              <span>{l("Berakhir pada", "Ends on")}</span>
-              <input
-                type="date"
-                value={form.endDate ?? ""}
-                min={form.startDate}
-                onChange={(e) => setForm({ ...form, endDate: e.target.value })}
-              />
-              {err("endDate")}
-            </label>
-            <label className="field">
-              <span>{l("Atau sejumlah (kali)", "Or a number of times")}</span>
-              <NumberInput
-                min={1}
-                value={form.remainingCount}
-                onChange={(e) => setForm({ ...form, remainingCount: e.target.value })}
-              />
-            </label>
-            <label className="field">
-              <span>{l("Referensi", "Reference")}</span>
-              <input value={form.ref ?? ""} onChange={(e) => setForm({ ...form, ref: e.target.value })} />
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={form.autoPost}
-                onChange={(e) => setForm({ ...form, autoPost: e.target.checked })}
-              />
-              {l(
-                "Posting otomatis (tidak dicentang = dibuat sebagai draft)",
-                "Auto-post (unchecked = create drafts)",
-              )}
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={form.autoReverse}
-                onChange={(e) => setForm({ ...form, autoReverse: e.target.checked })}
-              />
-              {l("Balik otomatis hari berikutnya (akrual)", "Auto-reverse the next day (accrual)")}
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={form.active}
-                onChange={(e) => setForm({ ...form, active: e.target.checked })}
-              />
-              {l("Aktif", "Active")}
-            </label>
-          </fieldset>
-
-          <h3>{l("Baris jurnal", "Journal lines")}</h3>
-          {err("lines")}
-          <div className="table-wrap">
-            <div className="table-scroll">
-              <table className="lines">
-                <thead>
-                  <tr>
-                    <th>{l("Akun", "Account")}</th>
-                    <th>{l("Keterangan", "Label")}</th>
-                    <th className="num">{l("Debit", "Debit")}</th>
-                    <th className="num">{l("Kredit", "Credit")}</th>
-                    {writable && <th />}
-                  </tr>
-                </thead>
-                <tbody>
-                  {form.lines.map((x, i) => (
-                    <tr key={i}>
-                      <td>
-                        <select
-                          disabled={!writable}
-                          value={x.accountId}
-                          aria-label={l("Akun", "Account")}
-                          onChange={(e) => setLine(i, { accountId: e.target.value })}
-                        >
-                          <option value="">—</option>
-                          {accounts.map((a) => (
-                            <option key={a.id} value={a.id}>
-                              {a.code} {a.name}
-                            </option>
-                          ))}
-                        </select>
-                        {err(`lines.${i}.accountId`)}
-                      </td>
-                      <td>
-                        <input
-                          disabled={!writable}
-                          value={x.name ?? ""}
-                          aria-label={l("Keterangan", "Label")}
-                          onChange={(e) => setLine(i, { name: e.target.value })}
-                        />
-                      </td>
-                      <td>
-                        <NumberInput
-                          disabled={!writable}
-                          className="num"
-                          inputMode="decimal"
-                          aria-label={l("Debit", "Debit")}
-                          value={x.debit}
-                          onChange={(e) =>
-                            setLine(i, { debit: e.target.value, credit: e.target.value ? "" : x.credit })
-                          }
-                        />
-                        {err(`lines.${i}.debit`)}
-                      </td>
-                      <td>
-                        <NumberInput
-                          disabled={!writable}
-                          className="num"
-                          inputMode="decimal"
-                          aria-label={l("Kredit", "Credit")}
-                          value={x.credit}
-                          onChange={(e) =>
-                            setLine(i, { credit: e.target.value, debit: e.target.value ? "" : x.debit })
-                          }
-                        />
-                      </td>
-                      {writable && (
-                        <td>
-                          <button
-                            type="button"
-                            className="link"
-                            disabled={form.lines.length <= 2}
-                            aria-label={l("Hapus baris", "Remove line")}
-                            onClick={() => setForm({ ...form, lines: form.lines.filter((_, j) => j !== i) })}
-                          >
-                            ✕
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <td colSpan={2}>
-                      {totals && Math.round((totals.debit - totals.credit) * 100) !== 0 && (
-                        <span className="error">
-                          {l("Debit dan kredit belum seimbang", "Debit and credit do not balance")}
-                        </span>
-                      )}
-                    </td>
-                    <td className="num">{totals && money(totals.debit, locale)}</td>
-                    <td className="num">{totals && money(totals.credit, locale)}</td>
-                    {writable && <td />}
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-          {writable && (
-            <button
-              type="button"
-              className="link"
-              onClick={() =>
-                setForm({
-                  ...form,
-                  lines: [...form.lines, { accountId: "", name: "", debit: "", credit: "" }],
-                })
-              }
-            >
-              + {l("Tambah baris", "Add line")}
-            </button>
-          )}
-          {writable && (
-            <div className="cp-right">
-              <button
-                type="button"
-                onClick={() => {
-                  setForm(null);
-                  setDetail(null);
-                  if (openId) router.replace("/accounting/recurring");
-                }}
-              >
-                {l("Tutup", "Close")}
-              </button>
-              <button type="button" className="primary" disabled={busy} aria-busy={busy} onClick={save}>
-                {l("Simpan", "Save")}
-              </button>
-            </div>
-          )}
-
-          {detail && (
-            <div className="recurring-history">
-              {detail.upcoming.length > 0 && (
-                <p className="muted">
-                  {l("Jadwal berikutnya:", "Upcoming:")}{" "}
-                  {detail.upcoming.map((d) => formatDate(d, locale)).join(", ")}
-                </p>
-              )}
-              <h3>{l("Entri yang sudah dibuat", "Generated entries")}</h3>
-              {detail.entries.length === 0 ? (
-                <p className="muted">{l("Belum ada.", "None yet.")}</p>
-              ) : (
-                <ul>
-                  {detail.entries.map((e) => (
-                    <li key={e.id}>
-                      <Link href={`/accounting/moves/${e.id}`}>{e.name ?? l("Draft", "Draft")}</Link> ·{" "}
-                      {formatDate(e.date, locale)} ·{" "}
-                      {e.state === "posted" ? l("Diposting", "Posted") : l("Draft", "Draft")}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+          </p>
+          {!rows ? (
+            <p className="muted">{l("Memuat…", "Loading…")}</p>
+          ) : (
+            <DataTable
+              rows={rows}
+              columns={columns}
+              storageKey="recurring-entries"
+              rowKey={(r) => r.id}
+              defaultSort={{ key: "nextDate", dir: "asc" }}
+              empty={l("Belum ada jurnal berulang.", "No recurring entries yet.")}
+            />
           )}
         </div>
-      )}
-    </div>
+
+        {form && (
+          <div className="panel">
+            <header className="toolbar">
+              <h2>{form.id ? form.name : l("Jurnal berulang baru", "New recurring entry")}</h2>
+              {form.id && writable && form.active && (
+                <button type="button" disabled={busy} onClick={generate}>
+                  {l("Buat yang jatuh tempo sekarang", "Generate due entries now")}
+                </button>
+              )}
+              {form.id && writable && detail && detail.entries.length === 0 && (
+                <button type="button" className="danger" onClick={remove}>
+                  {l("Hapus", "Delete")}
+                </button>
+              )}
+            </header>
+            {detail?.lastError && (
+              <p className="error" role="alert">
+                {detail.lastError}
+              </p>
+            )}
+            <fieldset className="fields" disabled={!writable}>
+              <label className="field">
+                <span>{l("Nama *", "Name *")}</span>
+                <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+                {err("name")}
+              </label>
+              <label className="field">
+                <span>{l("Jurnal", "Journal")}</span>
+                <select
+                  value={form.journalId || generalJournal}
+                  onChange={(e) => setForm({ ...form, journalId: e.target.value })}
+                >
+                  {journals.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {j.code} — {j.name}
+                    </option>
+                  ))}
+                </select>
+                {err("journalId")}
+              </label>
+              <label className="field">
+                <span>{l("Frekuensi", "Frequency")}</span>
+                <select
+                  value={form.frequency}
+                  onChange={(e) => setForm({ ...form, frequency: e.target.value as RecurringFrequency })}
+                >
+                  {(Object.keys(RECURRING_FREQUENCY_LABEL) as RecurringFrequency[]).map((f) => (
+                    <option key={f} value={f}>
+                      {l(...RECURRING_FREQUENCY_LABEL[f])}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>{l("Setiap (kali periode)", "Every (periods)")}</span>
+                <NumberInput
+                  min={1}
+                  max={12}
+                  value={form.interval}
+                  onChange={(e) => setForm({ ...form, interval: e.target.value })}
+                />
+                {err("interval")}
+              </label>
+              <label className="field">
+                <span>{l("Tanggal mulai *", "Start date *")}</span>
+                <input
+                  type="date"
+                  value={form.startDate}
+                  onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+                />
+                <small className="muted">
+                  {l("Tanggal akhir bulan tetap akhir bulan.", "Month-end dates stay at month end.")}
+                </small>
+              </label>
+              <label className="field">
+                <span>{l("Berakhir pada", "Ends on")}</span>
+                <input
+                  type="date"
+                  value={form.endDate ?? ""}
+                  min={form.startDate}
+                  onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+                />
+                {err("endDate")}
+              </label>
+              <label className="field">
+                <span>{l("Atau sejumlah (kali)", "Or a number of times")}</span>
+                <NumberInput
+                  min={1}
+                  value={form.remainingCount}
+                  onChange={(e) => setForm({ ...form, remainingCount: e.target.value })}
+                />
+              </label>
+              <label className="field">
+                <span>{l("Referensi", "Reference")}</span>
+                <input value={form.ref ?? ""} onChange={(e) => setForm({ ...form, ref: e.target.value })} />
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={form.autoPost}
+                  onChange={(e) => setForm({ ...form, autoPost: e.target.checked })}
+                />
+                {l(
+                  "Posting otomatis (tidak dicentang = dibuat sebagai draft)",
+                  "Auto-post (unchecked = create drafts)",
+                )}
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={form.autoReverse}
+                  onChange={(e) => setForm({ ...form, autoReverse: e.target.checked })}
+                />
+                {l("Balik otomatis hari berikutnya (akrual)", "Auto-reverse the next day (accrual)")}
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={form.active}
+                  onChange={(e) => setForm({ ...form, active: e.target.checked })}
+                />
+                {l("Aktif", "Active")}
+              </label>
+            </fieldset>
+
+            <h3>{l("Baris jurnal", "Journal lines")}</h3>
+            {err("lines")}
+            <div className="table-wrap">
+              <div className="table-scroll">
+                <table className="lines">
+                  <thead>
+                    <tr>
+                      <th>{l("Akun", "Account")}</th>
+                      <th>{l("Keterangan", "Label")}</th>
+                      <th className="num">{l("Debit", "Debit")}</th>
+                      <th className="num">{l("Kredit", "Credit")}</th>
+                      {writable && <th />}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {form.lines.map((x, i) => (
+                      <tr key={i}>
+                        <td>
+                          <select
+                            disabled={!writable}
+                            value={x.accountId}
+                            aria-label={l("Akun", "Account")}
+                            onChange={(e) => setLine(i, { accountId: e.target.value })}
+                          >
+                            <option value="">—</option>
+                            {accounts.map((a) => (
+                              <option key={a.id} value={a.id}>
+                                {a.code} {a.name}
+                              </option>
+                            ))}
+                          </select>
+                          {err(`lines.${i}.accountId`)}
+                        </td>
+                        <td>
+                          <input
+                            disabled={!writable}
+                            value={x.name ?? ""}
+                            aria-label={l("Keterangan", "Label")}
+                            onChange={(e) => setLine(i, { name: e.target.value })}
+                          />
+                        </td>
+                        <td>
+                          <NumberInput
+                            disabled={!writable}
+                            className="num"
+                            inputMode="decimal"
+                            aria-label={l("Debit", "Debit")}
+                            value={x.debit}
+                            onChange={(e) =>
+                              setLine(i, { debit: e.target.value, credit: e.target.value ? "" : x.credit })
+                            }
+                          />
+                          {err(`lines.${i}.debit`)}
+                        </td>
+                        <td>
+                          <NumberInput
+                            disabled={!writable}
+                            className="num"
+                            inputMode="decimal"
+                            aria-label={l("Kredit", "Credit")}
+                            value={x.credit}
+                            onChange={(e) =>
+                              setLine(i, { credit: e.target.value, debit: e.target.value ? "" : x.debit })
+                            }
+                          />
+                        </td>
+                        {writable && (
+                          <td>
+                            <button
+                              type="button"
+                              className="link"
+                              disabled={form.lines.length <= 2}
+                              aria-label={l("Hapus baris", "Remove line")}
+                              onClick={() =>
+                                setForm({ ...form, lines: form.lines.filter((_, j) => j !== i) })
+                              }
+                            >
+                              ✕
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colSpan={2}>
+                        {totals && Math.round((totals.debit - totals.credit) * 100) !== 0 && (
+                          <span className="error">
+                            {l("Debit dan kredit belum seimbang", "Debit and credit do not balance")}
+                          </span>
+                        )}
+                      </td>
+                      <td className="num">{totals && money(totals.debit, locale)}</td>
+                      <td className="num">{totals && money(totals.credit, locale)}</td>
+                      {writable && <td />}
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+            {writable && (
+              <button
+                type="button"
+                className="link"
+                onClick={() =>
+                  setForm({
+                    ...form,
+                    lines: [...form.lines, { accountId: "", name: "", debit: "", credit: "" }],
+                  })
+                }
+              >
+                + {l("Tambah baris", "Add line")}
+              </button>
+            )}
+            {writable && (
+              <div className="cp-right">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm(null);
+                    setDetail(null);
+                    if (openId) router.replace("/accounting/recurring");
+                  }}
+                >
+                  {l("Tutup", "Close")}
+                </button>
+                <button type="button" className="primary" disabled={busy} aria-busy={busy} onClick={save}>
+                  {l("Simpan", "Save")}
+                </button>
+              </div>
+            )}
+
+            {detail && (
+              <div className="recurring-history">
+                {detail.upcoming.length > 0 && (
+                  <p className="muted">
+                    {l("Jadwal berikutnya:", "Upcoming:")}{" "}
+                    {detail.upcoming.map((d) => formatDate(d, locale)).join(", ")}
+                  </p>
+                )}
+                <h3>{l("Entri yang sudah dibuat", "Generated entries")}</h3>
+                {detail.entries.length === 0 ? (
+                  <p className="muted">{l("Belum ada.", "None yet.")}</p>
+                ) : (
+                  <ul>
+                    {detail.entries.map((e) => (
+                      <li key={e.id}>
+                        <Link href={`/accounting/moves/${e.id}`}>{e.name ?? l("Draft", "Draft")}</Link> ·{" "}
+                        {formatDate(e.date, locale)} ·{" "}
+                        {e.state === "posted" ? l("Diposting", "Posted") : l("Draft", "Draft")}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

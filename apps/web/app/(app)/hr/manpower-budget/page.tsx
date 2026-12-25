@@ -191,311 +191,311 @@ export default function ManpowerBudgetPage() {
   const totals = report?.months;
 
   return (
-    <div className="stack-wide">
-      <section className="panel">
-        <header className="toolbar">
-          <h1>{l("Anggaran Tenaga Kerja", "Manpower Budget")}</h1>
-          <select
-            value={year}
-            onChange={(e) => setYear(Number(e.target.value))}
-            aria-label={l("Tahun", "Year")}
-          >
-            {Array.from({ length: 6 }, (_, i) => new Date().getFullYear() + 1 - i).map((y) => (
-              <option key={y}>{y}</option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={() =>
-              download(
-                `/manpower-budgets/report?year=${year}&format=xlsx`,
-                undefined,
-                `anggaran-${year}.xlsx`,
-              ).catch((e: Error) => setError(e.message))
-            }
-          >
-            {l("Ekspor Excel", "Export Excel")}
-          </button>
-          {canEdit && !grid && (
-            <>
-              <button type="button" onClick={startEdit} disabled={!report}>
-                {l("Ubah anggaran", "Edit budget")}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  download(
-                    `/manpower-budgets/template?year=${year}`,
-                    undefined,
-                    `anggaran-${year}.xlsx`,
-                  ).catch((e: Error) => setError(e.message))
-                }
-              >
-                {l("Template", "Template")}
-              </button>
-              <button type="button" disabled={busy} onClick={() => file.current?.click()}>
-                {l("Impor…", "Import…")}
-              </button>
-              <input
-                ref={file}
-                type="file"
-                hidden
-                accept=".xlsx,.csv"
-                onChange={(e) => void upload(e.target.files?.[0])}
-              />
-            </>
+    <>
+      <header className="toolbar">
+        <h1>{l("Anggaran Tenaga Kerja", "Manpower Budget")}</h1>
+        <select
+          value={year}
+          onChange={(e) => setYear(Number(e.target.value))}
+          aria-label={l("Tahun", "Year")}
+        >
+          {Array.from({ length: 6 }, (_, i) => new Date().getFullYear() + 1 - i).map((y) => (
+            <option key={y}>{y}</option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() =>
+            download(
+              `/manpower-budgets/report?year=${year}&format=xlsx`,
+              undefined,
+              `anggaran-${year}.xlsx`,
+            ).catch((e: Error) => setError(e.message))
+          }
+        >
+          {l("Ekspor Excel", "Export Excel")}
+        </button>
+        {canEdit && !grid && (
+          <>
+            <button type="button" onClick={startEdit} disabled={!report}>
+              {l("Ubah anggaran", "Edit budget")}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                download(`/manpower-budgets/template?year=${year}`, undefined, `anggaran-${year}.xlsx`).catch(
+                  (e: Error) => setError(e.message),
+                )
+              }
+            >
+              {l("Template", "Template")}
+            </button>
+            <button type="button" disabled={busy} onClick={() => file.current?.click()}>
+              {l("Impor…", "Import…")}
+            </button>
+            <input
+              ref={file}
+              type="file"
+              hidden
+              accept=".xlsx,.csv"
+              onChange={(e) => void upload(e.target.files?.[0])}
+            />
+          </>
+        )}
+      </header>
+      <div className="stack-wide">
+        <section className="panel">
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
           )}
-        </header>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        {notice && <p className="muted">{notice}</p>}
-        {budgets.some((b) => b.sourcePlanId) && (
-          <p className="muted">
-            <span className="pill ok">{l("Dari MPP", "From MPP")}</span>{" "}
-            {l(
-              "Departemen dengan Man Power Planning yang disetujui diisi otomatis dari MPP; perubahan untuk departemen itu sebaiknya lewat revisi MPP.",
-              "Departments with an approved manpower plan are filled from the plan; change them by revising the plan.",
-            )}{" "}
-            <Link href={`/hr/manpower-plans?year=${year}`}>Man Power Planning</Link>
-          </p>
-        )}
-        {report && totals && (
-          <ul className="grid">
-            {(() => {
-              const cur = [...totals].reverse().find((m) => m.actualHeadcount !== null);
-              const planned = report.rows.reduce((s, r) => s + (r.plannedCost ?? 0), 0);
-              const actual = report.rows.reduce((s, r) => s + (r.actualCost ?? 0), 0);
-              const vacancies = report.rows.reduce((s, r) => s + r.openVacancies, 0);
-              return [
-                [
-                  l("Rencana headcount (bulan ini)", "Planned headcount (this month)"),
-                  nf(cur?.plannedHeadcount ?? 0),
-                ],
-                [l("Aktual headcount", "Actual headcount"), nf(cur?.actualHeadcount ?? 0)],
-                [l("Lowongan terbuka", "Open vacancies"), nf(vacancies)],
-                ...(report.showCost
-                  ? [
-                      [l("Rencana biaya setahun", "Planned annual cost"), money(planned, locale)],
-                      [l("Aktual biaya s.d. kini", "Actual cost to date"), money(actual, locale)],
-                    ]
-                  : []),
-              ].map(([label, value]) => (
-                <li key={label} className="card">
-                  <span>{label}</span>
-                  <strong>{value}</strong>
-                </li>
-              ));
-            })()}
-          </ul>
-        )}
-      </section>
-
-      {grid && (
-        <section className="panel proj-panel">
-          <header className="toolbar">
-            <h2>{l(`Ubah anggaran ${year}`, `Edit ${year} budget`)}</h2>
-            <div className="segmented" role="group">
-              <button
-                type="button"
-                aria-pressed={field === "headcount"}
-                onClick={() => setField("headcount")}
-              >
-                Headcount
-              </button>
-              {report?.showCost && (
-                <button type="button" aria-pressed={field === "cost"} onClick={() => setField("cost")}>
-                  {l("Biaya (Rp)", "Cost (Rp)")}
-                </button>
-              )}
-            </div>
-            <button type="button" className="primary" disabled={busy} onClick={save}>
-              {l("Simpan", "Save")}
-            </button>
-            <button type="button" onClick={() => setGrid(null)}>
-              {l("Batal", "Cancel")}
-            </button>
-          </header>
-          <p className="muted">
-            {l(
-              "Headcount = rencana jumlah karyawan di akhir bulan; biaya = gaji + BPJS perusahaan bulan itu. ⇥ menyalin bulan Januari ke semua bulan.",
-              "Headcount = planned employees at month end; cost = pay + employer BPJS for the month. ⇥ copies January to every month.",
-            )}
-          </p>
-          <div className="table-wrap">
-            <table className="budget-grid">
-              <thead>
-                <tr>
-                  <th>{l("Departemen", "Department")}</th>
-                  {labels.map((m) => (
-                    <th key={m} className="num">
-                      {m}
-                    </th>
-                  ))}
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {Object.keys(grid).map((dept) => (
-                  <tr key={dept}>
-                    <td>{deptName(dept)}</td>
-                    {grid[dept]![field].map((v, i) => (
-                      <td key={i}>
-                        <NumberInput
-                          inputMode="decimal"
-                          aria-label={`${deptName(dept)} ${labels[i]}`}
-                          value={v}
-                          onChange={(e) => setCell(dept, i, e.target.value.replace(/[^\d.]/g, ""))}
-                        />
-                      </td>
-                    ))}
-                    <td>
-                      <button
-                        type="button"
-                        className="link"
-                        title={l("Salin Januari ke semua bulan", "Copy January to all months")}
-                        onClick={() => fillRight(dept)}
-                      >
-                        ⇥
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {notice && <p className="muted">{notice}</p>}
+          {budgets.some((b) => b.sourcePlanId) && (
+            <p className="muted">
+              <span className="pill ok">{l("Dari MPP", "From MPP")}</span>{" "}
+              {l(
+                "Departemen dengan Man Power Planning yang disetujui diisi otomatis dari MPP; perubahan untuk departemen itu sebaiknya lewat revisi MPP.",
+                "Departments with an approved manpower plan are filled from the plan; change them by revising the plan.",
+              )}{" "}
+              <Link href={`/hr/manpower-plans?year=${year}`}>Man Power Planning</Link>
+            </p>
+          )}
+          {report && totals && (
+            <ul className="grid">
+              {(() => {
+                const cur = [...totals].reverse().find((m) => m.actualHeadcount !== null);
+                const planned = report.rows.reduce((s, r) => s + (r.plannedCost ?? 0), 0);
+                const actual = report.rows.reduce((s, r) => s + (r.actualCost ?? 0), 0);
+                const vacancies = report.rows.reduce((s, r) => s + r.openVacancies, 0);
+                return [
+                  [
+                    l("Rencana headcount (bulan ini)", "Planned headcount (this month)"),
+                    nf(cur?.plannedHeadcount ?? 0),
+                  ],
+                  [l("Aktual headcount", "Actual headcount"), nf(cur?.actualHeadcount ?? 0)],
+                  [l("Lowongan terbuka", "Open vacancies"), nf(vacancies)],
+                  ...(report.showCost
+                    ? [
+                        [l("Rencana biaya setahun", "Planned annual cost"), money(planned, locale)],
+                        [l("Aktual biaya s.d. kini", "Actual cost to date"), money(actual, locale)],
+                      ]
+                    : []),
+                ].map(([label, value]) => (
+                  <li key={label} className="card">
+                    <span>{label}</span>
+                    <strong>{value}</strong>
+                  </li>
+                ));
+              })()}
+            </ul>
+          )}
         </section>
-      )}
 
-      {report && totals && !grid && (
-        <>
-          <div className="grid-2">
-            <section className="panel">
-              <h2>{l("Headcount: rencana vs aktual", "Headcount: plan vs actual")}</h2>
-              <BarChart
-                ariaLabel={l(
-                  "Headcount rencana dan aktual per bulan",
-                  "Planned and actual headcount by month",
+        {grid && (
+          <section className="panel proj-panel">
+            <header className="toolbar">
+              <h2>{l(`Ubah anggaran ${year}`, `Edit ${year} budget`)}</h2>
+              <div className="segmented" role="group">
+                <button
+                  type="button"
+                  aria-pressed={field === "headcount"}
+                  onClick={() => setField("headcount")}
+                >
+                  Headcount
+                </button>
+                {report?.showCost && (
+                  <button type="button" aria-pressed={field === "cost"} onClick={() => setField("cost")}>
+                    {l("Biaya (Rp)", "Cost (Rp)")}
+                  </button>
                 )}
-                labels={labels}
-                empty={l("Belum ada anggaran maupun karyawan.", "No budget or employees yet.")}
-                series={[
-                  {
-                    key: "plan",
-                    label: l("Rencana", "Plan"),
-                    slot: 1,
-                    values: totals.map((m) => m.plannedHeadcount),
-                  },
-                  {
-                    key: "actual",
-                    label: l("Aktual", "Actual"),
-                    slot: 2,
-                    values: totals.map((m) => m.actualHeadcount ?? 0),
-                  },
-                ]}
-              />
-            </section>
-            {report.showCost && (
+              </div>
+              <button type="button" className="primary" disabled={busy} onClick={save}>
+                {l("Simpan", "Save")}
+              </button>
+              <button type="button" onClick={() => setGrid(null)}>
+                {l("Batal", "Cancel")}
+              </button>
+            </header>
+            <p className="muted">
+              {l(
+                "Headcount = rencana jumlah karyawan di akhir bulan; biaya = gaji + BPJS perusahaan bulan itu. ⇥ menyalin bulan Januari ke semua bulan.",
+                "Headcount = planned employees at month end; cost = pay + employer BPJS for the month. ⇥ copies January to every month.",
+              )}
+            </p>
+            <div className="table-wrap">
+              <table className="budget-grid">
+                <thead>
+                  <tr>
+                    <th>{l("Departemen", "Department")}</th>
+                    {labels.map((m) => (
+                      <th key={m} className="num">
+                        {m}
+                      </th>
+                    ))}
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.keys(grid).map((dept) => (
+                    <tr key={dept}>
+                      <td>{deptName(dept)}</td>
+                      {grid[dept]![field].map((v, i) => (
+                        <td key={i}>
+                          <NumberInput
+                            inputMode="decimal"
+                            aria-label={`${deptName(dept)} ${labels[i]}`}
+                            value={v}
+                            onChange={(e) => setCell(dept, i, e.target.value.replace(/[^\d.]/g, ""))}
+                          />
+                        </td>
+                      ))}
+                      <td>
+                        <button
+                          type="button"
+                          className="link"
+                          title={l("Salin Januari ke semua bulan", "Copy January to all months")}
+                          onClick={() => fillRight(dept)}
+                        >
+                          ⇥
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {report && totals && !grid && (
+          <>
+            <div className="grid-2">
               <section className="panel">
-                <h2>{l("Biaya: rencana vs aktual", "Cost: plan vs actual")}</h2>
+                <h2>{l("Headcount: rencana vs aktual", "Headcount: plan vs actual")}</h2>
                 <BarChart
-                  ariaLabel={l("Biaya rencana dan aktual per bulan", "Planned and actual cost by month")}
-                  labels={labels}
-                  empty={l(
-                    "Belum ada anggaran biaya maupun payroll terposting.",
-                    "No cost budget or posted payroll yet.",
+                  ariaLabel={l(
+                    "Headcount rencana dan aktual per bulan",
+                    "Planned and actual headcount by month",
                   )}
-                  format={(v) =>
-                    new Intl.NumberFormat(locale === "id" ? "id-ID" : "en-US", {
-                      notation: "compact",
-                      maximumFractionDigits: 1,
-                    }).format(v)
-                  }
+                  labels={labels}
+                  empty={l("Belum ada anggaran maupun karyawan.", "No budget or employees yet.")}
                   series={[
                     {
                       key: "plan",
                       label: l("Rencana", "Plan"),
                       slot: 1,
-                      values: totals.map((m) => m.plannedCost ?? 0),
+                      values: totals.map((m) => m.plannedHeadcount),
                     },
                     {
                       key: "actual",
                       label: l("Aktual", "Actual"),
                       slot: 2,
-                      values: totals.map((m) => m.actualCost ?? 0),
+                      values: totals.map((m) => m.actualHeadcount ?? 0),
                     },
                   ]}
                 />
               </section>
-            )}
-          </div>
-          <section className="panel proj-panel">
-            <h2>{l("Per departemen", "By department")}</h2>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>{l("Departemen", "Department")}</th>
-                    <th className="num">{l("Rencana HC", "Plan HC")}</th>
-                    <th className="num">{l("Aktual HC", "Actual HC")}</th>
-                    <th className="num">{l("Selisih", "Variance")}</th>
-                    <th className="num">{l("Lowongan", "Vacancies")}</th>
-                    {report.showCost && (
-                      <>
-                        <th className="num">{l("Rencana biaya", "Plan cost")}</th>
-                        <th className="num">{l("Aktual biaya", "Actual cost")}</th>
-                        <th className="num">{l("Selisih biaya", "Cost variance")}</th>
-                      </>
+              {report.showCost && (
+                <section className="panel">
+                  <h2>{l("Biaya: rencana vs aktual", "Cost: plan vs actual")}</h2>
+                  <BarChart
+                    ariaLabel={l("Biaya rencana dan aktual per bulan", "Planned and actual cost by month")}
+                    labels={labels}
+                    empty={l(
+                      "Belum ada anggaran biaya maupun payroll terposting.",
+                      "No cost budget or posted payroll yet.",
                     )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.rows.map((r) => (
-                    <tr key={r.department}>
-                      <td>{r.department}</td>
-                      <td className="num">{nf(r.current.plannedHeadcount)}</td>
-                      <td className="num">{nf(r.current.actualHeadcount)}</td>
-                      <td className="num">
-                        <span
-                          className={`pill ${r.current.variance.diff === 0 ? "ok" : r.current.variance.diff > 0 ? "bad" : "warn"}`}
-                        >
-                          {diffText(r.current.variance)}
-                        </span>
-                      </td>
-                      <td className="num">{r.openVacancies || "—"}</td>
+                    format={(v) =>
+                      new Intl.NumberFormat(locale === "id" ? "id-ID" : "en-US", {
+                        notation: "compact",
+                        maximumFractionDigits: 1,
+                      }).format(v)
+                    }
+                    series={[
+                      {
+                        key: "plan",
+                        label: l("Rencana", "Plan"),
+                        slot: 1,
+                        values: totals.map((m) => m.plannedCost ?? 0),
+                      },
+                      {
+                        key: "actual",
+                        label: l("Aktual", "Actual"),
+                        slot: 2,
+                        values: totals.map((m) => m.actualCost ?? 0),
+                      },
+                    ]}
+                  />
+                </section>
+              )}
+            </div>
+            <section className="panel proj-panel">
+              <h2>{l("Per departemen", "By department")}</h2>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{l("Departemen", "Department")}</th>
+                      <th className="num">{l("Rencana HC", "Plan HC")}</th>
+                      <th className="num">{l("Aktual HC", "Actual HC")}</th>
+                      <th className="num">{l("Selisih", "Variance")}</th>
+                      <th className="num">{l("Lowongan", "Vacancies")}</th>
                       {report.showCost && (
                         <>
-                          <td className="num">{money(r.plannedCost ?? 0, locale)}</td>
-                          <td className="num">{money(r.actualCost ?? 0, locale)}</td>
-                          <td className="num">{diffText(r.costVariance, (v) => money(v, locale))}</td>
+                          <th className="num">{l("Rencana biaya", "Plan cost")}</th>
+                          <th className="num">{l("Aktual biaya", "Actual cost")}</th>
+                          <th className="num">{l("Selisih biaya", "Cost variance")}</th>
                         </>
                       )}
                     </tr>
-                  ))}
-                  {!report.rows.length && (
-                    <tr>
-                      <td colSpan={report.showCost ? 8 : 5} className="muted">
-                        {l(
-                          "Belum ada anggaran. Klik “Ubah anggaran” atau impor dari Excel.",
-                          "No budget yet. Click “Edit budget” or import from Excel.",
+                  </thead>
+                  <tbody>
+                    {report.rows.map((r) => (
+                      <tr key={r.department}>
+                        <td>{r.department}</td>
+                        <td className="num">{nf(r.current.plannedHeadcount)}</td>
+                        <td className="num">{nf(r.current.actualHeadcount)}</td>
+                        <td className="num">
+                          <span
+                            className={`pill ${r.current.variance.diff === 0 ? "ok" : r.current.variance.diff > 0 ? "bad" : "warn"}`}
+                          >
+                            {diffText(r.current.variance)}
+                          </span>
+                        </td>
+                        <td className="num">{r.openVacancies || "—"}</td>
+                        {report.showCost && (
+                          <>
+                            <td className="num">{money(r.plannedCost ?? 0, locale)}</td>
+                            <td className="num">{money(r.actualCost ?? 0, locale)}</td>
+                            <td className="num">{diffText(r.costVariance, (v) => money(v, locale))}</td>
+                          </>
                         )}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <p className="muted">
-              {l(
-                "Headcount = rencana & aktual di akhir bulan terakhir yang sudah berjalan. Biaya setahun: aktual dari slip payroll terposting (gaji + BPJS perusahaan).",
-                "Headcount = plan & actual at the end of the latest elapsed month. Annual cost: actual from posted payslips (pay + employer BPJS).",
-              )}
-            </p>
-          </section>
-        </>
-      )}
-    </div>
+                      </tr>
+                    ))}
+                    {!report.rows.length && (
+                      <tr>
+                        <td colSpan={report.showCost ? 8 : 5} className="muted">
+                          {l(
+                            "Belum ada anggaran. Klik “Ubah anggaran” atau impor dari Excel.",
+                            "No budget yet. Click “Edit budget” or import from Excel.",
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <p className="muted">
+                {l(
+                  "Headcount = rencana & aktual di akhir bulan terakhir yang sudah berjalan. Biaya setahun: aktual dari slip payroll terposting (gaji + BPJS perusahaan).",
+                  "Headcount = plan & actual at the end of the latest elapsed month. Annual cost: actual from posted payslips (pay + employer BPJS).",
+                )}
+              </p>
+            </section>
+          </>
+        )}
+      </div>
+    </>
   );
 }

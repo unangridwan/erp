@@ -92,7 +92,7 @@ export default function ApprovalDelegationsPage() {
   const active = (d: Delegation) => d.dateFrom <= today() && d.dateTo >= today();
 
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>{l("Delegasi Persetujuan", "Approval Delegations")}</h1>
         {hr && (
@@ -102,18 +102,35 @@ export default function ApprovalDelegationsPage() {
           </label>
         )}
       </header>
-      <p className="muted">
-        {l(
-          "Selama periode delegasi, user pengganti dapat menyetujui atau menolak permintaan, cuti, lembur, dan klaim atas nama Anda.",
-          "During the delegation period, the substitute can approve or refuse requests, time off, overtime and claims on your behalf.",
-        )}
-      </p>
-      <form className="inline-panel" onSubmit={save}>
-        {hr && (
+      <div>
+        <p className="muted">
+          {l(
+            "Selama periode delegasi, user pengganti dapat menyetujui atau menolak permintaan, cuti, lembur, dan klaim atas nama Anda.",
+            "During the delegation period, the substitute can approve or refuse requests, time off, overtime and claims on your behalf.",
+          )}
+        </p>
+        <form className="inline-panel" onSubmit={save}>
+          {hr && (
+            <label className="field">
+              <span>{l("Penyetuju", "Approver")}</span>
+              <select value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}>
+                <option value="">{l("Saya sendiri", "Myself")}</option>
+                {users.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="field">
-            <span>{l("Penyetuju", "Approver")}</span>
-            <select value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}>
-              <option value="">{l("Saya sendiri", "Myself")}</option>
+            <span>{l("Didelegasikan kepada", "Delegate to")}</span>
+            <select
+              value={form.delegateUserId}
+              onChange={(e) => setForm({ ...form, delegateUserId: e.target.value })}
+              required
+            >
+              <option value="">—</option>
               {users.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.name}
@@ -121,103 +138,88 @@ export default function ApprovalDelegationsPage() {
               ))}
             </select>
           </label>
+          <label className="field">
+            <span>{l("Mulai", "From")}</span>
+            <input
+              type="date"
+              value={form.dateFrom}
+              onChange={(e) => setForm({ ...form, dateFrom: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span>{l("Selesai", "To")}</span>
+            <input
+              type="date"
+              value={form.dateTo}
+              onChange={(e) => setForm({ ...form, dateTo: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span>{l("Alasan", "Reason")}</span>
+            <input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
+          </label>
+          <button type="submit" className="primary">
+            {l("Tambah delegasi", "Add delegation")}
+          </button>
+        </form>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
         )}
-        <label className="field">
-          <span>{l("Didelegasikan kepada", "Delegate to")}</span>
-          <select
-            value={form.delegateUserId}
-            onChange={(e) => setForm({ ...form, delegateUserId: e.target.value })}
-            required
-          >
-            <option value="">—</option>
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span>{l("Mulai", "From")}</span>
-          <input
-            type="date"
-            value={form.dateFrom}
-            onChange={(e) => setForm({ ...form, dateFrom: e.target.value })}
-          />
-        </label>
-        <label className="field">
-          <span>{l("Selesai", "To")}</span>
-          <input
-            type="date"
-            value={form.dateTo}
-            onChange={(e) => setForm({ ...form, dateTo: e.target.value })}
-          />
-        </label>
-        <label className="field">
-          <span>{l("Alasan", "Reason")}</span>
-          <input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
-        </label>
-        <button type="submit" className="primary">
-          {l("Tambah delegasi", "Add delegation")}
-        </button>
-      </form>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <TableTools view={table} />
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <SortTh view={table} col="user">
-                {l("Penyetuju", "Approver")}
-              </SortTh>
-              <SortTh view={table} col="delegate">
-                {l("Delegasi", "Delegate")}
-              </SortTh>
-              <SortTh view={table} col="dateFrom">
-                {l("Periode", "Period")}
-              </SortTh>
-              <SortTh view={table} col="reason">
-                {l("Alasan", "Reason")}
-              </SortTh>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {table.rows.map((d) => (
-              <tr key={d.id}>
-                <td>{d.userName}</td>
-                <td>{d.delegateName}</td>
-                <td>
-                  {formatDate(d.dateFrom, locale)} – {formatDate(d.dateTo, locale)}{" "}
-                  {active(d) && <span className="badge state-sale">{l("aktif", "active")}</span>}
-                </td>
-                <td>{d.reason}</td>
-                <td>
-                  {(d.userId === me.userId || hr) && (
-                    <button type="button" className="link" onClick={() => remove(d.id)}>
-                      {l("Hapus", "Delete")}
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-            {table.rows.length === 0 && (
+        <TableTools view={table} />
+        <div className="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={5} className="muted">
-                  {rows.length
-                    ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
-                    : l("Belum ada delegasi.", "No delegations yet.")}
-                </td>
+                <SortTh view={table} col="user">
+                  {l("Penyetuju", "Approver")}
+                </SortTh>
+                <SortTh view={table} col="delegate">
+                  {l("Delegasi", "Delegate")}
+                </SortTh>
+                <SortTh view={table} col="dateFrom">
+                  {l("Periode", "Period")}
+                </SortTh>
+                <SortTh view={table} col="reason">
+                  {l("Alasan", "Reason")}
+                </SortTh>
+                <th />
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {table.rows.map((d) => (
+                <tr key={d.id}>
+                  <td>{d.userName}</td>
+                  <td>{d.delegateName}</td>
+                  <td>
+                    {formatDate(d.dateFrom, locale)} – {formatDate(d.dateTo, locale)}{" "}
+                    {active(d) && <span className="badge state-sale">{l("aktif", "active")}</span>}
+                  </td>
+                  <td>{d.reason}</td>
+                  <td>
+                    {(d.userId === me.userId || hr) && (
+                      <button type="button" className="link" onClick={() => remove(d.id)}>
+                        {l("Hapus", "Delete")}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {table.rows.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="muted">
+                    {rows.length
+                      ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
+                      : l("Belum ada delegasi.", "No delegations yet.")}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <TablePager view={table} />
       </div>
-      <TablePager view={table} />
-    </div>
+    </>
   );
 }

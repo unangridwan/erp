@@ -109,20 +109,22 @@ function Recruitment() {
   const opening = openings.find((o) => o.id === openingId);
 
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>{l("Rekrutmen", "Recruitment")}</h1>
-        <select
-          value={openingId}
-          onChange={(e) => setOpeningId(e.target.value)}
-          aria-label={l("Lowongan", "Job opening")}
-        >
-          {openings.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.name} {o.state === "closed" ? l("(ditutup)", "(closed)") : ""}
-            </option>
-          ))}
-        </select>
+        {openings.length > 0 && (
+          <select
+            value={openingId}
+            onChange={(e) => setOpeningId(e.target.value)}
+            aria-label={l("Lowongan", "Job opening")}
+          >
+            {openings.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name} {o.state === "closed" ? l("(ditutup)", "(closed)") : ""}
+              </option>
+            ))}
+          </select>
+        )}
         {opening &&
           (opening.hiringRequestId ? (
             <Link href={`/hr/hiring-requests/${opening.hiringRequestId}`} className="pill ok">
@@ -139,131 +141,136 @@ function Recruitment() {
           ))}
         <Link href="/job-openings">{l("Kelola lowongan", "Manage openings")}</Link>
       </header>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {openings.length === 0 && (
-        <p className="muted">
-          {l("Buat lowongan dulu di menu Lowongan.", "Create a job opening first.")}{" "}
-          <Link href="/job-openings/new">{l("Lowongan baru", "New opening")}</Link>
-        </p>
-      )}
-      {opening?.state === "open" && (
-        <form className="inline-panel" onSubmit={add}>
-          <label className="field">
-            <span>{l("Nama pelamar *", "Applicant name *")}</span>
-            <input
-              required
-              value={form.name}
-              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-            />
-          </label>
-          <label className="field">
-            <span>Email</span>
-            <input
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-            />
-          </label>
-          <label className="field">
-            <span>{l("Telepon", "Phone")}</span>
-            <input value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} />
-          </label>
-          <label className="field">
-            <span>{l("Sumber", "Source")}</span>
-            <select value={form.source} onChange={(e) => setForm((f) => ({ ...f, source: e.target.value }))}>
-              <option value="jobportal">{l("Portal lowongan", "Job portal")}</option>
-              <option value="referral">{l("Referensi", "Referral")}</option>
-              <option value="website">Website</option>
-              <option value="walkin">{l("Datang langsung", "Walk-in")}</option>
-              <option value="other">{l("Lainnya", "Other")}</option>
-            </select>
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              required
-              checked={form.consent}
-              onChange={(e) => setForm((f) => ({ ...f, consent: e.target.checked }))}
-            />
-            <span>
-              {l(
-                "Pelamar menyetujui pemrosesan datanya untuk rekrutmen (UU PDP)",
-                "Applicant consents to processing their data for recruitment",
-              )}
-            </span>
-          </label>
-          <button className="primary">{l("Tambah pelamar", "Add applicant")}</button>
-        </form>
-      )}
-      <div className="kanban">
-        {STAGES.map((stage) => {
-          const list = applicants.filter((a) => a.stage === stage);
-          return (
-            <section
-              key={stage}
-              className={`kanban-col${over === stage ? " drop" : ""}`}
-              onDragOver={(e) => {
-                if (!dragging || stage === "hired") return;
-                e.preventDefault();
-                setOver(stage);
-              }}
-              onDragLeave={() => setOver(null)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setOver(null);
-                const a = applicants.find((x) => x.id === dragging);
-                if (a && a.stage !== stage && a.stage !== "hired") move(a.id, stage);
-                setDragging(null);
-              }}
-            >
-              <header>
-                <strong>{tx(APPLICANT_STAGE_LABEL[stage]!)}</strong>
-                <small>{list.length}</small>
-              </header>
-              {list.map((a) => (
-                <article
-                  key={a.id}
-                  className="kanban-card"
-                  draggable={a.stage !== "hired"}
-                  onDragStart={() => setDragging(a.id)}
-                  onDragEnd={() => setDragging(null)}
-                >
-                  <Link href={`/hr/recruitment/${a.id}`}>{a.name}</Link>
-                  {a.email && <small className="muted">{a.email}</small>}
-                  {a.expectedWage && (
-                    <small>
-                      {l("Harapan gaji", "Expected wage")} {money(a.expectedWage, locale)}
-                    </small>
-                  )}
-                  {a.nextInterview && (
-                    <small>
-                      {l("Wawancara", "Interview")} {formatDate(a.nextInterview, locale)}
-                    </small>
-                  )}
-                  {stage !== "hired" && stage !== "refused" && (
-                    <select
-                      aria-label={l("Pindah tahap", "Move stage")}
-                      value=""
-                      onChange={(e) => e.target.value && move(a.id, e.target.value)}
-                    >
-                      <option value="">{l("Pindah ke…", "Move to…")}</option>
-                      {STAGES.filter((s) => s !== stage && s !== "hired").map((s) => (
-                        <option key={s} value={s}>
-                          {tx(APPLICANT_STAGE_LABEL[s]!)}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </article>
-              ))}
-            </section>
-          );
-        })}
+      <div className="panel">
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {openings.length === 0 && (
+          <p className="muted">
+            {l("Buat lowongan dulu di menu Lowongan.", "Create a job opening first.")}{" "}
+            <Link href="/job-openings/new">{l("Lowongan baru", "New opening")}</Link>
+          </p>
+        )}
+        {opening?.state === "open" && (
+          <form className="inline-panel" onSubmit={add}>
+            <label className="field">
+              <span>{l("Nama pelamar *", "Applicant name *")}</span>
+              <input
+                required
+                value={form.name}
+                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              />
+            </label>
+            <label className="field">
+              <span>Email</span>
+              <input
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+              />
+            </label>
+            <label className="field">
+              <span>{l("Telepon", "Phone")}</span>
+              <input value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} />
+            </label>
+            <label className="field">
+              <span>{l("Sumber", "Source")}</span>
+              <select
+                value={form.source}
+                onChange={(e) => setForm((f) => ({ ...f, source: e.target.value }))}
+              >
+                <option value="jobportal">{l("Portal lowongan", "Job portal")}</option>
+                <option value="referral">{l("Referensi", "Referral")}</option>
+                <option value="website">Website</option>
+                <option value="walkin">{l("Datang langsung", "Walk-in")}</option>
+                <option value="other">{l("Lainnya", "Other")}</option>
+              </select>
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                required
+                checked={form.consent}
+                onChange={(e) => setForm((f) => ({ ...f, consent: e.target.checked }))}
+              />
+              <span>
+                {l(
+                  "Pelamar menyetujui pemrosesan datanya untuk rekrutmen (UU PDP)",
+                  "Applicant consents to processing their data for recruitment",
+                )}
+              </span>
+            </label>
+            <button className="primary">{l("Tambah pelamar", "Add applicant")}</button>
+          </form>
+        )}
+        <div className="kanban">
+          {STAGES.map((stage) => {
+            const list = applicants.filter((a) => a.stage === stage);
+            return (
+              <section
+                key={stage}
+                className={`kanban-col${over === stage ? " drop" : ""}`}
+                onDragOver={(e) => {
+                  if (!dragging || stage === "hired") return;
+                  e.preventDefault();
+                  setOver(stage);
+                }}
+                onDragLeave={() => setOver(null)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setOver(null);
+                  const a = applicants.find((x) => x.id === dragging);
+                  if (a && a.stage !== stage && a.stage !== "hired") move(a.id, stage);
+                  setDragging(null);
+                }}
+              >
+                <header>
+                  <strong>{tx(APPLICANT_STAGE_LABEL[stage]!)}</strong>
+                  <small>{list.length}</small>
+                </header>
+                {list.map((a) => (
+                  <article
+                    key={a.id}
+                    className="kanban-card"
+                    draggable={a.stage !== "hired"}
+                    onDragStart={() => setDragging(a.id)}
+                    onDragEnd={() => setDragging(null)}
+                  >
+                    <Link href={`/hr/recruitment/${a.id}`}>{a.name}</Link>
+                    {a.email && <small className="muted">{a.email}</small>}
+                    {a.expectedWage && (
+                      <small>
+                        {l("Harapan gaji", "Expected wage")} {money(a.expectedWage, locale)}
+                      </small>
+                    )}
+                    {a.nextInterview && (
+                      <small>
+                        {l("Wawancara", "Interview")} {formatDate(a.nextInterview, locale)}
+                      </small>
+                    )}
+                    {stage !== "hired" && stage !== "refused" && (
+                      <select
+                        aria-label={l("Pindah tahap", "Move stage")}
+                        value=""
+                        onChange={(e) => e.target.value && move(a.id, e.target.value)}
+                      >
+                        <option value="">{l("Pindah ke…", "Move to…")}</option>
+                        {STAGES.filter((s) => s !== stage && s !== "hired").map((s) => (
+                          <option key={s} value={s}>
+                            {tx(APPLICANT_STAGE_LABEL[s]!)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </article>
+                ))}
+              </section>
+            );
+          })}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

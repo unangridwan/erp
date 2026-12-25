@@ -128,11 +128,11 @@ export function PricelistForm({ id }: { id: string }) {
     setItems((rows) => rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
   return (
-    <form className="panel" onSubmit={onSubmit}>
-      <header className="toolbar">
+    <>
+      <header className="toolbar form-toolbar">
         <h1>{header.name || l("Daftar harga baru", "New pricelist")}</h1>
         {editable && (
-          <button className="primary" disabled={busy}>
+          <button form="page-form" className="primary" disabled={busy}>
             {l("Simpan", "Save")}
           </button>
         )}
@@ -142,179 +142,187 @@ export function PricelistForm({ id }: { id: string }) {
           </button>
         )}
       </header>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <fieldset className="fields" disabled={!editable}>
-        <label className="field">
-          <span>{l("Nama *", "Name *")}</span>
-          <input
-            required
-            value={header.name}
-            onChange={(e) => setHeader((h) => ({ ...h, name: e.target.value }))}
-          />
-        </label>
-        <label className="field">
-          <span>{l("Mata uang", "Currency")}</span>
-          <select
-            value={header.currencyCode}
-            onChange={(e) => setHeader((h) => ({ ...h, currencyCode: e.target.value }))}
-          >
-            {currencies.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.code}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field check">
-          <input
-            type="checkbox"
-            checked={header.active}
-            onChange={(e) => setHeader((h) => ({ ...h, active: e.target.checked }))}
-          />
-          <span>{l("Aktif", "Active")}</span>
-        </label>
-      </fieldset>
-
-      <h2>{l("Aturan harga", "Price rules")}</h2>
-      <p className="muted">
-        {l(
-          "Aturan paling spesifik yang berlaku dipakai: produk > kategori (terdekat) > semua produk; lalu minimum kuantitas tertinggi; lalu aturan bertanggal (promo).",
-          "The most specific applicable rule wins: product > category (closest) > all products; then the highest minimum quantity; then dated (promo) rules.",
+      <form id="page-form" className="panel" onSubmit={onSubmit}>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
         )}
-      </p>
-      <div className="table-wrap">
-        <table className="lines">
-          <thead>
-            <tr>
-              <th>{l("Produk", "Product")}</th>
-              <th>{l("Kategori", "Category")}</th>
-              <th className="num">{l("Min. qty", "Min. qty")}</th>
-              <th>{l("Perhitungan", "Computation")}</th>
-              <th className="num">{l("Nilai", "Value")}</th>
-              <th>{l("Mulai", "Start")}</th>
-              <th>{l("Selesai", "End")}</th>
-              {editable && <th />}
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((x, i) => (
-              <tr key={i}>
-                <td>
-                  <select
-                    disabled={!editable}
-                    value={x.productId}
-                    onChange={(e) =>
-                      set(i, { productId: e.target.value, categoryId: e.target.value ? "" : x.categoryId })
-                    }
-                  >
-                    <option value="">{x.categoryId ? "—" : l("Semua produk", "All products")}</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.sku} {p.name}
-                      </option>
-                    ))}
-                  </select>
-                  {err(`items.${i}.productId`)}
-                  {err(`items.${i}`)}
-                </td>
-                <td>
-                  <select
-                    disabled={!editable || Boolean(x.productId)}
-                    value={x.categoryId}
-                    onChange={(e) => set(i, { categoryId: e.target.value })}
-                  >
-                    <option value="">—</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  <NumberInput
-                    disabled={!editable}
-                    className="num short"
-                    inputMode="decimal"
-                    value={x.minQuantity}
-                    onChange={(e) => set(i, { minQuantity: e.target.value })}
-                  />
-                </td>
-                <td>
-                  <select
-                    disabled={!editable}
-                    value={x.compute}
-                    onChange={(e) => set(i, { compute: e.target.value as Item["compute"] })}
-                  >
-                    <option value="discount">
-                      {l("Diskon % dari harga jual", "Discount % of sales price")}
-                    </option>
-                    <option value="fixed">{l("Harga tetap", "Fixed price")}</option>
-                  </select>
-                </td>
-                <td>
-                  <NumberInput
-                    disabled={!editable}
-                    className="num"
-                    inputMode="decimal"
-                    value={x.compute === "fixed" ? x.fixedPrice : x.discount}
-                    onChange={(e) =>
-                      set(
-                        i,
-                        x.compute === "fixed" ? { fixedPrice: e.target.value } : { discount: e.target.value },
-                      )
-                    }
-                  />
-                </td>
-                <td>
-                  <input
-                    disabled={!editable}
-                    type="date"
-                    value={x.dateStart}
-                    onChange={(e) => set(i, { dateStart: e.target.value })}
-                  />
-                </td>
-                <td>
-                  <input
-                    disabled={!editable}
-                    type="date"
-                    value={x.dateEnd}
-                    onChange={(e) => set(i, { dateEnd: e.target.value })}
-                  />
-                  {err(`items.${i}.dateEnd`)}
-                </td>
-                {editable && (
+        <fieldset className="fields" disabled={!editable}>
+          <label className="field">
+            <span>{l("Nama *", "Name *")}</span>
+            <input
+              required
+              value={header.name}
+              onChange={(e) => setHeader((h) => ({ ...h, name: e.target.value }))}
+            />
+          </label>
+          <label className="field">
+            <span>{l("Mata uang", "Currency")}</span>
+            <select
+              value={header.currencyCode}
+              onChange={(e) => setHeader((h) => ({ ...h, currencyCode: e.target.value }))}
+            >
+              {currencies.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field check">
+            <input
+              type="checkbox"
+              checked={header.active}
+              onChange={(e) => setHeader((h) => ({ ...h, active: e.target.checked }))}
+            />
+            <span>{l("Aktif", "Active")}</span>
+          </label>
+        </fieldset>
+
+        <h2>{l("Aturan harga", "Price rules")}</h2>
+        <p className="muted">
+          {l(
+            "Aturan paling spesifik yang berlaku dipakai: produk > kategori (terdekat) > semua produk; lalu minimum kuantitas tertinggi; lalu aturan bertanggal (promo).",
+            "The most specific applicable rule wins: product > category (closest) > all products; then the highest minimum quantity; then dated (promo) rules.",
+          )}
+        </p>
+        <div className="table-wrap">
+          <table className="lines">
+            <thead>
+              <tr>
+                <th>{l("Produk", "Product")}</th>
+                <th>{l("Kategori", "Category")}</th>
+                <th className="num">{l("Min. qty", "Min. qty")}</th>
+                <th>{l("Perhitungan", "Computation")}</th>
+                <th className="num">{l("Nilai", "Value")}</th>
+                <th>{l("Mulai", "Start")}</th>
+                <th>{l("Selesai", "End")}</th>
+                {editable && <th />}
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((x, i) => (
+                <tr key={i}>
                   <td>
+                    <select
+                      disabled={!editable}
+                      value={x.productId}
+                      onChange={(e) =>
+                        set(i, { productId: e.target.value, categoryId: e.target.value ? "" : x.categoryId })
+                      }
+                    >
+                      <option value="">{x.categoryId ? "—" : l("Semua produk", "All products")}</option>
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.sku} {p.name}
+                        </option>
+                      ))}
+                    </select>
+                    {err(`items.${i}.productId`)}
+                    {err(`items.${i}`)}
+                  </td>
+                  <td>
+                    <select
+                      disabled={!editable || Boolean(x.productId)}
+                      value={x.categoryId}
+                      onChange={(e) => set(i, { categoryId: e.target.value })}
+                    >
+                      <option value="">—</option>
+                      {categories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <NumberInput
+                      disabled={!editable}
+                      className="num short"
+                      inputMode="decimal"
+                      value={x.minQuantity}
+                      onChange={(e) => set(i, { minQuantity: e.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <select
+                      disabled={!editable}
+                      value={x.compute}
+                      onChange={(e) => set(i, { compute: e.target.value as Item["compute"] })}
+                    >
+                      <option value="discount">
+                        {l("Diskon % dari harga jual", "Discount % of sales price")}
+                      </option>
+                      <option value="fixed">{l("Harga tetap", "Fixed price")}</option>
+                    </select>
+                  </td>
+                  <td>
+                    <NumberInput
+                      disabled={!editable}
+                      className="num"
+                      inputMode="decimal"
+                      value={x.compute === "fixed" ? x.fixedPrice : x.discount}
+                      onChange={(e) =>
+                        set(
+                          i,
+                          x.compute === "fixed"
+                            ? { fixedPrice: e.target.value }
+                            : { discount: e.target.value },
+                        )
+                      }
+                    />
+                  </td>
+                  <td>
+                    <input
+                      disabled={!editable}
+                      type="date"
+                      value={x.dateStart}
+                      onChange={(e) => set(i, { dateStart: e.target.value })}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      disabled={!editable}
+                      type="date"
+                      value={x.dateEnd}
+                      onChange={(e) => set(i, { dateEnd: e.target.value })}
+                    />
+                    {err(`items.${i}.dateEnd`)}
+                  </td>
+                  {editable && (
+                    <td>
+                      <button
+                        type="button"
+                        className="link"
+                        aria-label={l("Hapus baris", "Remove line")}
+                        onClick={() => setItems((r) => r.filter((_, j) => j !== i))}
+                      >
+                        ✕
+                      </button>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+            {editable && (
+              <tfoot>
+                <tr>
+                  <td colSpan={8}>
                     <button
                       type="button"
                       className="link"
-                      aria-label={l("Hapus baris", "Remove line")}
-                      onClick={() => setItems((r) => r.filter((_, j) => j !== i))}
+                      onClick={() => setItems((r) => [...r, emptyItem()])}
                     >
-                      ✕
+                      + {l("Tambah aturan", "Add rule")}
                     </button>
                   </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-          {editable && (
-            <tfoot>
-              <tr>
-                <td colSpan={8}>
-                  <button type="button" className="link" onClick={() => setItems((r) => [...r, emptyItem()])}>
-                    + {l("Tambah aturan", "Add rule")}
-                  </button>
-                </td>
-              </tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
-    </form>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+      </form>
+    </>
   );
 }

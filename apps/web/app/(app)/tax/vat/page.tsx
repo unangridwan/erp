@@ -155,7 +155,7 @@ export default function VatReportPage() {
                   </tr>
                 </tbody>
               </table>
-              <p className="muted small">
+              <p className="muted small table-foot-note">
                 {l(
                   "Selisih dengan faktur pajak berarti ada faktur penjualan yang belum dibuatkan faktur pajak, atau faktur masukan yang belum dikreditkan.",
                   "Differences mean some sales invoices have no tax invoice yet, or input invoices are not credited yet.",

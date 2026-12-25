@@ -113,121 +113,123 @@ export default function TrainingsPage() {
   });
 
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>{l("Pelatihan & Sertifikasi", "Training & Certification")}</h1>
       </header>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <form className="inline-panel" onSubmit={create}>
-        <label className="field">
-          <span>{l("Nama pelatihan *", "Training name *")}</span>
-          <input
-            required
-            value={form.name}
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-          />
-        </label>
-        <label className="field">
-          <span>{l("Penyelenggara", "Provider")}</span>
-          <input
-            value={form.provider}
-            onChange={(e) => setForm((f) => ({ ...f, provider: e.target.value }))}
-          />
-        </label>
-        <label className="field">
-          <span>{l("Mulai", "Start")}</span>
-          <input
-            type="date"
-            required
-            value={form.dateStart}
-            onChange={(e) => setForm((f) => ({ ...f, dateStart: e.target.value }))}
-          />
-        </label>
-        <label className="field">
-          <span>{l("Selesai", "End")}</span>
-          <input
-            type="date"
-            required
-            value={form.dateEnd}
-            onChange={(e) => setForm((f) => ({ ...f, dateEnd: e.target.value }))}
-          />
-        </label>
-        <label className="field">
-          <span>{l("Biaya", "Cost")}</span>
-          <NumberInput
-            className="num"
-            inputMode="decimal"
-            value={form.cost}
-            onChange={(e) => setForm((f) => ({ ...f, cost: e.target.value }))}
-          />
-        </label>
-        <label className="field">
-          <span>{l("Sertifikat berlaku (bulan)", "Certificate valid (months)")}</span>
-          <NumberInput
-            className="num"
-            inputMode="numeric"
-            value={form.certificateValidMonths}
-            onChange={(e) => setForm((f) => ({ ...f, certificateValidMonths: e.target.value }))}
-          />
-        </label>
-        <button className="primary">{l("Tambah", "Add")}</button>
-      </form>
-      <TableTools view={table} />
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <SortTh view={table} col="name">
-                {l("Pelatihan", "Training")}
-              </SortTh>
-              <SortTh view={table} col="dateStart">
-                {l("Tanggal", "Date")}
-              </SortTh>
-              <SortTh view={table} col="cost" className="num">
-                {l("Biaya", "Cost")}
-              </SortTh>
-              <SortTh view={table} col="participants">
-                {l("Peserta", "Participants")}
-              </SortTh>
-              <SortTh view={table} col="state">
-                {l("Status", "Status")}
-              </SortTh>
-            </tr>
-          </thead>
-          <tbody>
-            {table.rows.map((t) => (
-              <tr key={t.id}>
-                <td>
-                  <Link href={`/hr/trainings/${t.id}`}>{t.name}</Link>
-                  {t.provider && <small className="muted"> · {t.provider}</small>}
-                </td>
-                <td>
-                  {formatDate(t.dateStart, locale)} – {formatDate(t.dateEnd, locale)}
-                </td>
-                <td className="num">{money(t.cost, locale)}</td>
-                <td>
-                  {t.completed}/{t.participants} {l("lulus", "completed")}
-                </td>
-                <td>{STATE[t.state]}</td>
-              </tr>
-            ))}
-            {table.rows.length === 0 && (
+      <div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <form className="inline-panel" onSubmit={create}>
+          <label className="field">
+            <span>{l("Nama pelatihan *", "Training name *")}</span>
+            <input
+              required
+              value={form.name}
+              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+            />
+          </label>
+          <label className="field">
+            <span>{l("Penyelenggara", "Provider")}</span>
+            <input
+              value={form.provider}
+              onChange={(e) => setForm((f) => ({ ...f, provider: e.target.value }))}
+            />
+          </label>
+          <label className="field">
+            <span>{l("Mulai", "Start")}</span>
+            <input
+              type="date"
+              required
+              value={form.dateStart}
+              onChange={(e) => setForm((f) => ({ ...f, dateStart: e.target.value }))}
+            />
+          </label>
+          <label className="field">
+            <span>{l("Selesai", "End")}</span>
+            <input
+              type="date"
+              required
+              value={form.dateEnd}
+              onChange={(e) => setForm((f) => ({ ...f, dateEnd: e.target.value }))}
+            />
+          </label>
+          <label className="field">
+            <span>{l("Biaya", "Cost")}</span>
+            <NumberInput
+              className="num"
+              inputMode="decimal"
+              value={form.cost}
+              onChange={(e) => setForm((f) => ({ ...f, cost: e.target.value }))}
+            />
+          </label>
+          <label className="field">
+            <span>{l("Sertifikat berlaku (bulan)", "Certificate valid (months)")}</span>
+            <NumberInput
+              className="num"
+              inputMode="numeric"
+              value={form.certificateValidMonths}
+              onChange={(e) => setForm((f) => ({ ...f, certificateValidMonths: e.target.value }))}
+            />
+          </label>
+          <button className="primary">{l("Tambah", "Add")}</button>
+        </form>
+        <TableTools view={table} />
+        <div className="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={5} className="muted">
-                  {rows.length
-                    ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
-                    : l("Belum ada pelatihan.", "No trainings yet.")}
-                </td>
+                <SortTh view={table} col="name">
+                  {l("Pelatihan", "Training")}
+                </SortTh>
+                <SortTh view={table} col="dateStart">
+                  {l("Tanggal", "Date")}
+                </SortTh>
+                <SortTh view={table} col="cost" className="num">
+                  {l("Biaya", "Cost")}
+                </SortTh>
+                <SortTh view={table} col="participants">
+                  {l("Peserta", "Participants")}
+                </SortTh>
+                <SortTh view={table} col="state">
+                  {l("Status", "Status")}
+                </SortTh>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {table.rows.map((t) => (
+                <tr key={t.id}>
+                  <td>
+                    <Link href={`/hr/trainings/${t.id}`}>{t.name}</Link>
+                    {t.provider && <small className="muted"> · {t.provider}</small>}
+                  </td>
+                  <td>
+                    {formatDate(t.dateStart, locale)} – {formatDate(t.dateEnd, locale)}
+                  </td>
+                  <td className="num">{money(t.cost, locale)}</td>
+                  <td>
+                    {t.completed}/{t.participants} {l("lulus", "completed")}
+                  </td>
+                  <td>{STATE[t.state]}</td>
+                </tr>
+              ))}
+              {table.rows.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="muted">
+                    {rows.length
+                      ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
+                      : l("Belum ada pelatihan.", "No trainings yet.")}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <TablePager view={table} />
       </div>
-      <TablePager view={table} />
-    </div>
+    </>
   );
 }

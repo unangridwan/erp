@@ -397,564 +397,570 @@ export function PickingForm({ id, newType }: { id: string; newType: string }) {
       : null;
 
   return (
-    <div className="form-layout">
-      <div className="stack-wide">
-        <form className="panel" onSubmit={save}>
-          <header className="toolbar">
-            <Crumb to={["/inventory/overview", l("Transfer", "Transfers")] as [string, string]} />
-            <h1>{title}</h1>
-            {picking && (
-              <span className={`badge state-${picking.state === "done" ? "posted" : picking.state}`}>
-                {tx(PICKING_STATE_LABEL[picking.state]!)}
-              </span>
-            )}
-            <span className="badge">{tx(PICKING_TYPE_LABEL[type]!)}</span>
-            {picking?.state === "ready" && picking.availability && (
-              <span
-                className={`badge ${picking.availability === "available" ? "state-posted" : picking.availability === "partial" ? "state-sent" : "state-cancel"}`}
-              >
-                {picking.availability === "available"
-                  ? l("Stok tersedia", "Available")
-                  : picking.availability === "partial"
-                    ? l("Tersedia sebagian", "Partially available")
-                    : l("Menunggu stok", "Waiting")}
-              </span>
-            )}
-            {editable && (
-              <button className="primary" disabled={busy}>
-                {l("Simpan", "Save")}
-              </button>
-            )}
-            {picking?.state === "draft" && writable && (
-              <button type="button" disabled={busy} onClick={() => action("confirm")}>
-                {l("Tandai siap", "Mark as ready")}
-              </button>
-            )}
-            {workable && (
-              <button type="button" className="primary" disabled={busy} onClick={validate}>
-                {l("Validasi", "Validate")}
-              </button>
-            )}
-            {picking?.state === "ready" &&
-              writable &&
-              picking.availability &&
-              picking.availability !== "available" && (
-                <button type="button" disabled={busy} onClick={() => action("reserve")}>
-                  {l("Cek ketersediaan", "Check availability")}
-                </button>
-              )}
-            {picking?.state === "ready" &&
-              writable &&
-              picking.moves.some((m) => Number(m.quantityReserved) > 0) && (
-                <button type="button" disabled={busy} onClick={() => action("unreserve")}>
-                  {l("Lepas cadangan", "Unreserve")}
-                </button>
-              )}
-            {workable && (
-              <button
-                type="button"
-                className="danger"
-                disabled={busy}
-                onClick={async () =>
-                  (await ask(l("Batalkan transfer ini?", "Cancel this transfer?"))) && action("cancel")
-                }
-              >
-                {l("Batalkan", "Cancel")}
-              </button>
-            )}
-            {picking?.state === "done" &&
-              picking.pickingType !== "internal" &&
-              picking.pickingType !== "dropship" &&
-              writable &&
-              !returnQty && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    setReturnQty(
-                      Object.fromEntries(
-                        picking.moves
-                          .filter((m) => m.state === "done")
-                          .map((m) => [m.id, num(String(Number(m.quantityDone) - Number(m.returnedQty)))]),
-                      ),
-                    )
-                  }
-                >
-                  {l("Retur", "Return")}
-                </button>
-              )}
-            {picking && editable && (
-              <button
-                type="button"
-                className="link"
-                onClick={() =>
-                  run(async () => {
-                    if (!(await ask(l("Hapus transfer ini?", "Delete this transfer?")))) return;
-                    await api(`/pickings/${id}`, { method: "DELETE" });
-                    router.replace("/inventory/overview");
-                  })
-                }
-              >
-                {l("Hapus", "Delete")}
-              </button>
-            )}
-          </header>
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
+    <>
+      <header className="toolbar form-toolbar">
+        <Crumb to={["/inventory/overview", l("Transfer", "Transfers")] as [string, string]} />
+        <h1>{title}</h1>
+        {picking && (
+          <span className={`badge state-${picking.state === "done" ? "posted" : picking.state}`}>
+            {tx(PICKING_STATE_LABEL[picking.state]!)}
+          </span>
+        )}
+        <span className="badge">{tx(PICKING_TYPE_LABEL[type]!)}</span>
+        {picking?.state === "ready" && picking.availability && (
+          <span
+            className={`badge ${picking.availability === "available" ? "state-posted" : picking.availability === "partial" ? "state-sent" : "state-cancel"}`}
+          >
+            {picking.availability === "available"
+              ? l("Stok tersedia", "Available")
+              : picking.availability === "partial"
+                ? l("Tersedia sebagian", "Partially available")
+                : l("Menunggu stok", "Waiting")}
+          </span>
+        )}
+        {editable && (
+          <button form="page-form" className="primary" disabled={busy}>
+            {l("Simpan", "Save")}
+          </button>
+        )}
+        {picking?.state === "draft" && writable && (
+          <button type="button" disabled={busy} onClick={() => action("confirm")}>
+            {l("Tandai siap", "Mark as ready")}
+          </button>
+        )}
+        {workable && (
+          <button type="button" className="primary" disabled={busy} onClick={validate}>
+            {l("Validasi", "Validate")}
+          </button>
+        )}
+        {picking?.state === "ready" &&
+          writable &&
+          picking.availability &&
+          picking.availability !== "available" && (
+            <button type="button" disabled={busy} onClick={() => action("reserve")}>
+              {l("Cek ketersediaan", "Check availability")}
+            </button>
           )}
-          {documents.map((d) => (
-            <p key={d.id} className="notice">
-              {l(
-                "Barang ini sudah ditagih; dibuat otomatis:",
-                "These goods were already invoiced; created automatically:",
-              )}{" "}
-              <Link href={`/accounting/moves/${d.id}`}>
-                {d.moveType === "out_refund"
-                  ? l("draft nota kredit pelanggan", "draft customer credit note")
-                  : l("draft nota debit pemasok", "draft vendor debit note")}
-              </Link>
-            </p>
-          ))}
-
-          {returnQty && picking && (
-            <div className="inline-panel">
-              <strong>{l("Kuantitas retur", "Quantity to return")}</strong>
-              {picking.moves
-                .filter((m) => m.state === "done")
-                .map((m) => (
-                  <label key={m.id} className="field">
-                    <span>
-                      {m.productName} ({l("maks.", "max")}{" "}
-                      {num(String(Number(m.quantityDone) - Number(m.returnedQty)))})
-                    </span>
-                    <NumberInput
-                      className="num short"
-                      inputMode="decimal"
-                      value={returnQty[m.id] ?? ""}
-                      onChange={(e) => setReturnQty({ ...returnQty, [m.id]: e.target.value })}
-                    />
-                  </label>
-                ))}
-              <button type="button" className="primary" disabled={busy} onClick={createReturn}>
-                {l("Buat retur", "Create return")}
-              </button>
-              <button type="button" className="link" onClick={() => setReturnQty(null)}>
-                {l("Batal", "Cancel")}
-              </button>
-            </div>
+        {picking?.state === "ready" &&
+          writable &&
+          picking.moves.some((m) => Number(m.quantityReserved) > 0) && (
+            <button type="button" disabled={busy} onClick={() => action("unreserve")}>
+              {l("Lepas cadangan", "Unreserve")}
+            </button>
           )}
-
-          <fieldset className="fields" disabled={!editable}>
-            <label className="field">
-              <span>
-                {type === "incoming" ? l("Pemasok / pengirim", "Vendor / from") : l("Partner", "Partner")}
-              </span>
-              <RefSelect
-                name="partnerId"
-                resource="partners"
-                display="name"
-                value={header.partnerId}
-                onChange={(v) => setHeader((h) => ({ ...h, partnerId: v }))}
-              />
-            </label>
-            <label className="field">
-              <span>{l("Jadwal *", "Scheduled *")}</span>
-              <input
-                type="date"
-                required
-                value={header.scheduledDate}
-                onChange={(e) => setHeader((h) => ({ ...h, scheduledDate: e.target.value }))}
-              />
-            </label>
-            {isNew ? (
-              <>
-                <label className="field">
-                  <span>{l("Gudang", "Warehouse")}</span>
-                  <select
-                    value={header.warehouseId}
-                    onChange={(e) => setHeader((h) => ({ ...h, warehouseId: e.target.value }))}
-                  >
-                    <option value="">{l("Gudang utama", "Main warehouse")}</option>
-                    {warehouses.map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {w.code} — {w.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {type !== "incoming" && (
-                  <label className="field">
-                    <span>{l("Dari lokasi", "Source location")}</span>
-                    <select
-                      value={header.locationId}
-                      onChange={(e) => setHeader((h) => ({ ...h, locationId: e.target.value }))}
-                    >
-                      <option value="">{l("Stok gudang", "Warehouse stock")}</option>
-                      {internal.map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {x.completeName}
-                        </option>
-                      ))}
-                    </select>
-                    {err("locationId")}
-                  </label>
-                )}
-                {type !== "outgoing" && (
-                  <label className="field">
-                    <span>{l("Ke lokasi", "Destination location")}</span>
-                    <select
-                      value={header.locationDestId}
-                      onChange={(e) => setHeader((h) => ({ ...h, locationDestId: e.target.value }))}
-                    >
-                      <option value="">{l("Stok gudang", "Warehouse stock")}</option>
-                      {internal.map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {x.completeName}
-                        </option>
-                      ))}
-                    </select>
-                    {err("locationDestId")}
-                  </label>
-                )}
-              </>
-            ) : (
-              <p className="field">
-                <span>{l("Dari → ke", "From → to")}</span>
-                <strong>
-                  {picking?.locationName} → {picking?.locationDestName}
-                </strong>
+        {workable && (
+          <button
+            type="button"
+            className="danger"
+            disabled={busy}
+            onClick={async () =>
+              (await ask(l("Batalkan transfer ini?", "Cancel this transfer?"))) && action("cancel")
+            }
+          >
+            {l("Batalkan", "Cancel")}
+          </button>
+        )}
+        {picking?.state === "done" &&
+          picking.pickingType !== "internal" &&
+          picking.pickingType !== "dropship" &&
+          writable &&
+          !returnQty && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                setReturnQty(
+                  Object.fromEntries(
+                    picking.moves
+                      .filter((m) => m.state === "done")
+                      .map((m) => [m.id, num(String(Number(m.quantityDone) - Number(m.returnedQty)))]),
+                  ),
+                )
+              }
+            >
+              {l("Retur", "Return")}
+            </button>
+          )}
+        {picking && editable && (
+          <button
+            type="button"
+            className="link"
+            onClick={() =>
+              run(async () => {
+                if (!(await ask(l("Hapus transfer ini?", "Delete this transfer?")))) return;
+                await api(`/pickings/${id}`, { method: "DELETE" });
+                router.replace("/inventory/overview");
+              })
+            }
+          >
+            {l("Hapus", "Delete")}
+          </button>
+        )}
+      </header>
+      <div className="form-layout">
+        <div className="stack-wide">
+          <form id="page-form" className="panel" onSubmit={save}>
+            {error && (
+              <p className="error" role="alert">
+                {error}
               </p>
             )}
-            <label className="field">
-              <span>{l("Dokumen asal", "Source document")}</span>
-              {orderHref ? (
-                <Link href={orderHref}>{picking?.order?.name ?? picking?.origin}</Link>
-              ) : (
-                <input
-                  value={header.origin}
-                  onChange={(e) => setHeader((h) => ({ ...h, origin: e.target.value }))}
-                />
-              )}
-            </label>
-          </fieldset>
-          <CustomFieldsSection
-            bare
-            model="stock_picking"
-            value={custom}
-            onChange={setCustom}
-            editable={editable}
-            recordId={isNew ? undefined : id}
-            errors={fieldErrors}
-            onSaved={setCustom}
-          />
+            {documents.map((d) => (
+              <p key={d.id} className="notice">
+                {l(
+                  "Barang ini sudah ditagih; dibuat otomatis:",
+                  "These goods were already invoiced; created automatically:",
+                )}{" "}
+                <Link href={`/accounting/moves/${d.id}`}>
+                  {d.moveType === "out_refund"
+                    ? l("draft nota kredit pelanggan", "draft customer credit note")
+                    : l("draft nota debit pemasok", "draft vendor debit note")}
+                </Link>
+              </p>
+            ))}
 
-          <h2>{l("Produk", "Products")}</h2>
-          {editable ? (
-            <div className="table-scroll">
-              <table className="lines">
-                <thead>
-                  <tr>
-                    <th>{l("Produk", "Product")}</th>
-                    <th className="num">{l("Kuantitas", "Quantity")}</th>
-                    {type === "incoming" && (
-                      <th className="num">
-                        {l("Biaya/unit (kosong = biaya saat ini)", "Unit cost (empty = current)")}
-                      </th>
-                    )}
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {lines.map((x, i) => (
-                    <tr key={i}>
-                      <td>
-                        <select
-                          aria-label={l("Produk", "Product")}
-                          value={x.productId}
-                          onChange={(e) =>
-                            setLines((r) =>
-                              r.map((y, j) => (j === i ? { ...y, productId: e.target.value } : y)),
-                            )
-                          }
-                        >
-                          <option value="">—</option>
-                          {products.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.sku} {p.name}
-                            </option>
-                          ))}
-                        </select>
-                        {err(`moves.${i}.productId`)}
-                      </td>
-                      <td>
-                        <NumberInput
-                          aria-label={l("Kuantitas", "Quantity")}
-                          className="num short"
-                          inputMode="decimal"
-                          value={x.quantity}
-                          onChange={(e) =>
-                            setLines((r) =>
-                              r.map((y, j) => (j === i ? { ...y, quantity: e.target.value } : y)),
-                            )
-                          }
-                        />
-                        {err(`moves.${i}.quantity`)}
-                      </td>
+            {returnQty && picking && (
+              <div className="inline-panel">
+                <strong>{l("Kuantitas retur", "Quantity to return")}</strong>
+                {picking.moves
+                  .filter((m) => m.state === "done")
+                  .map((m) => (
+                    <label key={m.id} className="field">
+                      <span>
+                        {m.productName} ({l("maks.", "max")}{" "}
+                        {num(String(Number(m.quantityDone) - Number(m.returnedQty)))})
+                      </span>
+                      <NumberInput
+                        className="num short"
+                        inputMode="decimal"
+                        value={returnQty[m.id] ?? ""}
+                        onChange={(e) => setReturnQty({ ...returnQty, [m.id]: e.target.value })}
+                      />
+                    </label>
+                  ))}
+                <button type="button" className="primary" disabled={busy} onClick={createReturn}>
+                  {l("Buat retur", "Create return")}
+                </button>
+                <button type="button" className="link" onClick={() => setReturnQty(null)}>
+                  {l("Batal", "Cancel")}
+                </button>
+              </div>
+            )}
+
+            <fieldset className="fields" disabled={!editable}>
+              <label className="field">
+                <span>
+                  {type === "incoming" ? l("Pemasok / pengirim", "Vendor / from") : l("Partner", "Partner")}
+                </span>
+                <RefSelect
+                  name="partnerId"
+                  resource="partners"
+                  display="name"
+                  value={header.partnerId}
+                  onChange={(v) => setHeader((h) => ({ ...h, partnerId: v }))}
+                />
+              </label>
+              <label className="field">
+                <span>{l("Jadwal *", "Scheduled *")}</span>
+                <input
+                  type="date"
+                  required
+                  value={header.scheduledDate}
+                  onChange={(e) => setHeader((h) => ({ ...h, scheduledDate: e.target.value }))}
+                />
+              </label>
+              {isNew ? (
+                <>
+                  <label className="field">
+                    <span>{l("Gudang", "Warehouse")}</span>
+                    <select
+                      value={header.warehouseId}
+                      onChange={(e) => setHeader((h) => ({ ...h, warehouseId: e.target.value }))}
+                    >
+                      <option value="">{l("Gudang utama", "Main warehouse")}</option>
+                      {warehouses.map((w) => (
+                        <option key={w.id} value={w.id}>
+                          {w.code} — {w.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {type !== "incoming" && (
+                    <label className="field">
+                      <span>{l("Dari lokasi", "Source location")}</span>
+                      <select
+                        value={header.locationId}
+                        onChange={(e) => setHeader((h) => ({ ...h, locationId: e.target.value }))}
+                      >
+                        <option value="">{l("Stok gudang", "Warehouse stock")}</option>
+                        {internal.map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.completeName}
+                          </option>
+                        ))}
+                      </select>
+                      {err("locationId")}
+                    </label>
+                  )}
+                  {type !== "outgoing" && (
+                    <label className="field">
+                      <span>{l("Ke lokasi", "Destination location")}</span>
+                      <select
+                        value={header.locationDestId}
+                        onChange={(e) => setHeader((h) => ({ ...h, locationDestId: e.target.value }))}
+                      >
+                        <option value="">{l("Stok gudang", "Warehouse stock")}</option>
+                        {internal.map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.completeName}
+                          </option>
+                        ))}
+                      </select>
+                      {err("locationDestId")}
+                    </label>
+                  )}
+                </>
+              ) : (
+                <p className="field">
+                  <span>{l("Dari → ke", "From → to")}</span>
+                  <strong>
+                    {picking?.locationName} → {picking?.locationDestName}
+                  </strong>
+                </p>
+              )}
+              <label className="field">
+                <span>{l("Dokumen asal", "Source document")}</span>
+                {orderHref ? (
+                  <Link href={orderHref}>{picking?.order?.name ?? picking?.origin}</Link>
+                ) : (
+                  <input
+                    value={header.origin}
+                    onChange={(e) => setHeader((h) => ({ ...h, origin: e.target.value }))}
+                  />
+                )}
+              </label>
+            </fieldset>
+            <CustomFieldsSection
+              bare
+              model="stock_picking"
+              value={custom}
+              onChange={setCustom}
+              editable={editable}
+              recordId={isNew ? undefined : id}
+              errors={fieldErrors}
+              onSaved={setCustom}
+            />
+
+            <h2>{l("Produk", "Products")}</h2>
+            {editable ? (
+              <div className="table-scroll">
+                <table className="lines">
+                  <thead>
+                    <tr>
+                      <th>{l("Produk", "Product")}</th>
+                      <th className="num">{l("Kuantitas", "Quantity")}</th>
                       {type === "incoming" && (
+                        <th className="num">
+                          {l("Biaya/unit (kosong = biaya saat ini)", "Unit cost (empty = current)")}
+                        </th>
+                      )}
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lines.map((x, i) => (
+                      <tr key={i}>
                         <td>
-                          <NumberInput
-                            aria-label={l("Harga satuan", "Unit price")}
-                            className="num"
-                            inputMode="decimal"
-                            value={x.priceUnit}
+                          <select
+                            aria-label={l("Produk", "Product")}
+                            value={x.productId}
                             onChange={(e) =>
                               setLines((r) =>
-                                r.map((y, j) => (j === i ? { ...y, priceUnit: e.target.value } : y)),
+                                r.map((y, j) => (j === i ? { ...y, productId: e.target.value } : y)),
+                              )
+                            }
+                          >
+                            <option value="">—</option>
+                            {products.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.sku} {p.name}
+                              </option>
+                            ))}
+                          </select>
+                          {err(`moves.${i}.productId`)}
+                        </td>
+                        <td>
+                          <NumberInput
+                            aria-label={l("Kuantitas", "Quantity")}
+                            className="num short"
+                            inputMode="decimal"
+                            value={x.quantity}
+                            onChange={(e) =>
+                              setLines((r) =>
+                                r.map((y, j) => (j === i ? { ...y, quantity: e.target.value } : y)),
                               )
                             }
                           />
+                          {err(`moves.${i}.quantity`)}
                         </td>
-                      )}
-                      <td>
+                        {type === "incoming" && (
+                          <td>
+                            <NumberInput
+                              aria-label={l("Harga satuan", "Unit price")}
+                              className="num"
+                              inputMode="decimal"
+                              value={x.priceUnit}
+                              onChange={(e) =>
+                                setLines((r) =>
+                                  r.map((y, j) => (j === i ? { ...y, priceUnit: e.target.value } : y)),
+                                )
+                              }
+                            />
+                          </td>
+                        )}
+                        <td>
+                          <button
+                            type="button"
+                            aria-label="Hapus baris / Remove"
+                            className="link"
+                            onClick={() => setLines((r) => r.filter((_, j) => j !== i))}
+                          >
+                            ✕
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colSpan={4}>
                         <button
                           type="button"
-                          aria-label="Hapus baris / Remove"
                           className="link"
-                          onClick={() => setLines((r) => r.filter((_, j) => j !== i))}
+                          onClick={() =>
+                            setLines((r) => [...r, { productId: "", quantity: "1", priceUnit: "" }])
+                          }
                         >
-                          ✕
+                          + {l("Tambah produk", "Add product")}
                         </button>
+                        {err("moves")}
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <td colSpan={4}>
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={() =>
-                          setLines((r) => [...r, { productId: "", quantity: "1", priceUnit: "" }])
-                        }
-                      >
-                        + {l("Tambah produk", "Add product")}
-                      </button>
-                      {err("moves")}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          ) : (
-            picking && (
-              <>
-                {workable && (
-                  <div className="toolbar">
-                    <ScanBox onScan={scan} />
-                    <label className="check">
-                      <input
-                        type="checkbox"
-                        checked={scanMode}
-                        onChange={(e) => {
-                          setScanMode(e.target.checked);
-                          if (e.target.checked)
-                            setWork((w) =>
-                              Object.fromEntries(
-                                Object.keys(w).map((k) => [k, { quantityDone: "0", lots: [] }]),
-                              ),
-                            );
-                        }}
-                      />{" "}
-                      {l("Mulai dari nol (hitung lewat scan)", "Start from zero (count by scanning)")}
-                    </label>
-                  </div>
-                )}
-                <div className="table-wrap">
-                  <table className="lines">
-                    <thead>
-                      <tr>
-                        <th>{l("Produk", "Product")}</th>
-                        <th className="num">{l("Diminta", "Demand")}</th>
-                        {picking.state === "ready" && picking.availability && (
-                          <th className="num">{l("Dicadangkan", "Reserved")}</th>
-                        )}
-                        <th className="num">{l("Dikerjakan", "Done")}</th>
-                        <th>{l("Lot / serial", "Lot / serial")}</th>
-                        {picking.state === "done" && <th className="num">{l("Biaya/unit", "Unit cost")}</th>}
-                        {picking.state === "done" && <th className="num">{l("Nilai", "Value")}</th>}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {picking.moves.map((m, i) => {
-                        const w = work[m.id];
-                        const active = workable && m.state !== "cancel" && w;
-                        return (
-                          <tr key={m.id} className={m.state === "cancel" ? "muted" : ""}>
-                            <td>
-                              {m.sku} {m.productName}
-                              {Number(m.returnedQty) > 0 && (
-                                <small className="muted">
-                                  {" "}
-                                  · {l("diretur", "returned")} {num(m.returnedQty)}
-                                </small>
-                              )}
-                            </td>
-                            <td className="num">
-                              {num(m.quantity)} {m.uomName}
-                            </td>
-                            {picking.state === "ready" && picking.availability && (
-                              <td className="num">{num(m.quantityReserved)}</td>
-                            )}
-                            <td className="num">
-                              {active ? (
-                                <NumberInput
-                                  aria-label={l("Kuantitas selesai", "Done quantity")}
-                                  className="num short"
-                                  inputMode="decimal"
-                                  value={w.quantityDone}
-                                  onChange={(e) => setWorkFor(m.id, { quantityDone: e.target.value })}
-                                />
-                              ) : (
-                                num(m.quantityDone)
-                              )}
-                              {err(`moves.${i}.quantityDone`)}
-                            </td>
-                            <td>
-                              {active && m.tracking !== "none" ? (
-                                <div className="stack">
-                                  {w.lots.map((x, j) => (
-                                    <span key={j}>
-                                      {type === "incoming" ? (
-                                        <input
-                                          aria-label={l("Nama lot/serial", "Lot/serial name")}
-                                          placeholder={
-                                            m.tracking === "serial"
-                                              ? l("No. serial", "Serial no.")
-                                              : l("No. lot", "Lot no.")
-                                          }
-                                          value={x.lotName}
-                                          onChange={(e) => setLot(m.id, j, { lotName: e.target.value })}
-                                        />
-                                      ) : (
-                                        <select
-                                          aria-label={l("Lot/serial", "Lot/serial")}
-                                          value={x.lotId}
-                                          onChange={(e) => setLot(m.id, j, { lotId: e.target.value })}
-                                        >
-                                          <option value="">—</option>
-                                          {(lotOptions[m.productId] ?? []).map((o) => (
-                                            <option key={o.id} value={o.id}>
-                                              {o.name} ({num(o.onHand)})
-                                            </option>
-                                          ))}
-                                        </select>
-                                      )}
-                                      {m.tracking === "lot" && (
-                                        <NumberInput
-                                          aria-label={l("Kuantitas", "Quantity")}
-                                          className="num short"
-                                          inputMode="decimal"
-                                          value={x.quantity}
-                                          onChange={(e) => setLot(m.id, j, { quantity: e.target.value })}
-                                        />
-                                      )}
-                                      {type === "incoming" && (
-                                        <input
-                                          aria-label={l("Tanggal kedaluwarsa", "Expiry date")}
-                                          type="date"
-                                          title={l("Kedaluwarsa", "Expiration")}
-                                          value={x.expirationDate}
-                                          onChange={(e) =>
-                                            setLot(m.id, j, { expirationDate: e.target.value })
-                                          }
-                                        />
-                                      )}
-                                      <button
-                                        type="button"
-                                        aria-label="Hapus baris / Remove"
-                                        className="link"
-                                        onClick={() =>
-                                          setWorkFor(m.id, { lots: w.lots.filter((_, k) => k !== j) })
-                                        }
-                                      >
-                                        ✕
-                                      </button>
-                                    </span>
-                                  ))}
-                                  <button
-                                    type="button"
-                                    className="link"
-                                    onClick={() => setWorkFor(m.id, { lots: [...w.lots, emptyLot()] })}
-                                  >
-                                    + {m.tracking === "serial" ? l("serial", "serial") : l("lot", "lot")}
-                                  </button>
-                                  {err(`moves.${i}.lots`)}
-                                </div>
-                              ) : (
-                                m.lots
-                                  .map(
-                                    (x) =>
-                                      `${x.lotName}${m.tracking === "lot" ? ` (${num(x.quantity)})` : ""}`,
-                                  )
-                                  .join(", ")
-                              )}
-                            </td>
-                            {picking.state === "done" && (
-                              <td className="num">{m.unitCost ? money(m.unitCost, locale, 4) : "—"}</td>
-                            )}
-                            {picking.state === "done" && (
-                              <td className="num">{m.value ? money(m.value, locale) : "—"}</td>
-                            )}
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )
-          )}
-          {workable && (
-            <label className="field check">
-              <input type="checkbox" checked={backorder} onChange={(e) => setBackorder(e.target.checked)} />
-              <span>
-                {l("Buat backorder untuk sisa kuantitas", "Create a backorder for the remaining quantity")}
-              </span>
-            </label>
-          )}
-          {picking?.dateDone && (
-            <p className="muted">
-              {l("Selesai", "Done")}: {formatDate(picking.dateDone, locale)}
-              {picking.accountMove && (
+                  </tfoot>
+                </table>
+              </div>
+            ) : (
+              picking && (
                 <>
-                  {" · "}
-                  {l("Jurnal persediaan", "Stock journal entry")}:{" "}
-                  <Link href={`/accounting/moves/${picking.accountMove.id}`}>{picking.accountMove.name}</Link>
+                  {workable && (
+                    <div className="toolbar">
+                      <ScanBox onScan={scan} />
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          checked={scanMode}
+                          onChange={(e) => {
+                            setScanMode(e.target.checked);
+                            if (e.target.checked)
+                              setWork((w) =>
+                                Object.fromEntries(
+                                  Object.keys(w).map((k) => [k, { quantityDone: "0", lots: [] }]),
+                                ),
+                              );
+                          }}
+                        />{" "}
+                        {l("Mulai dari nol (hitung lewat scan)", "Start from zero (count by scanning)")}
+                      </label>
+                    </div>
+                  )}
+                  <div className="table-wrap">
+                    <table className="lines">
+                      <thead>
+                        <tr>
+                          <th>{l("Produk", "Product")}</th>
+                          <th className="num">{l("Diminta", "Demand")}</th>
+                          {picking.state === "ready" && picking.availability && (
+                            <th className="num">{l("Dicadangkan", "Reserved")}</th>
+                          )}
+                          <th className="num">{l("Dikerjakan", "Done")}</th>
+                          <th>{l("Lot / serial", "Lot / serial")}</th>
+                          {picking.state === "done" && (
+                            <th className="num">{l("Biaya/unit", "Unit cost")}</th>
+                          )}
+                          {picking.state === "done" && <th className="num">{l("Nilai", "Value")}</th>}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {picking.moves.map((m, i) => {
+                          const w = work[m.id];
+                          const active = workable && m.state !== "cancel" && w;
+                          return (
+                            <tr key={m.id} className={m.state === "cancel" ? "muted" : ""}>
+                              <td>
+                                {m.sku} {m.productName}
+                                {Number(m.returnedQty) > 0 && (
+                                  <small className="muted">
+                                    {" "}
+                                    · {l("diretur", "returned")} {num(m.returnedQty)}
+                                  </small>
+                                )}
+                              </td>
+                              <td className="num">
+                                {num(m.quantity)} {m.uomName}
+                              </td>
+                              {picking.state === "ready" && picking.availability && (
+                                <td className="num">{num(m.quantityReserved)}</td>
+                              )}
+                              <td className="num">
+                                {active ? (
+                                  <NumberInput
+                                    aria-label={l("Kuantitas selesai", "Done quantity")}
+                                    className="num short"
+                                    inputMode="decimal"
+                                    value={w.quantityDone}
+                                    onChange={(e) => setWorkFor(m.id, { quantityDone: e.target.value })}
+                                  />
+                                ) : (
+                                  num(m.quantityDone)
+                                )}
+                                {err(`moves.${i}.quantityDone`)}
+                              </td>
+                              <td>
+                                {active && m.tracking !== "none" ? (
+                                  <div className="stack">
+                                    {w.lots.map((x, j) => (
+                                      <span key={j}>
+                                        {type === "incoming" ? (
+                                          <input
+                                            aria-label={l("Nama lot/serial", "Lot/serial name")}
+                                            placeholder={
+                                              m.tracking === "serial"
+                                                ? l("No. serial", "Serial no.")
+                                                : l("No. lot", "Lot no.")
+                                            }
+                                            value={x.lotName}
+                                            onChange={(e) => setLot(m.id, j, { lotName: e.target.value })}
+                                          />
+                                        ) : (
+                                          <select
+                                            aria-label={l("Lot/serial", "Lot/serial")}
+                                            value={x.lotId}
+                                            onChange={(e) => setLot(m.id, j, { lotId: e.target.value })}
+                                          >
+                                            <option value="">—</option>
+                                            {(lotOptions[m.productId] ?? []).map((o) => (
+                                              <option key={o.id} value={o.id}>
+                                                {o.name} ({num(o.onHand)})
+                                              </option>
+                                            ))}
+                                          </select>
+                                        )}
+                                        {m.tracking === "lot" && (
+                                          <NumberInput
+                                            aria-label={l("Kuantitas", "Quantity")}
+                                            className="num short"
+                                            inputMode="decimal"
+                                            value={x.quantity}
+                                            onChange={(e) => setLot(m.id, j, { quantity: e.target.value })}
+                                          />
+                                        )}
+                                        {type === "incoming" && (
+                                          <input
+                                            aria-label={l("Tanggal kedaluwarsa", "Expiry date")}
+                                            type="date"
+                                            title={l("Kedaluwarsa", "Expiration")}
+                                            value={x.expirationDate}
+                                            onChange={(e) =>
+                                              setLot(m.id, j, { expirationDate: e.target.value })
+                                            }
+                                          />
+                                        )}
+                                        <button
+                                          type="button"
+                                          aria-label="Hapus baris / Remove"
+                                          className="link"
+                                          onClick={() =>
+                                            setWorkFor(m.id, { lots: w.lots.filter((_, k) => k !== j) })
+                                          }
+                                        >
+                                          ✕
+                                        </button>
+                                      </span>
+                                    ))}
+                                    <button
+                                      type="button"
+                                      className="link"
+                                      onClick={() => setWorkFor(m.id, { lots: [...w.lots, emptyLot()] })}
+                                    >
+                                      + {m.tracking === "serial" ? l("serial", "serial") : l("lot", "lot")}
+                                    </button>
+                                    {err(`moves.${i}.lots`)}
+                                  </div>
+                                ) : (
+                                  m.lots
+                                    .map(
+                                      (x) =>
+                                        `${x.lotName}${m.tracking === "lot" ? ` (${num(x.quantity)})` : ""}`,
+                                    )
+                                    .join(", ")
+                                )}
+                              </td>
+                              {picking.state === "done" && (
+                                <td className="num">{m.unitCost ? money(m.unitCost, locale, 4) : "—"}</td>
+                              )}
+                              {picking.state === "done" && (
+                                <td className="num">{m.value ? money(m.value, locale) : "—"}</td>
+                              )}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </>
-              )}
-            </p>
-          )}
-          {picking && picking.related.length > 0 && (
-            <p>
-              {l("Terkait", "Related")}:{" "}
-              {picking.related.map((r, i) => (
-                <span key={r.id}>
-                  {i > 0 && ", "}
-                  <Link href={`/inventory/pickings/${r.id}`}>{r.name}</Link> (
-                  {tx(PICKING_STATE_LABEL[r.state]!)})
+              )
+            )}
+            {workable && (
+              <label className="field check">
+                <input type="checkbox" checked={backorder} onChange={(e) => setBackorder(e.target.checked)} />
+                <span>
+                  {l("Buat backorder untuk sisa kuantitas", "Create a backorder for the remaining quantity")}
                 </span>
-              ))}
-            </p>
-          )}
-        </form>
-        {picking && <RelatedDocuments model="stock_picking" id={picking.id} version={version} />}
+              </label>
+            )}
+            {picking?.dateDone && (
+              <p className="muted">
+                {l("Selesai", "Done")}: {formatDate(picking.dateDone, locale)}
+                {picking.accountMove && (
+                  <>
+                    {" · "}
+                    {l("Jurnal persediaan", "Stock journal entry")}:{" "}
+                    <Link href={`/accounting/moves/${picking.accountMove.id}`}>
+                      {picking.accountMove.name}
+                    </Link>
+                  </>
+                )}
+              </p>
+            )}
+            {picking && picking.related.length > 0 && (
+              <p>
+                {l("Terkait", "Related")}:{" "}
+                {picking.related.map((r, i) => (
+                  <span key={r.id}>
+                    {i > 0 && ", "}
+                    <Link href={`/inventory/pickings/${r.id}`}>{r.name}</Link> (
+                    {tx(PICKING_STATE_LABEL[r.state]!)})
+                  </span>
+                ))}
+              </p>
+            )}
+          </form>
+          {picking && <RelatedDocuments model="stock_picking" id={picking.id} version={version} />}
+        </div>
+        {picking && picking.state === "done" && <QualityChecksPanel pickingId={picking.id} />}
+        {picking && <Chatter model="stock_picking" id={picking.id} version={version} labels={{}} />}
       </div>
-      {picking && picking.state === "done" && <QualityChecksPanel pickingId={picking.id} />}
-      {picking && <Chatter model="stock_picking" id={picking.id} version={version} labels={{}} />}
-    </div>
+    </>
   );
 }
 

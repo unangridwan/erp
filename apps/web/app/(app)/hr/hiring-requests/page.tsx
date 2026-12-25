@@ -158,249 +158,253 @@ function HiringRequests() {
   const fe = (k: string) => errors[k] && <small className="error">{errors[k]}</small>;
 
   return (
-    <div className="stack-wide">
-      <section className="panel">
-        <header className="toolbar">
-          <h1>{l("Usulan Penambahan Karyawan (FPK)", "Hiring Requests")}</h1>
-          {!form && (
-            <button type="button" onClick={() => setForm(empty)}>
-              {l("FPK di luar MPP", "Unplanned request")}
-            </button>
-          )}
-          <Link href="/hr/manpower-plans" className="button">
-            Man Power Planning
-          </Link>
-        </header>
-        <p className="muted">
-          {l(
-            'Alur: MPP disetujui → FPK (dari baris MPP, atau di luar MPP dengan persetujuan tambahan) → persetujuan → lowongan → pelamar → penawaran diterima → kontrak → karyawan aktif → onboarding. Ajukan FPK dari baris MPP lewat tombol "Ajukan FPK" di halaman MPP.',
-            'Flow: approved manpower plan → hiring request (from a plan line, or unplanned with extra approval) → approval → job opening → applicants → accepted offer → contract → active employee → onboarding. Request from a plan line with "Request hire" on the plan page.',
-          )}
-        </p>
-        {lineId && (
-          <p>
-            <span className="pill">{l("Difilter per baris MPP", "Filtered by plan line")}</span>{" "}
-            <Link href="/hr/hiring-requests">{l("Tampilkan semua", "Show all")}</Link>
-          </p>
+    <>
+      <header className="toolbar">
+        <h1>{l("Usulan Penambahan Karyawan (FPK)", "Hiring Requests")}</h1>
+        {!form && (
+          <button type="button" onClick={() => setForm(empty)}>
+            {l("FPK di luar MPP", "Unplanned request")}
+          </button>
         )}
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        {form && (
-          <form className="inline-panel" onSubmit={save}>
-            <p>
-              <span className="pill warn">{l("Di luar MPP", "Unplanned")}</span>{" "}
-              {l(
-                'Penambahan di luar rencana memakai kategori persetujuan "FPK di luar MPP".',
-                'Unplanned hires use the "FPK di luar MPP" approval category.',
-              )}
-            </p>
-            <label className="field">
-              <span>{l("Departemen", "Department")}</span>
-              <RefSelect
-                name="departmentId"
-                resource="departments"
-                display="name"
-                required
-                value={form.departmentId}
-                onChange={set("departmentId")}
-              />
-              {fe("departmentId")}
-            </label>
-            <label className="field">
-              <span>{l("Jabatan", "Job position")}</span>
-              <RefSelect
-                name="jobId"
-                resource="job-positions"
-                display="name"
-                required
-                value={form.jobId}
-                onChange={set("jobId")}
-              />
-              {fe("jobId")}
-            </label>
-            <label className="field">
-              <span>{l("Golongan", "Grade")}</span>
-              <RefSelect
-                name="gradeId"
-                resource="salary-grades"
-                display="name"
-                value={form.gradeId}
-                onChange={set("gradeId")}
-              />
-            </label>
-            <label className="field">
-              <span>{l("Jenis", "Type")}</span>
-              <select value={form.kind} onChange={(e) => set("kind")(e.target.value)}>
-                <option value="new">{l("Tambahan", "New position")}</option>
-                <option value="replacement">{l("Pengganti", "Replacement")}</option>
-              </select>
-            </label>
-            {form.kind === "replacement" && (
-              <label className="field">
-                <span>{l("Menggantikan", "Replaces")}</span>
-                <RefSelect
-                  name="replacesEmployeeId"
-                  resource="employees"
-                  display="name"
-                  value={form.replacesEmployeeId}
-                  onChange={set("replacesEmployeeId")}
-                />
-                {fe("replacesEmployeeId")}
-              </label>
-            )}
-            <label className="field">
-              <span>{l("Jumlah orang", "Headcount")}</span>
-              <NumberInput
-                className="num"
-
-                min="1"
-                required
-                value={form.quantity}
-                onChange={(e) => set("quantity")(e.target.value)}
-              />
-              {fe("quantity")}
-            </label>
-            <label className="field">
-              <span>{l("Jenis kontrak", "Contract type")}</span>
-              <select value={form.contractType} onChange={(e) => set("contractType")(e.target.value)}>
-                <ContractTypeOptions types={types} current={form.contractType} />
-              </select>
-              {fe("contractType")}
-            </label>
-            <label className="field">
-              <span>{l("Gaji min.", "Min. wage")}</span>
-              <NumberInput
-                className="num"
-                inputMode="decimal"
-                value={form.wageMin}
-                onChange={(e) => set("wageMin")(e.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span>{l("Gaji maks.", "Max. wage")}</span>
-              <NumberInput
-                className="num"
-                inputMode="decimal"
-                value={form.wageMax}
-                onChange={(e) => set("wageMax")(e.target.value)}
-              />
-              {fe("wageMax")}
-            </label>
-            <label className="field">
-              <span>{l("Target mulai", "Target start")}</span>
-              <input
-                type="date"
-                value={form.targetDate}
-                onChange={(e) => set("targetDate")(e.target.value)}
-              />
-            </label>
-            <label className="field wide">
-              <span>{l("Alasan kebutuhan", "Reason")}</span>
-              <input
-                required
-                maxLength={1000}
-                value={form.reason}
-                onChange={(e) => set("reason")(e.target.value)}
-              />
-              {fe("reason")}
-            </label>
-            <button className="primary" disabled={busy}>
-              {l("Simpan draft", "Save draft")}
-            </button>
-            <button type="button" onClick={() => setForm(null)}>
-              {l("Batal", "Cancel")}
-            </button>
-          </form>
-        )}
-      </section>
-      {d && (
+        <Link href="/hr/manpower-plans" className="button">
+          Man Power Planning
+        </Link>
+      </header>
+      <div className="stack-wide">
         <section className="panel">
-          <TableTools
-            view={table}
-            placeholder={l("Cari nomor, jabatan, departemen…", "Search number, position, department…")}
-          />
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <SortTh view={table} col="number">
-                    {l("Nomor", "Number")}
-                  </SortTh>
-                  <SortTh view={table} col="position">
-                    {l("Posisi", "Position")}
-                  </SortTh>
-                  <SortTh view={table} col="quantity" className="num">
-                    {l("Jumlah", "Qty")}
-                  </SortTh>
-                  <SortTh view={table} col="unplanned">
-                    {l("Asal", "Source")}
-                  </SortTh>
-                  <SortTh view={table} col="state">
-                    {l("Status", "Status")}
-                  </SortTh>
-                  <SortTh view={table} col="targetDate">
-                    {l("Target", "Target")}
-                  </SortTh>
-                  <SortTh view={table} col="active" className="num">
-                    {l("Karyawan aktif", "Active hires")}
-                  </SortTh>
-                </tr>
-              </thead>
-              <tbody>
-                {table.rows.map((r) => (
-                  <tr key={r.id}>
-                    <td>
-                      <Link href={`/hr/hiring-requests/${r.id}`}>{r.number ?? l("(draft)", "(draft)")}</Link>
-                    </td>
-                    <td>
-                      {r.job} – {r.department}
-                      {r.kind === "replacement" && (
-                        <span className="muted"> ({l("pengganti", "replacement")})</span>
-                      )}
-                    </td>
-                    <td className="num">{r.quantity}</td>
-                    <td>
-                      {r.unplanned ? (
-                        <span className="pill warn">{l("Di luar MPP", "Unplanned")}</span>
-                      ) : (
-                        <span className="pill">MPP</span>
-                      )}
-                    </td>
-                    <td>
-                      <span className={`pill ${hiringStatePill(r.state)}`}>
-                        {l(...HIRING_STATE_LABEL[r.state])}
-                      </span>
-                    </td>
-                    <td>{r.targetDate ? formatDate(r.targetDate, locale) : "—"}</td>
-                    <td className="num">
-                      {r.openingId ? (
-                        <Link href={`/hr/recruitment?openingId=${r.openingId}`}>
-                          {r.active} / {r.quantity}
-                        </Link>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                  </tr>
-                ))}
-                {!table.rows.length && (
-                  <tr>
-                    <td colSpan={7} className="muted">
-                      {d.items.length
-                        ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
-                        : l("Belum ada FPK.", "No hiring requests yet.")}
-                    </td>
-                  </tr>
+          <p className="muted">
+            {l(
+              'Alur: MPP disetujui → FPK (dari baris MPP, atau di luar MPP dengan persetujuan tambahan) → persetujuan → lowongan → pelamar → penawaran diterima → kontrak → karyawan aktif → onboarding. Ajukan FPK dari baris MPP lewat tombol "Ajukan FPK" di halaman MPP.',
+              'Flow: approved manpower plan → hiring request (from a plan line, or unplanned with extra approval) → approval → job opening → applicants → accepted offer → contract → active employee → onboarding. Request from a plan line with "Request hire" on the plan page.',
+            )}
+          </p>
+          {lineId && (
+            <p>
+              <span className="pill">{l("Difilter per baris MPP", "Filtered by plan line")}</span>{" "}
+              <Link href="/hr/hiring-requests">{l("Tampilkan semua", "Show all")}</Link>
+            </p>
+          )}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {form && (
+            <form className="inline-panel" onSubmit={save}>
+              <p>
+                <span className="pill warn">{l("Di luar MPP", "Unplanned")}</span>{" "}
+                {l(
+                  'Penambahan di luar rencana memakai kategori persetujuan "FPK di luar MPP".',
+                  'Unplanned hires use the "FPK di luar MPP" approval category.',
                 )}
-              </tbody>
-            </table>
-          </div>
-          <TablePager view={table} />
+              </p>
+              <label className="field">
+                <span>{l("Departemen", "Department")}</span>
+                <RefSelect
+                  name="departmentId"
+                  resource="departments"
+                  display="name"
+                  required
+                  value={form.departmentId}
+                  onChange={set("departmentId")}
+                />
+                {fe("departmentId")}
+              </label>
+              <label className="field">
+                <span>{l("Jabatan", "Job position")}</span>
+                <RefSelect
+                  name="jobId"
+                  resource="job-positions"
+                  display="name"
+                  required
+                  value={form.jobId}
+                  onChange={set("jobId")}
+                />
+                {fe("jobId")}
+              </label>
+              <label className="field">
+                <span>{l("Golongan", "Grade")}</span>
+                <RefSelect
+                  name="gradeId"
+                  resource="salary-grades"
+                  display="name"
+                  value={form.gradeId}
+                  onChange={set("gradeId")}
+                />
+              </label>
+              <label className="field">
+                <span>{l("Jenis", "Type")}</span>
+                <select value={form.kind} onChange={(e) => set("kind")(e.target.value)}>
+                  <option value="new">{l("Tambahan", "New position")}</option>
+                  <option value="replacement">{l("Pengganti", "Replacement")}</option>
+                </select>
+              </label>
+              {form.kind === "replacement" && (
+                <label className="field">
+                  <span>{l("Menggantikan", "Replaces")}</span>
+                  <RefSelect
+                    name="replacesEmployeeId"
+                    resource="employees"
+                    display="name"
+                    value={form.replacesEmployeeId}
+                    onChange={set("replacesEmployeeId")}
+                  />
+                  {fe("replacesEmployeeId")}
+                </label>
+              )}
+              <label className="field">
+                <span>{l("Jumlah orang", "Headcount")}</span>
+                <NumberInput
+                  className="num"
+
+                  min="1"
+                  required
+                  value={form.quantity}
+                  onChange={(e) => set("quantity")(e.target.value)}
+                />
+                {fe("quantity")}
+              </label>
+              <label className="field">
+                <span>{l("Jenis kontrak", "Contract type")}</span>
+                <select value={form.contractType} onChange={(e) => set("contractType")(e.target.value)}>
+                  <ContractTypeOptions types={types} current={form.contractType} />
+                </select>
+                {fe("contractType")}
+              </label>
+              <label className="field">
+                <span>{l("Gaji min.", "Min. wage")}</span>
+                <NumberInput
+                  className="num"
+                  inputMode="decimal"
+                  value={form.wageMin}
+                  onChange={(e) => set("wageMin")(e.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>{l("Gaji maks.", "Max. wage")}</span>
+                <NumberInput
+                  className="num"
+                  inputMode="decimal"
+                  value={form.wageMax}
+                  onChange={(e) => set("wageMax")(e.target.value)}
+                />
+                {fe("wageMax")}
+              </label>
+              <label className="field">
+                <span>{l("Target mulai", "Target start")}</span>
+                <input
+                  type="date"
+                  value={form.targetDate}
+                  onChange={(e) => set("targetDate")(e.target.value)}
+                />
+              </label>
+              <label className="field wide">
+                <span>{l("Alasan kebutuhan", "Reason")}</span>
+                <input
+                  required
+                  maxLength={1000}
+                  value={form.reason}
+                  onChange={(e) => set("reason")(e.target.value)}
+                />
+                {fe("reason")}
+              </label>
+              <button className="primary" disabled={busy}>
+                {l("Simpan draft", "Save draft")}
+              </button>
+              <button type="button" onClick={() => setForm(null)}>
+                {l("Batal", "Cancel")}
+              </button>
+            </form>
+          )}
         </section>
-      )}
-    </div>
+        {d && (
+          <section className="panel">
+            <TableTools
+              view={table}
+              placeholder={l("Cari nomor, jabatan, departemen…", "Search number, position, department…")}
+            />
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <SortTh view={table} col="number">
+                      {l("Nomor", "Number")}
+                    </SortTh>
+                    <SortTh view={table} col="position">
+                      {l("Posisi", "Position")}
+                    </SortTh>
+                    <SortTh view={table} col="quantity" className="num">
+                      {l("Jumlah", "Qty")}
+                    </SortTh>
+                    <SortTh view={table} col="unplanned">
+                      {l("Asal", "Source")}
+                    </SortTh>
+                    <SortTh view={table} col="state">
+                      {l("Status", "Status")}
+                    </SortTh>
+                    <SortTh view={table} col="targetDate">
+                      {l("Target", "Target")}
+                    </SortTh>
+                    <SortTh view={table} col="active" className="num">
+                      {l("Karyawan aktif", "Active hires")}
+                    </SortTh>
+                  </tr>
+                </thead>
+                <tbody>
+                  {table.rows.map((r) => (
+                    <tr key={r.id}>
+                      <td>
+                        <Link href={`/hr/hiring-requests/${r.id}`}>
+                          {r.number ?? l("(draft)", "(draft)")}
+                        </Link>
+                      </td>
+                      <td>
+                        {r.job} – {r.department}
+                        {r.kind === "replacement" && (
+                          <span className="muted"> ({l("pengganti", "replacement")})</span>
+                        )}
+                      </td>
+                      <td className="num">{r.quantity}</td>
+                      <td>
+                        {r.unplanned ? (
+                          <span className="pill warn">{l("Di luar MPP", "Unplanned")}</span>
+                        ) : (
+                          <span className="pill">MPP</span>
+                        )}
+                      </td>
+                      <td>
+                        <span className={`pill ${hiringStatePill(r.state)}`}>
+                          {l(...HIRING_STATE_LABEL[r.state])}
+                        </span>
+                      </td>
+                      <td>{r.targetDate ? formatDate(r.targetDate, locale) : "—"}</td>
+                      <td className="num">
+                        {r.openingId ? (
+                          <Link href={`/hr/recruitment?openingId=${r.openingId}`}>
+                            {r.active} / {r.quantity}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  {!table.rows.length && (
+                    <tr>
+                      <td colSpan={7} className="muted">
+                        {d.items.length
+                          ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
+                          : l("Belum ada FPK.", "No hiring requests yet.")}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <TablePager view={table} />
+          </section>
+        )}
+      </div>
+    </>
   );
 }

@@ -226,10 +226,10 @@ function ApprovalRules() {
 
   return (
     <>
+      <header className="toolbar">
+        <h1>{l("Aturan Persetujuan", "Approval Rules")}</h1>
+      </header>
       <section className="panel">
-        <header className="toolbar">
-          <h1>{l("Aturan Persetujuan", "Approval Rules")}</h1>
-        </header>
         <p className="muted">
           {l(
             "Atur siapa yang menyetujui tiap jenis dokumen dan sampai nominal berapa. Jenis dokumen tanpa tahap memakai perilaku bawaan (atasan → HR menurut Pengaturan Payroll; PO menurut batas wewenang). Aturan berlaku untuk dokumen yang diajukan setelah disimpan.",

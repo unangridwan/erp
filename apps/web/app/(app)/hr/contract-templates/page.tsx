@@ -148,206 +148,213 @@ export default function ContractTemplatesPage() {
   const fe = (k: string) => errors[k] && <small className="error">{errors[k]}</small>;
 
   return (
-    <div className="stack-wide">
-      <section className="panel">
-        <header className="toolbar">
-          <h1>{l("Template Kontrak", "Contract Templates")}</h1>
-          {manage && (
-            <button type="button" onClick={() => setDraft({ ...blank })}>
-              {l("Template baru", "New template")}
-            </button>
-          )}
-        </header>
-        <p className="muted">
-          {l(
-            'Isi kontrak memakai placeholder seperti {nama} atau {gaji} yang diisi otomatis dari data karyawan & kontrak. Paragraf dipisah baris kosong; baris "Pasal N" menjadi judul pasal. PDF bisa dicetak untuk tanda tangan basah, dikirim ke layanan e-sign, atau ditandatangani langsung di aplikasi dari halaman kontrak.',
-            'Contract text uses placeholders such as {nama} or {gaji}, filled from employee & contract data. Separate paragraphs with a blank line; "Pasal N" lines become article headings. The PDF can be printed for wet signatures, sent to an e-sign service, or signed in the app from the contract page.',
-          )}
-        </p>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
+    <>
+      <header className="toolbar">
+        <h1>{l("Template Kontrak", "Contract Templates")}</h1>
+        {manage && (
+          <button type="button" onClick={() => setDraft({ ...blank })}>
+            {l("Template baru", "New template")}
+          </button>
         )}
-        {notice && <p className="success">{notice}</p>}
-      </section>
+      </header>
+      <div className="stack-wide">
+        <section className="panel">
+          <p className="muted">
+            {l(
+              'Isi kontrak memakai placeholder seperti {nama} atau {gaji} yang diisi otomatis dari data karyawan & kontrak. Paragraf dipisah baris kosong; baris "Pasal N" menjadi judul pasal. PDF bisa dicetak untuk tanda tangan basah, dikirim ke layanan e-sign, atau ditandatangani langsung di aplikasi dari halaman kontrak.',
+              'Contract text uses placeholders such as {nama} or {gaji}, filled from employee & contract data. Separate paragraphs with a blank line; "Pasal N" lines become article headings. The PDF can be printed for wet signatures, sent to an e-sign service, or signed in the app from the contract page.',
+            )}
+          </p>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {notice && <p className="success">{notice}</p>}
+        </section>
 
-      {items && (
-        <section className="panel template-layout">
-          <ul className="template-list" aria-label={l("Daftar template", "Templates")}>
-            {items.map((t) => (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  className={draft?.id === t.id ? "active" : ""}
-                  onClick={() => setDraft(toDraft(t))}
-                >
-                  <strong>{t.name}</strong>
-                  <small className="muted">
-                    {t.contractType ? types.label(t.contractType) : l("Semua jenis", "All types")}
-                    {t.isDefault ? ` · ${l("bawaan", "default")}` : ""}
-                    {!t.active ? ` · ${l("nonaktif", "inactive")}` : ""} · {t.contracts}{" "}
-                    {l("kontrak", "contracts")}
-                  </small>
-                </button>
-              </li>
-            ))}
-          </ul>
-
-          {draft && (
-            <div>
-              <fieldset className="fields" disabled={!manage || busy}>
-                <label className="field">
-                  <span>{l("Nama template *", "Template name *")}</span>
-                  <input value={draft.name} maxLength={200} onChange={(e) => set("name", e.target.value)} />
-                  {fe("name")}
-                </label>
-                <label className="field">
-                  <span>{l("Untuk jenis kontrak", "Contract type")}</span>
-                  <select value={draft.contractType} onChange={(e) => set("contractType", e.target.value)}>
-                    <ContractTypeOptions
-                      types={types}
-                      current={draft.contractType || null}
-                      general={l("Semua jenis (template umum)", "All types (general template)")}
-                    />
-                  </select>
-                  {fe("contractType")}
-                </label>
-                <label className="field wide">
-                  <span>{l("Judul dokumen *", "Document title *")}</span>
-                  <input value={draft.title} maxLength={200} onChange={(e) => set("title", e.target.value)} />
-                  {fe("title")}
-                </label>
-                <label className="field">
-                  <span>{l("Penandatangan perusahaan", "Company signatory")}</span>
-                  <input
-                    value={draft.signerName ?? ""}
-                    maxLength={200}
-                    onChange={(e) => set("signerName", e.target.value)}
-                  />
-                </label>
-                <label className="field">
-                  <span>{l("Jabatan penandatangan", "Signatory title")}</span>
-                  <input
-                    value={draft.signerTitle ?? ""}
-                    maxLength={200}
-                    onChange={(e) => set("signerTitle", e.target.value)}
-                  />
-                </label>
-                <label className="field">
-                  <span>{l("Kota penandatanganan", "Place of signing")}</span>
-                  <input
-                    value={draft.city ?? ""}
-                    maxLength={100}
-                    onChange={(e) => set("city", e.target.value)}
-                  />
-                </label>
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={draft.isDefault}
-                    onChange={(e) => set("isDefault", e.target.checked)}
-                  />
-                  <span>{l("Bawaan untuk jenis kontrak ini", "Default for this contract type")}</span>
-                </label>
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={draft.active}
-                    onChange={(e) => set("active", e.target.checked)}
-                  />
-                  <span>{l("Aktif", "Active")}</span>
-                </label>
-              </fieldset>
-
-              {manage && (
-                <>
-                  <p className="muted small">
-                    {l("Klik untuk menyisipkan di posisi kursor:", "Click to insert at the cursor:")}
-                  </p>
-                  <div className="placeholder-chips">
-                    {placeholders.map((p) => (
-                      <button key={p.key} type="button" title={`{${p.key}}`} onClick={() => insert(p.key)}>
-                        {locale === "en" ? p.labelEn : p.label}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-              <label className="field">
-                <span>{l("Isi kontrak *", "Contract text *")}</span>
-                <textarea
-                  ref={editor}
-                  className="contract-editor"
-                  value={draft.body}
-                  readOnly={!manage}
-                  maxLength={60000}
-                  onChange={(e) => set("body", e.target.value)}
-                />
-                {fe("body")}
-              </label>
-
-              <div className="row-actions">
-                {manage && (
-                  <button type="button" className="primary" disabled={busy} onClick={save}>
-                    {l("Simpan", "Save")}
+        {items && (
+          <section className="panel template-layout">
+            <ul className="template-list" aria-label={l("Daftar template", "Templates")}>
+              {items.map((t) => (
+                <li key={t.id}>
+                  <button
+                    type="button"
+                    className={draft?.id === t.id ? "active" : ""}
+                    onClick={() => setDraft(toDraft(t))}
+                  >
+                    <strong>{t.name}</strong>
+                    <small className="muted">
+                      {t.contractType ? types.label(t.contractType) : l("Semua jenis", "All types")}
+                      {t.isDefault ? ` · ${l("bawaan", "default")}` : ""}
+                      {!t.active ? ` · ${l("nonaktif", "inactive")}` : ""} · {t.contracts}{" "}
+                      {l("kontrak", "contracts")}
+                    </small>
                   </button>
-                )}
+                </li>
+              ))}
+            </ul>
+
+            {draft && (
+              <div>
+                <fieldset className="fields" disabled={!manage || busy}>
+                  <label className="field">
+                    <span>{l("Nama template *", "Template name *")}</span>
+                    <input value={draft.name} maxLength={200} onChange={(e) => set("name", e.target.value)} />
+                    {fe("name")}
+                  </label>
+                  <label className="field">
+                    <span>{l("Untuk jenis kontrak", "Contract type")}</span>
+                    <select value={draft.contractType} onChange={(e) => set("contractType", e.target.value)}>
+                      <ContractTypeOptions
+                        types={types}
+                        current={draft.contractType || null}
+                        general={l("Semua jenis (template umum)", "All types (general template)")}
+                      />
+                    </select>
+                    {fe("contractType")}
+                  </label>
+                  <label className="field wide">
+                    <span>{l("Judul dokumen *", "Document title *")}</span>
+                    <input
+                      value={draft.title}
+                      maxLength={200}
+                      onChange={(e) => set("title", e.target.value)}
+                    />
+                    {fe("title")}
+                  </label>
+                  <label className="field">
+                    <span>{l("Penandatangan perusahaan", "Company signatory")}</span>
+                    <input
+                      value={draft.signerName ?? ""}
+                      maxLength={200}
+                      onChange={(e) => set("signerName", e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>{l("Jabatan penandatangan", "Signatory title")}</span>
+                    <input
+                      value={draft.signerTitle ?? ""}
+                      maxLength={200}
+                      onChange={(e) => set("signerTitle", e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>{l("Kota penandatanganan", "Place of signing")}</span>
+                    <input
+                      value={draft.city ?? ""}
+                      maxLength={100}
+                      onChange={(e) => set("city", e.target.value)}
+                    />
+                  </label>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={draft.isDefault}
+                      onChange={(e) => set("isDefault", e.target.checked)}
+                    />
+                    <span>{l("Bawaan untuk jenis kontrak ini", "Default for this contract type")}</span>
+                  </label>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={draft.active}
+                      onChange={(e) => set("active", e.target.checked)}
+                    />
+                    <span>{l("Aktif", "Active")}</span>
+                  </label>
+                </fieldset>
+
                 {manage && (
                   <>
-                    <span className="muted">{l("Pratinjau dengan data", "Preview with data of")}</span>
-                    <span style={{ minWidth: 220 }}>
-                      <RefSelect
-                        name="previewEmployee"
-                        resource="employees"
-                        display="name"
-                        value={previewEmployee}
-                        onChange={setPreviewEmployee}
-                      />
-                    </span>
+                    <p className="muted small">
+                      {l("Klik untuk menyisipkan di posisi kursor:", "Click to insert at the cursor:")}
+                    </p>
+                    <div className="placeholder-chips">
+                      {placeholders.map((p) => (
+                        <button key={p.key} type="button" title={`{${p.key}}`} onClick={() => insert(p.key)}>
+                          {locale === "en" ? p.labelEn : p.label}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                <label className="field">
+                  <span>{l("Isi kontrak *", "Contract text *")}</span>
+                  <textarea
+                    ref={editor}
+                    className="contract-editor"
+                    value={draft.body}
+                    readOnly={!manage}
+                    maxLength={60000}
+                    onChange={(e) => set("body", e.target.value)}
+                  />
+                  {fe("body")}
+                </label>
+
+                <div className="row-actions">
+                  {manage && (
+                    <button type="button" className="primary" disabled={busy} onClick={save}>
+                      {l("Simpan", "Save")}
+                    </button>
+                  )}
+                  {manage && (
+                    <>
+                      <span className="muted">{l("Pratinjau dengan data", "Preview with data of")}</span>
+                      <span style={{ minWidth: 220 }}>
+                        <RefSelect
+                          name="previewEmployee"
+                          ariaLabel={l("Karyawan untuk pratinjau", "Employee for preview")}
+                          resource="employees"
+                          display="name"
+                          value={previewEmployee}
+                          onChange={setPreviewEmployee}
+                        />
+                      </span>
+                      <button
+                        type="button"
+                        disabled={busy || !draft.body.trim() || !draft.title.trim()}
+                        onClick={() =>
+                          run(() =>
+                            openPdf("/contract-templates/preview", "pratinjau-kontrak.pdf", {
+                              ...payload(draft),
+                              employeeId: previewEmployee || null,
+                            }),
+                          )
+                        }
+                      >
+                        {previewEmployee
+                          ? l("Pratinjau PDF", "Preview PDF")
+                          : l("Pratinjau PDF (data contoh)", "Preview PDF (sample data)")}
+                      </button>
+                    </>
+                  )}
+                  {manage && draft.id && (
                     <button
                       type="button"
-                      disabled={busy || !draft.body.trim() || !draft.title.trim()}
-                      onClick={() =>
-                        run(() =>
-                          openPdf("/contract-templates/preview", "pratinjau-kontrak.pdf", {
-                            ...payload(draft),
-                            employeeId: previewEmployee || null,
-                          }),
+                      className="danger"
+                      disabled={busy}
+                      onClick={async () =>
+                        (await ask(l("Hapus template ini?", "Delete this template?"))) &&
+                        run(
+                          async () => {
+                            await api(`/contract-templates/${draft.id}`, { method: "DELETE" });
+                            setDraft(null);
+                            await load();
+                          },
+                          l("Template dihapus.", "Template deleted."),
                         )
                       }
                     >
-                      {previewEmployee
-                        ? l("Pratinjau PDF", "Preview PDF")
-                        : l("Pratinjau PDF (data contoh)", "Preview PDF (sample data)")}
+                      {l("Hapus", "Delete")}
                     </button>
-                  </>
-                )}
-                {manage && draft.id && (
-                  <button
-                    type="button"
-                    className="danger"
-                    disabled={busy}
-                    onClick={async () =>
-                      (await ask(l("Hapus template ini?", "Delete this template?"))) &&
-                      run(
-                        async () => {
-                          await api(`/contract-templates/${draft.id}`, { method: "DELETE" });
-                          setDraft(null);
-                          await load();
-                        },
-                        l("Template dihapus.", "Template deleted."),
-                      )
-                    }
-                  >
-                    {l("Hapus", "Delete")}
-                  </button>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-          )}
-        </section>
-      )}
-    </div>
+            )}
+          </section>
+        )}
+      </div>
+    </>
   );
 }

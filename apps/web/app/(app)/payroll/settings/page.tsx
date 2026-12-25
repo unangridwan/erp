@@ -236,8 +236,10 @@ export default function PayrollSettingsPage() {
 
   return (
     <>
-      <form className="panel narrow stack" onSubmit={save}>
+      <header className="toolbar form-toolbar">
         <h1>{l("Pengaturan Payroll", "Payroll Settings")}</h1>
+      </header>
+      <form id="page-form" className="panel narrow stack" onSubmit={save}>
         {error && (
           <p className="error" role="alert">
             {error}

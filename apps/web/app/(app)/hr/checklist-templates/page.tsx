@@ -81,7 +81,7 @@ export default function ChecklistTemplatesPage() {
   };
 
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>{l("Template Checklist", "Checklist Templates")}</h1>
         {!edit && (
@@ -90,180 +90,182 @@ export default function ChecklistTemplatesPage() {
           </button>
         )}
       </header>
-      <p className="muted">
-        {l(
-          "Tanpa template bawaan, sistem memakai checklist standar (kontrak, akun, orientasi, dokumen, BPJS / serah terima, exit interview, aset, pesangon, nonaktifkan akun).",
-          "Without a default template the built-in checklist is used.",
-        )}
-      </p>
-      {error && (
-        <p className="error" role="alert">
-          {error}
+      <div className="panel">
+        <p className="muted">
+          {l(
+            "Tanpa template bawaan, sistem memakai checklist standar (kontrak, akun, orientasi, dokumen, BPJS / serah terima, exit interview, aset, pesangon, nonaktifkan akun).",
+            "Without a default template the built-in checklist is used.",
+          )}
         </p>
-      )}
-      {edit ? (
-        <div className="stack">
-          <div className="inline-panel">
-            <label className="field">
-              <span>{l("Nama", "Name")}</span>
-              <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
-            </label>
-            <label className="field">
-              <span>{l("Jenis", "Kind")}</span>
-              <select
-                value={edit.kind}
-                onChange={(e) => setEdit({ ...edit, kind: e.target.value as Template["kind"] })}
-              >
-                <option value="onboarding">Onboarding</option>
-                <option value="offboarding">Offboarding</option>
-              </select>
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={edit.isDefault}
-                onChange={(e) => setEdit({ ...edit, isDefault: e.target.checked })}
-              />
-              {l("Template bawaan (otomatis)", "Default (automatic)")}
-            </label>
-          </div>
-          <div className="table-scroll">
-            <table className="lines">
-              <thead>
-                <tr>
-                  <th>{l("Tugas", "Task")}</th>
-                  <th>{l("Penanggung jawab", "Owner")}</th>
-                  <th className="num">{l("Tenggat (hari)", "Due (days)")}</th>
-                  <th>{l("Aksi", "Action")}</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {edit.items.map((x, i) => (
-                  <tr key={i}>
-                    <td>
-                      <input
-                        aria-label={l("Tugas", "Task")}
-                        value={x.name}
-                        onChange={(e) => setItem(i, { name: e.target.value })}
-                      />
-                    </td>
-                    <td>
-                      <select
-                        value={x.responsible}
-                        onChange={(e) => setItem(i, { responsible: e.target.value })}
-                      >
-                        <option value="hr">HR</option>
-                        <option value="manager">{l("Atasan", "Manager")}</option>
-                        <option value="employee">{l("Karyawan", "Employee")}</option>
-                        <option value="it">IT</option>
-                      </select>
-                    </td>
-                    <td>
-                      <input
-                        className="num"
-                        type="number"
-                        value={x.dueDays}
-                        onChange={(e) => setItem(i, { dueDays: Number(e.target.value) })}
-                      />
-                    </td>
-                    <td>
-                      <select
-                        value={x.action ?? ""}
-                        onChange={(e) => setItem(i, { action: e.target.value || null })}
-                      >
-                        <option value="">—</option>
-                        <option value="severance">{l("Hitung pesangon", "Severance")}</option>
-                        <option value="deactivate_user">{l("Nonaktifkan akun", "Deactivate login")}</option>
-                      </select>
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        aria-label="Hapus baris / Remove"
-                        className="link"
-                        onClick={() => setEdit({ ...edit, items: edit.items.filter((_, j) => j !== i) })}
-                      >
-                        ✕
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="form-actions">
-            <button
-              type="button"
-              className="link"
-              onClick={() =>
-                setEdit({
-                  ...edit,
-                  items: [...edit.items, { name: "", responsible: "hr", dueDays: 0, action: null }],
-                })
-              }
-            >
-              + {l("Tambah tugas", "Add task")}
-            </button>
-            <button type="button" className="primary" onClick={save}>
-              {l("Simpan", "Save")}
-            </button>
-            <button type="button" className="link" onClick={() => setEdit(null)}>
-              {l("Batal", "Cancel")}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <>
-          <TableTools view={table} />
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <SortTh view={table} col="name">
-                    {l("Nama", "Name")}
-                  </SortTh>
-                  <SortTh view={table} col="kind">
-                    {l("Jenis", "Kind")}
-                  </SortTh>
-                  <SortTh view={table} col="isDefault">
-                    {l("Bawaan", "Default")}
-                  </SortTh>
-                  <SortTh view={table} col="items">
-                    {l("Tugas", "Tasks")}
-                  </SortTh>
-                </tr>
-              </thead>
-              <tbody>
-                {table.rows.map((t) => (
-                  <tr key={t.id}>
-                    <td>
-                      <button type="button" className="link" onClick={() => setEdit(t)}>
-                        {t.name}
-                      </button>
-                    </td>
-                    <td>{t.kind === "onboarding" ? "Onboarding" : "Offboarding"}</td>
-                    <td>{t.isDefault ? l("bawaan", "default") : ""}</td>
-                    <td>
-                      {t.items.length} {l("tugas", "tasks")}
-                    </td>
-                  </tr>
-                ))}
-                {table.rows.length === 0 && (
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {edit ? (
+          <div className="stack">
+            <div className="inline-panel">
+              <label className="field">
+                <span>{l("Nama", "Name")}</span>
+                <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
+              </label>
+              <label className="field">
+                <span>{l("Jenis", "Kind")}</span>
+                <select
+                  value={edit.kind}
+                  onChange={(e) => setEdit({ ...edit, kind: e.target.value as Template["kind"] })}
+                >
+                  <option value="onboarding">Onboarding</option>
+                  <option value="offboarding">Offboarding</option>
+                </select>
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={edit.isDefault}
+                  onChange={(e) => setEdit({ ...edit, isDefault: e.target.checked })}
+                />
+                {l("Template bawaan (otomatis)", "Default (automatic)")}
+              </label>
+            </div>
+            <div className="table-scroll">
+              <table className="lines">
+                <thead>
                   <tr>
-                    <td colSpan={4} className="muted">
-                      {templates.length
-                        ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
-                        : l("Belum ada template.", "No templates yet.")}
-                    </td>
+                    <th>{l("Tugas", "Task")}</th>
+                    <th>{l("Penanggung jawab", "Owner")}</th>
+                    <th className="num">{l("Tenggat (hari)", "Due (days)")}</th>
+                    <th>{l("Aksi", "Action")}</th>
+                    <th />
                   </tr>
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {edit.items.map((x, i) => (
+                    <tr key={i}>
+                      <td>
+                        <input
+                          aria-label={l("Tugas", "Task")}
+                          value={x.name}
+                          onChange={(e) => setItem(i, { name: e.target.value })}
+                        />
+                      </td>
+                      <td>
+                        <select
+                          value={x.responsible}
+                          onChange={(e) => setItem(i, { responsible: e.target.value })}
+                        >
+                          <option value="hr">HR</option>
+                          <option value="manager">{l("Atasan", "Manager")}</option>
+                          <option value="employee">{l("Karyawan", "Employee")}</option>
+                          <option value="it">IT</option>
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          className="num"
+                          type="number"
+                          value={x.dueDays}
+                          onChange={(e) => setItem(i, { dueDays: Number(e.target.value) })}
+                        />
+                      </td>
+                      <td>
+                        <select
+                          value={x.action ?? ""}
+                          onChange={(e) => setItem(i, { action: e.target.value || null })}
+                        >
+                          <option value="">—</option>
+                          <option value="severance">{l("Hitung pesangon", "Severance")}</option>
+                          <option value="deactivate_user">{l("Nonaktifkan akun", "Deactivate login")}</option>
+                        </select>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          aria-label="Hapus baris / Remove"
+                          className="link"
+                          onClick={() => setEdit({ ...edit, items: edit.items.filter((_, j) => j !== i) })}
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="link"
+                onClick={() =>
+                  setEdit({
+                    ...edit,
+                    items: [...edit.items, { name: "", responsible: "hr", dueDays: 0, action: null }],
+                  })
+                }
+              >
+                + {l("Tambah tugas", "Add task")}
+              </button>
+              <button type="button" className="primary" onClick={save}>
+                {l("Simpan", "Save")}
+              </button>
+              <button type="button" className="link" onClick={() => setEdit(null)}>
+                {l("Batal", "Cancel")}
+              </button>
+            </div>
           </div>
-          <TablePager view={table} />
-        </>
-      )}
-    </div>
+        ) : (
+          <>
+            <TableTools view={table} />
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <SortTh view={table} col="name">
+                      {l("Nama", "Name")}
+                    </SortTh>
+                    <SortTh view={table} col="kind">
+                      {l("Jenis", "Kind")}
+                    </SortTh>
+                    <SortTh view={table} col="isDefault">
+                      {l("Bawaan", "Default")}
+                    </SortTh>
+                    <SortTh view={table} col="items">
+                      {l("Tugas", "Tasks")}
+                    </SortTh>
+                  </tr>
+                </thead>
+                <tbody>
+                  {table.rows.map((t) => (
+                    <tr key={t.id}>
+                      <td>
+                        <button type="button" className="link" onClick={() => setEdit(t)}>
+                          {t.name}
+                        </button>
+                      </td>
+                      <td>{t.kind === "onboarding" ? "Onboarding" : "Offboarding"}</td>
+                      <td>{t.isDefault ? l("bawaan", "default") : ""}</td>
+                      <td>
+                        {t.items.length} {l("tugas", "tasks")}
+                      </td>
+                    </tr>
+                  ))}
+                  {table.rows.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="muted">
+                        {templates.length
+                          ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
+                          : l("Belum ada template.", "No templates yet.")}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <TablePager view={table} />
+          </>
+        )}
+      </div>
+    </>
   );
 }

@@ -179,6 +179,11 @@ textarea {
   min-height: 38px;
   max-width: 100%;
 }
+/* Tinggi sama untuk teks, pilihan, tanggal & tombol: label dan isian sebaris tidak naik-turun. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]),
+select:not([multiple]):not([size]) {
+  height: 38px;
+}
 input::placeholder,
 textarea::placeholder {
   color: var(--muted);
@@ -223,7 +228,7 @@ button,
 .button {
   cursor: pointer;
   font-weight: 500;
-  min-height: 36px;
+  min-height: 38px;
   transition:
     background-color 0.12s,
     border-color 0.12s;
@@ -304,6 +309,26 @@ button:disabled {
   padding: 24px;
   box-shadow: var(--shadow);
 }
+/* Kartu bertumpuk selalu berjarak; judul pertama di kartu tidak menambah ruang kosong di atasnya. */
+.content > :is(.panel, .grid-2, .table-wrap) ~ :is(.panel, .grid-2) {
+  margin-top: 16px;
+}
+:is(.panel, .inline-panel, .card, .proj-panel) > :is(h2, h3, p, .inline-panel):first-child,
+.panel > :is(form, section, div):first-child > :is(h2, h3):first-child,
+.toolbar > :is(h2, h3) {
+  margin-top: 0;
+}
+.toolbar > :is(h2, h3) {
+  margin-bottom: 0;
+  margin-right: auto;
+}
+.panel > :last-child {
+  margin-bottom: 0;
+}
+.panel > .toolbar:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
 .field {
   display: flex;
   flex-direction: column;
@@ -316,11 +341,15 @@ button:disabled {
   font-weight: 500;
   color: var(--label);
 }
+/* Kotak centang selalu di kiri tulisannya, apa pun urutan elemennya. */
 .field.check {
-  flex-direction: row-reverse;
-  justify-content: flex-end;
+  flex-direction: row;
   align-items: center;
   gap: 8px;
+}
+.field.check > input {
+  order: -1;
+  flex: none;
 }
 /* Kerangka: sidebar kiri (tetap) + kolom utama (bilah atas & konten). */
 .app {
@@ -374,6 +403,16 @@ button:disabled {
   background: var(--card);
   border-bottom: 1px solid var(--border);
 }
+/* Lencana status menempel pada judul; tombol setelahnya di kanan. */
+.toolbar > h1:has(+ .badge) {
+  margin-right: 0;
+}
+.toolbar > h1 ~ .badge:not(:has(+ .badge)) {
+  margin-right: auto;
+}
+.toolbar > .breadcrumb:has(h1) {
+  margin-right: auto;
+}
 .toolbar h1 {
   margin-right: auto;
   font-size: 20px;
@@ -396,6 +435,14 @@ button:disabled {
   margin-right: auto;
   min-width: 0;
   max-width: 100%;
+}
+/* Tombol di sebelah judul (Baru, Simpan) pindah ke kanan seperti halaman lain. */
+.control-panel .cp-left:has(> :is(h1, .breadcrumb) + :is(button, .button)) {
+  flex: 1;
+  flex-wrap: wrap;
+}
+.control-panel .cp-left > :is(h1, .breadcrumb):has(+ :is(button, .button)) {
+  margin-right: auto;
 }
 .control-panel .cp-search {
   flex: 0 1 420px;
@@ -710,8 +757,9 @@ table.lines input.short {
   margin-bottom: 16px;
   align-items: flex-end;
 }
-.report table {
-  max-width: 900px;
+.report,
+.panel.report > .table-wrap {
+  max-width: 960px;
 }
 .report tr.section th,
 .report tr.section td {
@@ -998,6 +1046,12 @@ label.check {
   font-size: 17px;
   font-weight: 600;
 }
+@media (min-width: 1024px) {
+  .top-title {
+    flex-shrink: 0;
+    max-width: 50%;
+  }
+}
 .top-title a {
   display: flex;
   align-items: center;
@@ -1057,7 +1111,9 @@ label.check {
   align-items: center;
   gap: 10px;
   margin-left: auto;
-  width: min(420px, 40vw);
+  /* Kotak cari mengalah lebih dulu agar nama halaman tidak terpotong. */
+  flex: 0 1000 420px;
+  min-width: 130px;
   min-height: 38px;
   padding: 6px 12px;
   color: var(--muted) !important;
@@ -1129,7 +1185,7 @@ label.check {
   margin-bottom: 6px;
   border-radius: 9px;
   background: var(--accent);
-  color: #fff !important;
+  color: var(--accent-fg) !important;
   font-size: 13px;
   font-weight: 700;
 }
@@ -1464,7 +1520,8 @@ label.check {
     gap: 6px;
   }
   .top-search {
-    width: auto;
+    flex: none;
+    min-width: 0;
     background: none;
     border: none;
     padding: 6px;
@@ -3065,7 +3122,15 @@ button.stat-button {
   margin: 0;
 }
 /* Tabel lebar di panel proyek bergulir di dalam panel, bukan melebarkan halaman. */
+.stack > .stack,
+.stack > .overtime-rate-tables,
+.stack > .cards,
+.stack > .grid,
+.stack > .grid-2,
+.stack > .table-wrap,
 .proj-panel > .table-wrap,
+.proj-panel > .table-scroll,
+.stack > .table-scroll,
 .proj-panel > .o-grid {
   align-self: stretch;
   max-width: 100%;
@@ -3867,6 +3932,40 @@ tr.selected > td {
 .column-menu .check {
   white-space: nowrap;
 }
+/* Judul bagian (h2) di luar kartu: bukan bilah halaman selebar layar. */
+.content > .toolbar:has(> h2):not(:has(h1)) {
+  margin: 24px 0 12px;
+  padding: 0;
+  background: none;
+  border-bottom: 0;
+}
+.toolbar > .tabs {
+  margin: 0;
+}
+.toolbar > .badge {
+  align-self: center;
+}
+/* Tanggal kosong di dokumen terkunci: kosong, bukan contoh format "mm/dd/yyyy". */
+input[type="date"][value=""]:disabled::-webkit-datetime-edit {
+  visibility: hidden;
+}
+/* Teks panjang (deskripsi) turun baris agar kolom angka di kanannya tetap terlihat. */
+td.wrap {
+  min-width: 200px;
+  white-space: normal;
+}
+/* Filter di bilah judul: label di samping isian agar bilah tetap satu baris. */
+.toolbar > .field:not(.check),
+.cp-right > .field:not(.check) {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.table-foot-note {
+  margin: 0;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+}
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -3883,9 +3982,32 @@ tr.selected > td {
   margin: 0;
 }
 .empty-icon {
-  font-size: 28px;
-  line-height: 1;
-  opacity: 0.6;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--hover);
+}
+/* Tabel buatan halaman tanpa baris: pesan di tengah, seperti daftar lain. */
+tbody > tr:only-child > td.muted[colspan] {
+  padding: 28px 16px;
+  text-align: center;
+  white-space: normal;
+}
+/* Tabel lebih lebar dari layar: tepi yang masih ada isinya memudar (kelas dipasang lib/use-card-tables.ts). */
+.more-right {
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), rgb(0 0 0 / 25%));
+}
+caption {
+  padding: 12px 14px;
+  font-weight: 600;
+  text-align: left;
+}
+/* Tautan aksi di dalam baris tabel tidak saling menempel. */
+td > .link + .link,
+td > button:not(.link) + button:not(.link) {
+  margin-left: 10px;
 }
 .record-cards .empty-state {
   grid-column: 1 / -1;
@@ -4047,6 +4169,7 @@ dialog.palette {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  container-type: inline-size;
   padding: 14px 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -4058,12 +4181,11 @@ dialog.palette {
   text-decoration: none;
   border-color: var(--accent);
 }
+/* Nilai uang tidak pernah dipotong: huruf mengecil mengikuti lebar kartu. */
 .home-kpi strong {
-  font-size: 18px;
+  font-size: clamp(14px, 9.5cqi, 18px);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .home-kpi .kpi-warn {
   color: var(--danger);
@@ -5697,6 +5819,10 @@ button.kpi-value {
   select {
     min-height: 42px;
   }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]),
+  select:not([multiple]):not([size]) {
+    height: 42px;
+  }
 }
 /* Dataset impor yang dituju dari daftar: disorot. */
 .data-anchor-target > * {
@@ -5782,6 +5908,7 @@ button.kpi-value {
     position: absolute;
     top: 8px;
     right: 0;
+    width: auto;
   }
   table.data-cards tfoot {
     display: block;
@@ -6477,8 +6604,9 @@ mark.mention {
   font-weight: 600;
   padding-bottom: 0.25rem;
 }
-.overtime-rate-tables input.num {
-  width: 6rem;
+.overtime-rate-tables table.lines td input.num:not([type="checkbox"]) {
+  min-width: 0;
+  width: 5rem;
 }
 input.num.inline {
   width: 8rem;
@@ -6594,8 +6722,11 @@ input.num.inline {
   border-bottom: 1px solid var(--border);
   min-width: 0;
 }
-.cal-cell.out {
-  opacity: 0.45;
+.cal-cell.out > :not(.cal-day) {
+  opacity: 0.55;
+}
+.cal-cell.out > .cal-day {
+  color: var(--muted);
 }
 .cal-cell.holiday .cal-day {
   color: #dc2626;
@@ -7564,6 +7695,9 @@ table.task-list.table .name-col {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 220px;
   gap: 12px;
+}
+.cal-week {
+  display: contents;
 }
 .cal-toolbar {
   display: flex;
@@ -9274,4 +9408,65 @@ table.task-list.table .name-col {
   .drag-hint {
     display: none;
   }
+}
+
+/* Akses perusahaan pengguna: satu baris per perusahaan. */
+.company-access {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 20px;
+}
+
+/* Ponsel: ringkasan angka dua kolom, isian filter selebar layar. */
+@media (max-width: 640px) {
+  .grid:has(> .card > strong),
+  .cards:has(> .card > strong):not(:has(button)),
+  .sc-summary,
+  .dms-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .grid > .card,
+  .cards:not(:has(button)) > .card,
+  .sc-stat {
+    padding: 12px;
+    overflow-wrap: anywhere;
+  }
+  .inline-panel > .field:not(.check) {
+    flex: 1 1 140px;
+  }
+  .inline-panel > .field > :is(input, select, textarea):not([type="checkbox"]) {
+    width: 100%;
+  }
+  .panel {
+    padding: 16px;
+  }
+  table.data-cards caption {
+    display: block;
+    padding: 0 0 8px;
+  }
+  /* Kolom tanpa isi tidak memakan tempat di kartu. */
+  table.data-cards td[data-label]:empty {
+    display: none;
+  }
+  /* Tabel tanpa judul kolom tidak menjadi kartu: teksnya turun baris agar semua kolom terlihat. */
+  table:not(:has(thead)) td {
+    padding-inline: 8px;
+    white-space: normal;
+  }
+  .emp-statusbar .pill {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Tablet: ruang kotak cari dipakai untuk tulisannya, bukan petunjuk pintasan. */
+@media (max-width: 1023px) {
+  .top-search kbd {
+    display: none;
+  }
+}
+.card strong {
+  overflow-wrap: anywhere;
 }

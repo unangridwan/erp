@@ -278,253 +278,256 @@ export default function ContractTypesPage() {
   const current = draft?.id ? items?.find((t) => t.id === draft.id) : undefined;
 
   return (
-    <div className="stack-wide">
-      <section className="panel">
-        <header className="toolbar">
-          <h1>{l("Jenis Kontrak", "Contract Types")}</h1>
-          {manage && (
-            <button type="button" onClick={() => setDraft({ ...blank })}>
-              {l("Jenis baru", "New type")}
-            </button>
-          )}
-        </header>
-        <p className="muted">
-          {l(
-            "Jenis perjanjian kerja yang bisa dipilih di kontrak, FPK, penawaran kerja, dan template kontrak. Aturan “waktu tertentu” (wajib tanggal berakhir, ikut pengingat kontrak berakhir) dan batas masa kontrak diperiksa saat kontrak disimpan — ubah di sini bila peraturan berubah. Kode tersimpan di dokumen sehingga tidak bisa diganti; jenis yang sudah dipakai tidak bisa dihapus, nonaktifkan saja.",
-            "Employment agreement types selectable on contracts, hiring requests, job offers and contract templates. The “fixed term” rule (end date required, included in expiry reminders) and the maximum contract length are checked when a contract is saved — change them here when regulations change. The code is stored on documents and cannot be changed; types in use cannot be deleted, deactivate them instead.",
-          )}
-        </p>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
+    <>
+      <header className="toolbar">
+        <h1>{l("Jenis Kontrak", "Contract Types")}</h1>
+        {manage && (
+          <button type="button" onClick={() => setDraft({ ...blank })}>
+            {l("Jenis baru", "New type")}
+          </button>
         )}
-        {notice && <p className="success">{notice}</p>}
-      </section>
-
-      {draft && (
+      </header>
+      <div className="stack-wide">
         <section className="panel">
-          <h2>
-            {draft.id
-              ? draft.name || l("Ubah jenis kontrak", "Edit contract type")
-              : l("Jenis kontrak baru", "New contract type")}
-          </h2>
-          <fieldset className="fields" disabled={busy}>
-            <label className="field">
-              <span>{l("Kode *", "Code *")}</span>
-              <input
-                value={draft.code}
-                maxLength={20}
-                readOnly={!!draft.id}
-                placeholder={l("mis. borongan", "e.g. piecework")}
-                onChange={(e) => set("code", e.target.value.toLowerCase())}
-              />
-              <small className="muted">
-                {draft.id
-                  ? l("Kode tidak bisa diubah.", "The code cannot be changed.")
-                  : l("Huruf kecil, angka, - atau _ (2–20).", "Lowercase letters, digits, - or _ (2–20).")}
-              </small>
-              {fe("code")}
-            </label>
-            <label className="field">
-              <span>{l("Nama *", "Name *")}</span>
-              <input value={draft.name} maxLength={100} onChange={(e) => set("name", e.target.value)} />
-              {fe("name")}
-            </label>
-            <label className="field wide">
-              <span>{l("Keterangan", "Description")}</span>
-              <input
-                value={draft.description}
-                maxLength={1000}
-                onChange={(e) => set("description", e.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span>{l("Dasar hukum / peraturan", "Legal basis / regulation")}</span>
-              <input
-                value={draft.legalBasis}
-                maxLength={300}
-                placeholder="PP 35/2021"
-                onChange={(e) => set("legalBasis", e.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span>{l("Judul dokumen bawaan", "Default document title")}</span>
-              <input
-                value={draft.documentTitle}
-                maxLength={200}
-                placeholder={l("mis. PERJANJIAN KERJA HARIAN LEPAS", "e.g. CASUAL WORK AGREEMENT")}
-                onChange={(e) => set("documentTitle", e.target.value)}
-              />
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={draft.fixedTerm}
-                onChange={(e) => set("fixedTerm", e.target.checked)}
-              />
-              <span>
-                {l(
-                  "Waktu tertentu — wajib tanggal berakhir & ikut pengingat kontrak berakhir",
-                  "Fixed term — end date required & included in expiry reminders",
-                )}
-              </span>
-            </label>
-            <label className="field">
-              <span>{l("Batas masa kontrak (bulan)", "Maximum length (months)")}</span>
-              <NumberInput
-                min={1}
-                max={600}
-                value={draft.maxMonths}
-                placeholder={l("kosong = tanpa batas", "empty = no limit")}
-                onChange={(e) => set("maxMonths", e.target.value)}
-              />
-              {fe("maxMonths")}
-            </label>
-            <label className="field">
-              <span>{l("Urutan", "Sequence")}</span>
-              <NumberInput
-                min={0}
-                max={9999}
-                value={draft.sequence}
-                onChange={(e) => set("sequence", e.target.value)}
-              />
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={draft.active}
-                disabled={draft.isSystem}
-                onChange={(e) => set("active", e.target.checked)}
-              />
-              <span>
-                {l("Aktif (bisa dipilih di dokumen baru)", "Active (selectable on new documents)")}
-                {draft.isSystem && ` — ${l("jenis bawaan selalu aktif", "built-in types are always active")}`}
-              </span>
-              {fe("active")}
-            </label>
-          </fieldset>
-          <h3>{l("Penggajian & BPJS", "Payroll & BPJS")}</h3>
-          <p className="muted small">
+          <p className="muted">
             {l(
-              "Berlaku untuk semua karyawan dengan jenis kontrak ini. BPJS menjadi batas: iuran dipotong hanya bila program dicentang di sini DAN karyawan terdaftar di data karyawan.",
-              "Applies to every employee on this contract type. BPJS acts as a limit: contributions are deducted only when the programme is ticked here AND the employee is enrolled in their record.",
+              "Jenis perjanjian kerja yang bisa dipilih di kontrak, FPK, penawaran kerja, dan template kontrak. Aturan “waktu tertentu” (wajib tanggal berakhir, ikut pengingat kontrak berakhir) dan batas masa kontrak diperiksa saat kontrak disimpan — ubah di sini bila peraturan berubah. Kode tersimpan di dokumen sehingga tidak bisa diganti; jenis yang sudah dipakai tidak bisa dihapus, nonaktifkan saja.",
+              "Employment agreement types selectable on contracts, hiring requests, job offers and contract templates. The “fixed term” rule (end date required, included in expiry reminders) and the maximum contract length are checked when a contract is saved — change them here when regulations change. The code is stored on documents and cannot be changed; types in use cannot be deleted, deactivate them instead.",
             )}
           </p>
-          <fieldset className="fields" disabled={busy}>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={draft.payroll.inPayroll}
-                onChange={(e) => setPayroll("inPayroll", e.target.checked)}
-              />
-              <span>{l("Ikut payroll (dibuatkan slip gaji)", "Included in payroll (gets a payslip)")}</span>
-            </label>
-            {draft.payroll.inPayroll && (
-              <>
-                <div className="field wide">
-                  <span>{l("Program BPJS yang diikutkan", "BPJS programmes")}</span>
-                  <span className="row-actions">
-                    {BPJS_PROGRAMS.map(([key, id, en]) => (
-                      <label key={key} className="check">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(draft.payroll[key])}
-                          onChange={(e) => setPayroll(key, e.target.checked)}
-                        />
-                        <span>{l(id, en)}</span>
-                      </label>
-                    ))}
-                  </span>
-                </div>
-                <label className="field">
-                  <span>{l("Kategori PPh 21", "PPh 21 category")}</span>
-                  <select
-                    value={draft.payroll.pph21Category}
-                    onChange={(e) =>
-                      setPayroll("pph21Category", e.target.value as ContractPayroll["pph21Category"])
-                    }
-                  >
-                    {Object.entries(PPH21_CATEGORY_LABEL).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {l(...v)}
-                      </option>
-                    ))}
-                  </select>
-                  <small className="muted">
-                    {l(
-                      "Bukti potong A1/BPMP hanya untuk pegawai tetap.",
-                      "A1/BPMP withholding slips are only for permanent employees.",
-                    )}
-                  </small>
-                </label>
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={draft.payroll.thr}
-                    onChange={(e) => setPayroll("thr", e.target.checked)}
-                  />
-                  <span>{l("Berhak THR", "Entitled to THR")}</span>
-                </label>
-              </>
-            )}
-            <label className="field">
-              <span>{l("Hak saat berakhir", "Entitlement at end")}</span>
-              <select
-                value={draft.payroll.severance}
-                onChange={(e) => setPayroll("severance", e.target.value as ContractPayroll["severance"])}
-              >
-                {Object.entries(SEVERANCE_RULE_LABEL).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {l(...v)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </fieldset>
-          <div className="row-actions">
-            <button type="button" className="primary" disabled={busy} onClick={save}>
-              {l("Simpan", "Save")}
-            </button>
-            <button type="button" disabled={busy} onClick={() => setDraft(null)}>
-              {l("Batal", "Cancel")}
-            </button>
-            {current && !current.isSystem && (
-              <button
-                type="button"
-                className="danger"
-                disabled={busy}
-                title={
-                  current.usage
-                    ? l(
-                        `Dipakai ${current.usage} dokumen — nonaktifkan saja`,
-                        `Used by ${current.usage} documents — deactivate instead`,
-                      )
-                    : undefined
-                }
-                onClick={() => remove(current)}
-              >
-                {l("Hapus", "Delete")}
-              </button>
-            )}
-          </div>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {notice && <p className="success">{notice}</p>}
         </section>
-      )}
 
-      <section className="panel">
-        {items ? (
-          <DataTable
-            rows={items}
-            columns={columns}
-            storageKey="contract-types"
-            rowKey={(t) => t.id}
-            searchPlaceholder={l("Cari jenis, kode, dasar hukum…", "Search type, code, legal basis…")}
-            empty={l("Belum ada jenis kontrak.", "No contract types yet.")}
-          />
-        ) : (
-          <p className="muted">{l("Memuat…", "Loading…")}</p>
+        {draft && (
+          <section className="panel">
+            <h2>
+              {draft.id
+                ? draft.name || l("Ubah jenis kontrak", "Edit contract type")
+                : l("Jenis kontrak baru", "New contract type")}
+            </h2>
+            <fieldset className="fields" disabled={busy}>
+              <label className="field">
+                <span>{l("Kode *", "Code *")}</span>
+                <input
+                  value={draft.code}
+                  maxLength={20}
+                  readOnly={!!draft.id}
+                  placeholder={l("mis. borongan", "e.g. piecework")}
+                  onChange={(e) => set("code", e.target.value.toLowerCase())}
+                />
+                <small className="muted">
+                  {draft.id
+                    ? l("Kode tidak bisa diubah.", "The code cannot be changed.")
+                    : l("Huruf kecil, angka, - atau _ (2–20).", "Lowercase letters, digits, - or _ (2–20).")}
+                </small>
+                {fe("code")}
+              </label>
+              <label className="field">
+                <span>{l("Nama *", "Name *")}</span>
+                <input value={draft.name} maxLength={100} onChange={(e) => set("name", e.target.value)} />
+                {fe("name")}
+              </label>
+              <label className="field wide">
+                <span>{l("Keterangan", "Description")}</span>
+                <input
+                  value={draft.description}
+                  maxLength={1000}
+                  onChange={(e) => set("description", e.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>{l("Dasar hukum / peraturan", "Legal basis / regulation")}</span>
+                <input
+                  value={draft.legalBasis}
+                  maxLength={300}
+                  placeholder="PP 35/2021"
+                  onChange={(e) => set("legalBasis", e.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>{l("Judul dokumen bawaan", "Default document title")}</span>
+                <input
+                  value={draft.documentTitle}
+                  maxLength={200}
+                  placeholder={l("mis. PERJANJIAN KERJA HARIAN LEPAS", "e.g. CASUAL WORK AGREEMENT")}
+                  onChange={(e) => set("documentTitle", e.target.value)}
+                />
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={draft.fixedTerm}
+                  onChange={(e) => set("fixedTerm", e.target.checked)}
+                />
+                <span>
+                  {l(
+                    "Waktu tertentu — wajib tanggal berakhir & ikut pengingat kontrak berakhir",
+                    "Fixed term — end date required & included in expiry reminders",
+                  )}
+                </span>
+              </label>
+              <label className="field">
+                <span>{l("Batas masa kontrak (bulan)", "Maximum length (months)")}</span>
+                <NumberInput
+                  min={1}
+                  max={600}
+                  value={draft.maxMonths}
+                  placeholder={l("kosong = tanpa batas", "empty = no limit")}
+                  onChange={(e) => set("maxMonths", e.target.value)}
+                />
+                {fe("maxMonths")}
+              </label>
+              <label className="field">
+                <span>{l("Urutan", "Sequence")}</span>
+                <NumberInput
+                  min={0}
+                  max={9999}
+                  value={draft.sequence}
+                  onChange={(e) => set("sequence", e.target.value)}
+                />
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={draft.active}
+                  disabled={draft.isSystem}
+                  onChange={(e) => set("active", e.target.checked)}
+                />
+                <span>
+                  {l("Aktif (bisa dipilih di dokumen baru)", "Active (selectable on new documents)")}
+                  {draft.isSystem &&
+                    ` — ${l("jenis bawaan selalu aktif", "built-in types are always active")}`}
+                </span>
+                {fe("active")}
+              </label>
+            </fieldset>
+            <h3>{l("Penggajian & BPJS", "Payroll & BPJS")}</h3>
+            <p className="muted small">
+              {l(
+                "Berlaku untuk semua karyawan dengan jenis kontrak ini. BPJS menjadi batas: iuran dipotong hanya bila program dicentang di sini DAN karyawan terdaftar di data karyawan.",
+                "Applies to every employee on this contract type. BPJS acts as a limit: contributions are deducted only when the programme is ticked here AND the employee is enrolled in their record.",
+              )}
+            </p>
+            <fieldset className="fields" disabled={busy}>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={draft.payroll.inPayroll}
+                  onChange={(e) => setPayroll("inPayroll", e.target.checked)}
+                />
+                <span>{l("Ikut payroll (dibuatkan slip gaji)", "Included in payroll (gets a payslip)")}</span>
+              </label>
+              {draft.payroll.inPayroll && (
+                <>
+                  <div className="field wide">
+                    <span>{l("Program BPJS yang diikutkan", "BPJS programmes")}</span>
+                    <span className="row-actions">
+                      {BPJS_PROGRAMS.map(([key, id, en]) => (
+                        <label key={key} className="check">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(draft.payroll[key])}
+                            onChange={(e) => setPayroll(key, e.target.checked)}
+                          />
+                          <span>{l(id, en)}</span>
+                        </label>
+                      ))}
+                    </span>
+                  </div>
+                  <label className="field">
+                    <span>{l("Kategori PPh 21", "PPh 21 category")}</span>
+                    <select
+                      value={draft.payroll.pph21Category}
+                      onChange={(e) =>
+                        setPayroll("pph21Category", e.target.value as ContractPayroll["pph21Category"])
+                      }
+                    >
+                      {Object.entries(PPH21_CATEGORY_LABEL).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {l(...v)}
+                        </option>
+                      ))}
+                    </select>
+                    <small className="muted">
+                      {l(
+                        "Bukti potong A1/BPMP hanya untuk pegawai tetap.",
+                        "A1/BPMP withholding slips are only for permanent employees.",
+                      )}
+                    </small>
+                  </label>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={draft.payroll.thr}
+                      onChange={(e) => setPayroll("thr", e.target.checked)}
+                    />
+                    <span>{l("Berhak THR", "Entitled to THR")}</span>
+                  </label>
+                </>
+              )}
+              <label className="field">
+                <span>{l("Hak saat berakhir", "Entitlement at end")}</span>
+                <select
+                  value={draft.payroll.severance}
+                  onChange={(e) => setPayroll("severance", e.target.value as ContractPayroll["severance"])}
+                >
+                  {Object.entries(SEVERANCE_RULE_LABEL).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {l(...v)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </fieldset>
+            <div className="row-actions">
+              <button type="button" className="primary" disabled={busy} onClick={save}>
+                {l("Simpan", "Save")}
+              </button>
+              <button type="button" disabled={busy} onClick={() => setDraft(null)}>
+                {l("Batal", "Cancel")}
+              </button>
+              {current && !current.isSystem && (
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={busy}
+                  title={
+                    current.usage
+                      ? l(
+                          `Dipakai ${current.usage} dokumen — nonaktifkan saja`,
+                          `Used by ${current.usage} documents — deactivate instead`,
+                        )
+                      : undefined
+                  }
+                  onClick={() => remove(current)}
+                >
+                  {l("Hapus", "Delete")}
+                </button>
+              )}
+            </div>
+          </section>
         )}
-      </section>
-    </div>
+
+        <section className="panel">
+          {items ? (
+            <DataTable
+              rows={items}
+              columns={columns}
+              storageKey="contract-types"
+              rowKey={(t) => t.id}
+              searchPlaceholder={l("Cari jenis, kode, dasar hukum…", "Search type, code, legal basis…")}
+              empty={l("Belum ada jenis kontrak.", "No contract types yet.")}
+            />
+          ) : (
+            <p className="muted">{l("Memuat…", "Loading…")}</p>
+          )}
+        </section>
+      </div>
+    </>
   );
 }

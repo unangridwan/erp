@@ -82,7 +82,7 @@ export default function LeavePlansPage() {
         }`;
 
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>{l("Rencana Akrual Cuti", "Time Off Accrual Plans")}</h1>
         {can(me.permissions, "hr.manage") && (
@@ -91,79 +91,81 @@ export default function LeavePlansPage() {
           </Link>
         )}
       </header>
-      <p className="muted">
-        {l(
-          "Jatah cuti bertambah otomatis (dijalankan tiap jam, aman diulang). Contoh UU 13/2003 jo. UU 6/2023: 12 hari per tahun setelah 12 bulan bekerja terus-menerus.",
-          "Allocations grow automatically (runs hourly, safe to repeat). Indonesian law example: 12 days per year after 12 months of continuous service.",
-        )}
-      </p>
-      {error && (
-        <p className="error" role="alert">
-          {error}
+      <div>
+        <p className="muted">
+          {l(
+            "Jatah cuti bertambah otomatis (dijalankan tiap jam, aman diulang). Contoh UU 13/2003 jo. UU 6/2023: 12 hari per tahun setelah 12 bulan bekerja terus-menerus.",
+            "Allocations grow automatically (runs hourly, safe to repeat). Indonesian law example: 12 days per year after 12 months of continuous service.",
+          )}
         </p>
-      )}
-      <TableTools view={table} />
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <SortTh view={table} col="name">
-                {l("Nama", "Name")}
-              </SortTh>
-              <SortTh view={table} col="leaveType">
-                {l("Jenis cuti", "Type")}
-              </SortTh>
-              <SortTh view={table} col="frequency">
-                {l("Akrual", "Accrual")}
-              </SortTh>
-              <SortTh view={table} col="startAfterMonths">
-                {l("Mulai setelah", "Starts after")}
-              </SortTh>
-              <SortTh view={table} col="carryOver">
-                {l("Sisa akhir tahun", "Year-end balance")}
-              </SortTh>
-              <SortTh view={table} col="employeeCount" className="num">
-                {l("Karyawan", "Employees")}
-              </SortTh>
-              <SortTh view={table} col="active">
-                {l("Aktif", "Active")}
-              </SortTh>
-            </tr>
-          </thead>
-          <tbody>
-            {table.rows.map((p) => (
-              <tr key={p.id}>
-                <td>
-                  <Link href={`/hr/leave-plans/${p.id}`}>{p.name}</Link>
-                </td>
-                <td>{p.leaveTypeName}</td>
-                <td>
-                  {Number(p.daysPerPeriod)} {l("hari", "days")} /{" "}
-                  {p.frequency === "yearly" ? l("tahun", "year") : l("bulan", "month")}
-                </td>
-                <td>
-                  {p.startAfterMonths
-                    ? l(`${p.startAfterMonths} bulan`, `${p.startAfterMonths} months`)
-                    : "—"}
-                </td>
-                <td>{carry(p)}</td>
-                <td className="num">{p.employeeCount}</td>
-                <td>{p.active ? l("Ya", "Yes") : l("Tidak", "No")}</td>
-              </tr>
-            ))}
-            {rows && table.rows.length === 0 && (
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <TableTools view={table} />
+        <div className="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={7} className="muted">
-                  {rows.length
-                    ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
-                    : l("Belum ada rencana akrual.", "No accrual plans yet.")}
-                </td>
+                <SortTh view={table} col="name">
+                  {l("Nama", "Name")}
+                </SortTh>
+                <SortTh view={table} col="leaveType">
+                  {l("Jenis cuti", "Type")}
+                </SortTh>
+                <SortTh view={table} col="frequency">
+                  {l("Akrual", "Accrual")}
+                </SortTh>
+                <SortTh view={table} col="startAfterMonths">
+                  {l("Mulai setelah", "Starts after")}
+                </SortTh>
+                <SortTh view={table} col="carryOver">
+                  {l("Sisa akhir tahun", "Year-end balance")}
+                </SortTh>
+                <SortTh view={table} col="employeeCount" className="num">
+                  {l("Karyawan", "Employees")}
+                </SortTh>
+                <SortTh view={table} col="active">
+                  {l("Aktif", "Active")}
+                </SortTh>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {table.rows.map((p) => (
+                <tr key={p.id}>
+                  <td>
+                    <Link href={`/hr/leave-plans/${p.id}`}>{p.name}</Link>
+                  </td>
+                  <td>{p.leaveTypeName}</td>
+                  <td>
+                    {Number(p.daysPerPeriod)} {l("hari", "days")} /{" "}
+                    {p.frequency === "yearly" ? l("tahun", "year") : l("bulan", "month")}
+                  </td>
+                  <td>
+                    {p.startAfterMonths
+                      ? l(`${p.startAfterMonths} bulan`, `${p.startAfterMonths} months`)
+                      : "—"}
+                  </td>
+                  <td>{carry(p)}</td>
+                  <td className="num">{p.employeeCount}</td>
+                  <td>{p.active ? l("Ya", "Yes") : l("Tidak", "No")}</td>
+                </tr>
+              ))}
+              {rows && table.rows.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="muted">
+                    {rows.length
+                      ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
+                      : l("Belum ada rencana akrual.", "No accrual plans yet.")}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <TablePager view={table} />
       </div>
-      <TablePager view={table} />
-    </div>
+    </>
   );
 }

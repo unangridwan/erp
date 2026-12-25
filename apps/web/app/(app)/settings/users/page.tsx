@@ -31,7 +31,7 @@ interface Role {
 
 export default function UsersPage() {
   const me = useMe();
-  const { t, locale } = useI18n();
+  const { t, l, locale } = useI18n();
   const [users, setUsers] = useState<User[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
@@ -56,7 +56,7 @@ export default function UsersPage() {
 
   const columns = useMemo<ViewColumn<User>[]>(
     () => [
-      { key: "name", label: t("auth.name"), value: (u) => u.name },
+      { key: "name", label: l("Nama", "Name"), value: (u) => u.name },
       { key: "email", label: t("auth.email"), value: (u) => u.email },
       { key: "roles", label: t("users.roles"), value: (u) => u.roles.join(", ") },
       {
@@ -113,7 +113,7 @@ export default function UsersPage() {
           <thead>
             <tr>
               <SortTh view={table} col="name">
-                {t("auth.name")}
+                {l("Nama", "Name")}
               </SortTh>
               <SortTh view={table} col="email">
                 {t("auth.email")}
@@ -172,7 +172,7 @@ export default function UsersPage() {
           <h2>{t("users.invite")}</h2>
           <div className="fields">
             <label className="field">
-              <span>{t("auth.name")} *</span>
+              <span>{l("Nama", "Name")} *</span>
               <input name="name" required />
               {fieldErrors.name && <small className="error">{fieldErrors.name}</small>}
             </label>

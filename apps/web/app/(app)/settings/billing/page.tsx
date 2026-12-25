@@ -200,7 +200,7 @@ export default function BillingPage() {
           <button
             role="tab"
             aria-selected={cycle === "monthly"}
-            className={cycle === "monthly" ? "primary" : ""}
+            className={cycle === "monthly" ? "active" : ""}
             onClick={() => setCycle("monthly")}
           >
             {l("Bulanan", "Monthly")}
@@ -208,7 +208,7 @@ export default function BillingPage() {
           <button
             role="tab"
             aria-selected={cycle === "yearly"}
-            className={cycle === "yearly" ? "primary" : ""}
+            className={cycle === "yearly" ? "active" : ""}
             onClick={() => setCycle("yearly")}
           >
             {l("Tahunan (hemat 2 bulan)", "Yearly (2 months free)")}
