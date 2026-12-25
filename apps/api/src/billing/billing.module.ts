@@ -79,6 +79,8 @@ const xenditEvent = z.object({
   status: z.string(),
   id: z.string().optional(),
   paid_at: z.string().optional(),
+  amount: z.coerce.number().optional(),
+  paid_amount: z.coerce.number().optional(),
 });
 
 /** Notifikasi pembayaran dari Xendit (Invoice callback), diverifikasi dengan token callback. */
@@ -102,6 +104,7 @@ class BillingWebhookController {
         event.external_id,
         event.paid_at ? new Date(event.paid_at) : new Date(),
         event.id,
+        event.paid_amount ?? event.amount,
       );
     }
     return { ok: true };

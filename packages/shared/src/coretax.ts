@@ -591,4 +591,11 @@ export function parseCoretaxNumbers(rows: Record<string, string>[]) {
 }
 
 /** Status Coretax yang berarti faktur sudah terbit. */
-export const isApprovedStatus = (status: string) => !status || /APPROVED|DISETUJUI|NORMAL/.test(status);
+export const isApprovedStatus = (status: string) =>
+  !status ||
+  (/APPROVED|DISETUJUI|NORMAL/.test(status) &&
+    !/\b(NOT|TIDAK|BELUM)\b|UNAPPROVED|REJECT|DITOLAK/.test(status));
+
+/** Status Coretax yang berarti faktur dibatalkan/ditolak (pajak masukannya tidak boleh dikreditkan). */
+export const isCancelledStatus = (status: string | null | undefined) =>
+  /CANCEL|BATAL|REJECT|DITOLAK/i.test(status ?? "");

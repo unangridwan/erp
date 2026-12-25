@@ -65,6 +65,12 @@ const datedRate = (t: Translation, date: SQL) => {
   const at = t.since ? sql`greatest(${date}, ${t.since}::date)` : date;
   return sql`coalesce(${rateAt(t.currency, at)} / nullif(${rateAt(t.presentation, at)}, 0), ${t.fallback}::numeric)`;
 };
+const dayAfter = (date: string) => {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+};
+const isProfitLoss = (type: string) => PROFIT_LOSS_TYPES.includes(type);
 const RANK: Record<Method, number> = { equity: 1, proportional: 2, full: 3 };
 /** Jenis akun yang ikut eliminasi antar perusahaan (bukan kas, pajak, atau investasi). */
 const IC_TYPES = [
@@ -205,9 +211,13 @@ export class ConsolidationService {
     const existing = new Map(
       (
         await tx
-          .select({ id: schema.groupAccounts.id, code: schema.groupAccounts.code })
+          .select({
+            id: schema.groupAccounts.id,
+            code: schema.groupAccounts.code,
+            type: schema.groupAccounts.accountType,
+          })
           .from(schema.groupAccounts)
-      ).map((g) => [g.code, g.id]),
+      ).map((g) => [g.code, { id: g.id, type: g.type }]),
     );
     let created = 0;
     for (const a of unmapped) {
@@ -216,17 +226,22 @@ export class ConsolidationService {
         .insert(schema.groupAccounts)
         .values({ code: a.code, name: a.name, accountType: a.type })
         .returning({ id: schema.groupAccounts.id });
-      existing.set(a.code, g!.id);
+      existing.set(a.code, { id: g!.id, type: a.type });
       created++;
     }
-    await tx.insert(schema.consolidationAccountMap).values(
-      unmapped.map((a) => ({
-        accountId: a.id,
-        companyId: a.companyId,
-        groupAccountId: existing.get(a.code)!,
-      })),
+    // Kode sama tetapi beda jenis laporan (neraca vs laba rugi) dibiarkan belum dipetakan agar dipilih manual.
+    const matching = unmapped.filter(
+      (a) => isProfitLoss(existing.get(a.code)!.type) === isProfitLoss(a.type),
     );
-    return { mapped: unmapped.length, groupAccountsCreated: created };
+    if (matching.length)
+      await tx.insert(schema.consolidationAccountMap).values(
+        matching.map((a) => ({
+          accountId: a.id,
+          companyId: a.companyId,
+          groupAccountId: existing.get(a.code)!.id,
+        })),
+      );
+    return { mapped: matching.length, groupAccountsCreated: created };
   }
 
   async mapping(tx: Db, companyId: string) {
@@ -256,7 +271,7 @@ export class ConsolidationService {
     const ids = input.items.map((i) => i.accountId);
     if (!ids.length) return this.mapping(tx, input.companyId);
     const owned = await tx
-      .select({ id: schema.accounts.id })
+      .select({ id: schema.accounts.id, code: schema.accounts.code, type: schema.accounts.accountType })
       .from(schema.accounts)
       .where(and(inArray(schema.accounts.id, ids), eq(schema.accounts.companyId, input.companyId)));
     if (owned.length !== new Set(ids).size)
@@ -266,10 +281,18 @@ export class ConsolidationService {
     ];
     if (groupIds.length) {
       const found = await tx
-        .select({ id: schema.groupAccounts.id })
+        .select({ id: schema.groupAccounts.id, type: schema.groupAccounts.accountType })
         .from(schema.groupAccounts)
         .where(inArray(schema.groupAccounts.id, groupIds));
       if (found.length !== groupIds.length) throw new BadRequestException("Akun grup tidak ditemukan");
+      for (const item of input.items) {
+        const account = owned.find((a) => a.id === item.accountId);
+        const group = found.find((g) => g.id === item.groupAccountId);
+        if (account && group && isProfitLoss(account.type) !== isProfitLoss(group.type))
+          throw new BadRequestException(
+            `Akun ${account.code} tidak bisa dipetakan: akun laba rugi hanya ke akun grup laba rugi, akun neraca hanya ke akun grup neraca`,
+          );
+      }
     }
     await tx
       .delete(schema.consolidationAccountMap)
@@ -302,20 +325,37 @@ export class ConsolidationService {
     const byId = new Map(companies.map((c) => [c.id, c]));
     const root = byId.get(rootId);
     if (!root) throw new NotFoundException("Perusahaan induk tidak ditemukan");
-    const history = (
+    const all = (
       await tx
         .select()
         .from(schema.ownershipHistory)
-        .where(lte(schema.ownershipHistory.validFrom, dateTo))
+        .where(lte(schema.ownershipHistory.validFrom, dayAfter(dateTo)))
         .orderBy(asc(schema.ownershipHistory.validFrom))
     ).filter((l) => l.method !== "none");
-    type Link = (typeof history)[number];
-    const validAt = (date: string) =>
-      history.filter((l) => l.validFrom <= date && (l.validTo === null || l.validTo >= date));
+    type Link = (typeof all)[number];
+    const history = all.filter((l) => l.validFrom <= dateTo);
+    // Berakhir tepat di akhir periode tanpa baris lanjutan = dilepas pada tanggal itu, bukan masih dimiliki.
+    const endsAtClose = (l: Link) =>
+      l.validTo === dateTo &&
+      !all.some(
+        (n) =>
+          n !== l &&
+          n.parentCompanyId === l.parentCompanyId &&
+          n.childCompanyId === l.childCompanyId &&
+          n.validFrom > l.validFrom &&
+          (n.validTo === null || n.validTo > dateTo),
+      );
+    const validAt = (date: string, afterDisposals = false) =>
+      history.filter(
+        (l) =>
+          l.validFrom <= date &&
+          (l.validTo === null || l.validTo >= date) &&
+          !(afterDisposals && endsAtClose(l)),
+      );
 
     // Telusuri dari induk: anak metode penuh/proporsional ditelusuri lebih lanjut, asosiasi berhenti di situ.
-    const scopeAt = (date: string) => {
-      const links = validAt(date);
+    const scopeAt = (date: string, afterDisposals = false) => {
+      const links = validAt(date, afterDisposals);
       const method = new Map<string, Method>([[rootId, "full"]]);
       const queue = [rootId];
       while (queue.length) {
@@ -426,7 +466,7 @@ export class ConsolidationService {
     const toOwnership = (links: Link[]) =>
       links.map((l) => ({ parentId: l.parentCompanyId, childId: l.childCompanyId, pct: l.pct }));
 
-    const end = scopeAt(dateTo);
+    const end = scopeAt(dateTo, true);
     const described = [...end.method].map(([companyId, m]) =>
       describe(
         companyId,
@@ -435,9 +475,9 @@ export class ConsolidationService {
         toOwnership(end.scopeLinks),
       ),
     );
-    // Dilepas di dalam periode: relasi berakhir sebelum `dateTo` dan entitas tidak lagi dalam lingkup.
+    // Dilepas di dalam periode: relasi berakhir s.d. `dateTo` dan entitas tidak lagi dalam lingkup.
     for (const l of history) {
-      if (!l.validTo || l.validTo < dateFrom || l.validTo >= dateTo) continue;
+      if (!l.validTo || l.validTo < dateFrom || l.validTo > dateTo) continue;
       if (described.some((d) => d.companyId === l.childCompanyId)) continue;
       const at = scopeAt(l.validTo);
       const m = at.method.get(l.childCompanyId);
@@ -461,7 +501,13 @@ export class ConsolidationService {
         dateFrom,
         e.disposalDate ?? dateTo,
       );
-      entities.push({ ...e, ...rate, historicalRateManual: false });
+      entities.push({
+        ...e,
+        ...rate,
+        historicalRateManual: false,
+        closingRateManual: false,
+        averageRateManual: false,
+      });
     }
     return { root, entities };
   }
@@ -558,6 +604,20 @@ export class ConsolidationService {
     });
     const opening = await this.opening(tx, run);
     if (opening.warning) result.warnings.push(opening.warning);
+    // Pemetaan lama yang salah kelas membuat laba grup salah; pemetaan baru sudah ditolak di saveMapping.
+    const misclassified = await tx.execute<{ code: string; company: string }>(sql`
+      select a.code, c.name as company
+      from consolidation_account_map m
+      join accounts a on a.id = m.account_id
+      join group_accounts g on g.id = m.group_account_id
+      join companies c on c.id = m.company_id
+      where m.company_id in (${list(entities.map((e) => e.companyId))})
+        and (a.account_type in (${list(PROFIT_LOSS_TYPES)})) <> (g.account_type in (${list(PROFIT_LOSS_TYPES)}))
+      order by c.name, a.code`);
+    for (const m of misclassified)
+      result.warnings.push(
+        `${m.company}: akun ${m.code} dipetakan ke akun grup yang beda jenis (laba rugi vs neraca) — perbaiki di Pemetaan Akun`,
+      );
 
     await tx.delete(schema.consolidationEntities).where(eq(schema.consolidationEntities.runId, runId));
     await tx.delete(schema.consolidationBalances).where(eq(schema.consolidationBalances.runId, runId));
@@ -584,6 +644,8 @@ export class ConsolidationService {
         averageRate: e.averageRate,
         historicalRate: e.historicalRate,
         historicalRateManual: e.historicalRateManual,
+        closingRateManual: e.closingRateManual,
+        averageRateManual: e.averageRateManual,
         acquisitionDate: e.acquisitionDate,
         disposalDate: e.disposalDate,
       })),
@@ -636,8 +698,16 @@ export class ConsolidationService {
       if (e.currencyCode === p.currency) continue;
       const prev = p.previous.find((x) => x.companyId === e.companyId);
       const override = p.rates.find((r) => r.companyId === e.companyId);
-      e.closingRate = override?.closingRate ?? prev?.closingRate ?? e.closingRate;
-      e.averageRate = override?.averageRate ?? prev?.averageRate ?? e.averageRate;
+      // Hanya kurs manual yang dipertahankan; selainnya mengikuti Kurs Harian terbaru. null = lepas kurs manual.
+      for (const [key, flag] of [
+        ["closingRate", "closingRateManual"],
+        ["averageRate", "averageRateManual"],
+      ] as const) {
+        const manual = override?.[key] !== undefined ? override[key] : prev?.[flag] ? prev[key] : null;
+        if (manual === null) continue;
+        e[key] = manual;
+        e[flag] = true;
+      }
       if (override?.historicalByDate) e.historicalRateManual = false;
       else if (override?.historicalRate) {
         e.historicalRate = override.historicalRate;
@@ -698,6 +768,19 @@ export class ConsolidationService {
           dayBefore(p.dateFrom),
           translation,
         );
+
+      // Dividen yang sudah diterima grup sebelum periode (metode ekuitas & entitas yang dilepas) dan, untuk entitas
+      // yang dilepas, di dalam periode.
+      const parentIds = entities.filter((x) => x.method !== "equity").map((x) => x.companyId);
+      const dividends = (a: string, b: string) =>
+        this.dividendsReceived(tx, e.companyId, parentIds, a, b, translation, e.historicalRate);
+      const acquired = e.acquisitionDate;
+      const priorDividends =
+        (e.method === "equity" || e.disposalDate) && acquired && acquired < p.dateFrom
+          ? await dividends(acquired, dayBefore(p.dateFrom))
+          : D(0);
+      const disposalDividends =
+        e.disposalDate && e.method === "full" ? await dividends(from, e.disposalDate) : D(0);
 
       // Perubahan kepemilikan: aset neto pada tanggal perubahan & laba periode sebelum tanggal itu.
       const links: OwnershipInput[] = [];
@@ -762,21 +845,57 @@ export class ConsolidationService {
           e.links.flatMap((l) => l.changes.filter((c) => c.inPeriod && c.date > from).map((c) => c.date)),
         ),
       ].sort();
+      const pNow = e.links.reduce((s, l) => s.plus(l.pct), D(0));
+      /** Kepemilikan efektif pada satu tanggal, dengan struktur di atasnya seperti sekarang. */
+      const effectiveAt = (date: string) => {
+        const direct = e.links.reduce((s, l) => {
+          const last = [...l.changes].reverse().find((c) => c.date <= date);
+          return s.plus(last ? last.pctAfter : l.controlPct);
+        }, D(0));
+        return pNow.isZero() ? "0" : D(e.effectivePct).times(direct).div(pNow).toString();
+      };
       if (boundaries.length && e.method === "full") {
-        const pNow = e.links.reduce((s, l) => s.plus(l.pct), D(0));
         const starts = [from, ...boundaries];
         profitSegments = [];
         for (let i = 0; i < starts.length; i++) {
           const segFrom = starts[i]!;
           const segTo = i + 1 < starts.length ? dayBefore(starts[i + 1]!) : to;
-          const direct = e.links.reduce((s, l) => {
-            const last = [...l.changes].reverse().find((c) => c.date <= segFrom);
-            return s.plus(last ? last.pctAfter : l.controlPct);
-          }, D(0));
           const profit = await this.profitBetween(tx, e.companyId, segFrom, segTo, null);
           profitSegments.push({
-            effectivePct: pNow.isZero() ? "0" : D(e.effectivePct).times(direct).div(pNow).toString(),
+            effectivePct: effectiveAt(segFrom),
             profit: profit.local,
+          });
+        }
+      }
+      // Metode ekuitas: bagian laba tiap tahap memakai kepemilikan yang berlaku saat laba itu diperoleh.
+      let equityStages: EntityInput["equityStages"];
+      if (e.method === "equity" && acquired && e.links.some((l) => l.changes.length)) {
+        const starts = [
+          ...new Set([
+            acquired,
+            ...(p.dateFrom > acquired ? [p.dateFrom] : []),
+            ...e.links.flatMap((l) => l.changes.map((c) => c.date)),
+          ]),
+        ]
+          .filter((d) => d >= acquired && d <= to)
+          .sort();
+        equityStages = [];
+        for (const [i, start] of starts.entries()) {
+          const end = i + 1 < starts.length ? dayBefore(starts[i + 1]!) : to;
+          const inPeriod = start >= p.dateFrom;
+          const profit = await this.profitBetween(tx, e.companyId, start, end, inPeriod ? null : translation);
+          equityStages.push({
+            effectivePct: effectiveAt(start),
+            profit: (inPeriod
+              ? D(profit.local).times(e.averageRate)
+              : profit.translated !== null
+                ? D(profit.translated)
+                : D(profit.local).times(e.historicalRate)
+            )
+              .negated()
+              .toFixed(2),
+            ...(inPeriod ? {} : { dividends: (await dividends(start, end)).toFixed(2) }),
+            inPeriod,
           });
         }
       }
@@ -848,6 +967,8 @@ export class ConsolidationService {
           : {}),
         postAcquisitionPrior: prior.local,
         ...(prior.translated !== null ? { postAcquisitionPriorTranslated: prior.translated } : {}),
+        ...(priorDividends.isZero() ? {} : { priorDividends: priorDividends.toFixed(2) }),
+        ...(equityStages ? { equityStages } : {}),
         intercompany: data.intercompany.map((i) => ({
           groupAccountId: i.groupAccountId,
           counterpartId: i.counterpartId,
@@ -856,7 +977,13 @@ export class ConsolidationService {
         })),
         ...(profitSegments ? { profitSegments } : {}),
         ...(e.disposalDate
-          ? { disposal: { date: e.disposalDate, ...(disposalCta ? { cta: disposalCta } : {}) } }
+          ? {
+              disposal: {
+                date: e.disposalDate,
+                ...(disposalCta ? { cta: disposalCta } : {}),
+                ...(disposalDividends.isZero() ? {} : { dividends: disposalDividends.toFixed(2) }),
+              },
+            }
           : {}),
       });
     }
@@ -921,7 +1048,7 @@ export class ConsolidationService {
       }
     }
 
-    options.assetProfits = await this.assetProfits(tx, trading, p.dateFrom, p.dateTo, warnings);
+    options.assetProfits = await this.assetProfits(tx, trading, p.currency, p.dateFrom, p.dateTo, warnings);
 
     let result: ReturnType<typeof consolidate>;
     try {
@@ -1066,6 +1193,8 @@ export class ConsolidationService {
         and not (a.account_type <> 'asset_receivable'
                  and m.id in (select x.disposal_invoice_id from assets x where x.disposal_invoice_id is not null))
         and a.account_type in (${list(IC_TYPES)}) and ${window} ${cutoff}
+        -- Dividen periode lalu sudah saling hapus di saldo laba; hanya dividen periode ini yang berpasangan.
+        and (a.account_type not in (${list(EQUITY_TYPES)}) or m.date >= ${w.from})
       group by map.group_account_id, l.ic_company_id
       having sum(l.balance) <> 0`);
     // Saldo per akun grup (beberapa akun lokal bisa dipetakan ke akun grup yang sama).
@@ -1102,6 +1231,42 @@ export class ConsolidationService {
         translated: D(r.translated).toFixed(2),
       })),
     };
+  }
+
+  /**
+   * Dividen `companyId` yang diterima perusahaan grup antara dua tanggal (mata uang penyajian, positif): yang
+   * diumumkan kepada mereka, bila mereka mencatatnya sebagai pendapatan (bukan pengurang nilai investasi).
+   */
+  private async dividendsReceived(
+    tx: Db,
+    companyId: string,
+    parentIds: string[],
+    from: string,
+    to: string,
+    translation: Translation | null,
+    historicalRate: string,
+  ) {
+    if (from > to || !parentIds.length) return D(0);
+    const rate = translation ? datedRate(translation, sql`m.date`) : sql`${historicalRate}::numeric`;
+    const [declared] = await tx.execute<{ amount: string | null }>(sql`
+      select sum(l.balance * ${rate})::text as amount
+      from account_move_lines l
+      join account_moves m on m.id = l.move_id
+      join accounts a on a.id = l.account_id
+      where m.state = 'posted' and l.company_id = ${companyId} and m.closing_year is null
+        and m.date >= ${from} and m.date <= ${to} and l.ic_company_id in (${list(parentIds)})
+        and a.account_type in (${list(EQUITY_TYPES)})`);
+    if (!declared?.amount || D(declared.amount).lte(0)) return D(0);
+    const [received] = await tx.execute<{ booked: boolean }>(sql`
+      select exists (
+        select 1 from account_move_lines l
+        join account_moves m on m.id = l.move_id
+        join accounts a on a.id = l.account_id
+        where m.state = 'posted' and l.company_id in (${list(parentIds)}) and l.ic_company_id = ${companyId}
+          and m.date >= ${from} and m.date <= ${to} and l.credit > 0
+          and a.account_type in ('income', 'income_other')) as booked`);
+    // Penerima langsung mengurangi nilai investasinya (tidak lewat pendapatan): tidak ada yang perlu disesuaikan.
+    return received?.booked ? D(declared.amount).toDecimalPlaces(2) : D(0);
   }
 
   /** Laba rugi (debit positif) antara dua tanggal tanpa jurnal tutup buku; opsional dijabarkan per tanggal. */
@@ -1156,7 +1321,8 @@ export class ConsolidationService {
    */
   private async assetProfits(
     tx: Db,
-    trading: { companyId: string; closingRate: string }[],
+    trading: { companyId: string; currencyCode: string; closingRate: string; averageRate: string }[],
+    presentation: string,
     dateFrom: string,
     dateTo: string,
     warnings: string[],
@@ -1216,8 +1382,14 @@ export class ConsolidationService {
         );
         continue;
       }
-      const rate = trading.find((e) => e.companyId === r.seller_id)!.closingRate;
+      const seller = trading.find((e) => e.companyId === r.seller_id)!;
       const inPeriod = r.sold_on >= dateFrom;
+      // Laba penjual ada di laba rugi dengan kurs rata-rata; penjualan periode lalu memakai kurs tanggal jualnya.
+      const rate = inPeriod
+        ? seller.averageRate
+        : await this.rateBetween(tx, seller.currencyCode, presentation, r.sold_on).catch(
+            () => seller.closingRate,
+          );
       result.push({
         sellerId: r.seller_id,
         buyerId: r.buyer_id,

@@ -98,8 +98,10 @@ export class TaxReturnService {
           stlg: m.stlg,
           createdBy: currentContext().userId,
         })
+        // Permintaan lain yang bersamaan sudah membuatnya.
+        .onConflictDoNothing()
         .returning({ id: R.id });
-      created.push(row!.id);
+      if (row) created.push(row.id);
     }
     return { created: created.length, ids: created, skipped };
   }

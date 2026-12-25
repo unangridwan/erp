@@ -291,8 +291,12 @@ class TaxController {
   @Post("withholding-slips/:id/cancel")
   @HttpCode(200)
   @RequirePermission("tax.write")
-  async cancelSlip(@Param("id", ParseUUIDPipe) id: string) {
-    await this.tenantDb.run((tx) => this.withholding.cancel(tx, id));
+  async cancelSlip(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
+    const { cancelledInCoretax } = parse(
+      z.object({ cancelledInCoretax: z.boolean().default(false) }),
+      body ?? {},
+    );
+    await this.tenantDb.run((tx) => this.withholding.cancel(tx, id, cancelledInCoretax));
     return { ok: true };
   }
 

@@ -362,8 +362,23 @@ export default function WithholdingPage() {
                       <button
                         className="link danger"
                         onClick={async () => {
-                          if (await ask(l("Batalkan bukti potong ini?", "Cancel this slip?")))
-                            void run(() => api(`/withholding-slips/${s.id}/cancel`, { method: "POST" }));
+                          const issued = s.state === "approved";
+                          if (
+                            await ask(
+                              issued
+                                ? l(
+                                    "Bukti potong ini sudah terbit. Lanjutkan hanya bila sudah dibatalkan di Coretax.",
+                                    "This slip is already issued. Continue only if it has been cancelled in Coretax.",
+                                  )
+                                : l("Batalkan bukti potong ini?", "Cancel this slip?"),
+                            )
+                          )
+                            void run(() =>
+                              api(`/withholding-slips/${s.id}/cancel`, {
+                                method: "POST",
+                                body: { cancelledInCoretax: issued },
+                              }),
+                            );
                         }}
                       >
                         {l("Batalkan", "Cancel")}

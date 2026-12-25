@@ -32,7 +32,11 @@ import {
 } from "./context.js";
 import { ReconcileService } from "./reconcile.service.js";
 
-export type JournalEntryInput = z.infer<typeof journalEntrySchema>;
+type JournalEntryBody = z.infer<typeof journalEntrySchema>;
+/** `taxLineId` hanya diisi modul internal (mis. PPN kasir), tidak lewat API jurnal umum. */
+export type JournalEntryInput = Omit<JournalEntryBody, "lines"> & {
+  lines: (JournalEntryBody["lines"][number] & { taxLineId?: string | null })[];
+};
 export type InvoiceInput = z.infer<typeof invoiceSchema>;
 type MoveType = (typeof schema.MOVE_TYPES)[number];
 /** Pengaturan "cost center wajib": baris akun beban operasional & penyusutan harus punya cost center. */
@@ -635,6 +639,7 @@ export class MoveService {
         costCenterId: l.costCenterId ?? null,
         profitCenterId: l.profitCenterId ?? null,
         projectId: l.projectId ?? null,
+        taxLineId: l.taxLineId ?? null,
         icCompanyId: partner?.icCompanyId ?? null,
       });
     }

@@ -331,3 +331,19 @@ describe("BP21 (PPh 21 selain pegawai tetap)", () => {
     expect(xml).toContain("<TaxObjectCode>21-100-03</TaxObjectCode>");
   });
 });
+
+it("status Coretax: penolakan tidak terbaca sebagai disetujui", async () => {
+  const { isApprovedStatus, isCancelledStatus } = await import("./coretax.js");
+  expect(["", "APPROVED", "DISETUJUI", "NORMAL"].map(isApprovedStatus)).toEqual([true, true, true, true]);
+  expect(["NOT APPROVED", "TIDAK DISETUJUI", "REJECTED"].map(isApprovedStatus)).toEqual([
+    false,
+    false,
+    false,
+  ]);
+  expect([null, "APPROVED", "CANCELED", "Dibatalkan"].map(isCancelledStatus)).toEqual([
+    false,
+    false,
+    true,
+    true,
+  ]);
+});

@@ -10,6 +10,7 @@ import { TAX_DOC_STATE_LABEL } from "../../../../lib/resources";
 interface VatReport {
   ledger: { outputVat: string; inputVat: string };
   outputInvoices: { state: string; count: number; taxBase: string; vat: string }[];
+  outputVat: { issued: string; retail: string; returns: string; total: string };
   inputCredited: { count: number; taxBase: string; vat: string };
   inputReturns: { count: number; taxBase: string; vat: string };
   position: { payable: string; status: "kurang_bayar" | "lebih_bayar" | "nihil" };
@@ -62,15 +63,22 @@ export default function VatReportPage() {
               <span className="muted">
                 {l("PPN keluaran (faktur terbit/diekspor)", "Output VAT (issued/exported)")}
               </span>
-              <span className="price">
-                {money(
-                  report.outputInvoices
-                    .filter((d) => d.state === "approved" || d.state === "exported")
-                    .reduce((s, d) => s + Number(d.vat), 0),
-                  locale,
-                )}
-              </span>
+              <span className="price">{money(report.outputVat.issued, locale)}</span>
             </div>
+            {Number(report.outputVat.retail) !== 0 && (
+              <div className="card">
+                <span className="muted">
+                  {l("PPN penjualan kasir (digunggung)", "Retail POS VAT (aggregated)")}
+                </span>
+                <span className="price">{money(report.outputVat.retail, locale)}</span>
+              </div>
+            )}
+            {Number(report.outputVat.returns) !== 0 && (
+              <div className="card">
+                <span className="muted">{l("Retur penjualan", "Sales returns")}</span>
+                <span className="price">−{money(report.outputVat.returns, locale)}</span>
+              </div>
+            )}
             <div className="card">
               <span className="muted">{l("PPN masukan dikreditkan", "Input VAT credited")}</span>
               <span className="price">{money(report.inputCredited.vat, locale)}</span>

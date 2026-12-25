@@ -225,8 +225,18 @@ export class WithholdingService {
                         where w.move_id = m.id and w.tax_id = t.id and w.state <> 'cancelled')
       group by m.id, p.id, t.id
       order by m.date, m.name`);
+    // Nota debit atas tagihan yang sama mengurangi dasar & PPh yang dibuktikan.
+    const refunds = await this.refundedWithholding(tx, companyId, from, to);
     const created: string[] = [];
+    const skipped: { name: string; reason: string }[] = refunds.unmatched;
     for (const r of rows) {
+      const refund = refunds.byBill.get(`${r.move_id}|${r.tax_id}`);
+      const taxBase = new Decimal(r.base).minus(refund?.base ?? 0);
+      const taxAmount = new Decimal(r.amount).minus(refund?.amount ?? 0);
+      if (taxAmount.lte(0)) {
+        skipped.push({ name: r.move_name, reason: "Seluruh pemotongan sudah dikembalikan lewat nota debit" });
+        continue;
+      }
       const tin = tin16(r.npwp);
       const [row] = await tx
         .insert(W)
@@ -242,9 +252,9 @@ export class WithholdingService {
           counterpartTin: tin,
           counterpartIdtku: tin ? idtku(tin, r.tku) : null,
           taxObjectCode: r.tax_object_code,
-          taxBase: new Decimal(r.base).times(r.currency_rate).toFixed(2),
+          taxBase: taxBase.times(r.currency_rate).toFixed(2),
           rate: new Decimal(r.tax_amount_rate).abs().toFixed(4),
-          taxAmount: new Decimal(r.amount).toFixed(2),
+          taxAmount: taxAmount.toFixed(2),
           documentType: "CommercialInvoice",
           documentNumber: r.ref || r.move_name,
           documentDate: r.date,
@@ -254,7 +264,58 @@ export class WithholdingService {
         .returning({ id: W.id });
       created.push(row!.id);
     }
-    return { created: created.length, ids: created, skipped: [] as { name: string; reason: string }[] };
+    return { created: created.length, ids: created, skipped };
+  }
+
+  /**
+   * PPh pada nota debit s.d. akhir masa, dipasangkan ke satu tagihan (yang dibalik, atau tagihan terakhir dengan baris
+   * PO yang sama). Nota debit masa ini yang tidak bisa dikurangkan otomatis dilaporkan agar ditangani di Coretax.
+   */
+  private async refundedWithholding(tx: Db, companyId: string, from: string, to: string) {
+    const rows = await tx.execute<{
+      name: string;
+      date: string;
+      tax_id: string;
+      base: string;
+      amount: string;
+      bill_id: string | null;
+      has_slip: boolean;
+    }>(sql`
+      select r.name, r.date, t.id as tax_id, abs(sum(l.tax_base_amount))::text as base,
+             sum(l.debit - l.credit)::text as amount, b.id as bill_id,
+             exists (select 1 from withholding_slips w
+                     where w.move_id = b.id and w.tax_id = t.id and w.state <> 'cancelled') as has_slip
+      from account_moves r
+      join account_move_lines l on l.move_id = r.id
+      join taxes t on t.id = l.tax_line_id
+      left join lateral (
+        select b.id from account_moves b
+        where b.company_id = r.company_id and b.move_type = 'in_invoice' and b.state = 'posted'
+          and (b.id = r.reversed_entry_id
+               or exists (select 1 from account_move_lines bl join account_move_lines rl
+                            on rl.purchase_line_id = bl.purchase_line_id
+                          where bl.move_id = b.id and rl.move_id = r.id))
+        order by (b.id = r.reversed_entry_id) desc nulls last, b.date desc, b.id limit 1) b on true
+      where r.company_id = ${companyId} and r.state = 'posted' and r.move_type = 'in_refund' and r.date <= ${to}
+        and t.type_tax_use = 'purchase' and t.tax_kind in ('pph23', 'pph4_2', 'pph22')
+      group by r.id, t.id, b.id
+      order by r.date, r.name`);
+    const byBill = new Map<string, { base: Decimal; amount: Decimal }>();
+    const unmatched: { name: string; reason: string }[] = [];
+    for (const r of rows) {
+      if (r.bill_id && !r.has_slip) {
+        const key = `${r.bill_id}|${r.tax_id}`;
+        const sum = byBill.get(key) ?? { base: new Decimal(0), amount: new Decimal(0) };
+        byBill.set(key, { base: sum.base.plus(r.base), amount: sum.amount.plus(r.amount) });
+      } else if (r.date >= from)
+        unmatched.push({
+          name: r.name,
+          reason: r.bill_id
+            ? "Nota debit atas tagihan yang bukti potongnya sudah dibuat — batalkan lalu buat ulang bukti potongnya"
+            : "Nota debit tidak terhubung ke tagihan — sesuaikan bukti potongnya di Coretax",
+        });
+    }
+    return { byBill, unmatched };
   }
 
   /**
@@ -576,8 +637,13 @@ export class WithholdingService {
     return this.get(tx, id);
   }
 
-  async cancel(tx: Db, id: string) {
-    await this.find(tx, id);
+  /** Bukti potong yang sudah terbit hanya dibatalkan di sini setelah dibatalkan di Coretax (`cancelledInCoretax`). */
+  async cancel(tx: Db, id: string, cancelledInCoretax = false) {
+    const slip = await this.find(tx, id);
+    if (slip.state === "approved" && !cancelledInCoretax)
+      throw new BadRequestException(
+        "Bukti potong sudah terbit; batalkan dulu di Coretax, lalu konfirmasi pembatalannya di sini",
+      );
     await tx
       .update(W)
       .set({ state: "cancelled", updatedAt: sql`now()` })
