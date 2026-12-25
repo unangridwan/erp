@@ -407,8 +407,9 @@ export default function AutomationRulePage() {
       <header className="toolbar control-panel">
         <div className="cp-left">
           <nav className="breadcrumb">
-            <Link href="/settings/automation">{l("Aturan Otomatis", "Automation Rules")}</Link> /{" "}
-            {rule.name || l("Baru", "New")}
+            <Link href="/settings/automation">{l("Aturan Otomatis", "Automation Rules")}</Link>
+            <span>/</span>
+            <h1>{rule.name || l("Baru", "New")}</h1>
           </nav>
         </div>
         <div className="cp-right">

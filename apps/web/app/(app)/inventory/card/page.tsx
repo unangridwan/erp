@@ -60,7 +60,11 @@ function StockCard() {
     <>
       <header className="toolbar">
         <h1>{l("Kartu Stok", "Stock Card")}</h1>
-        <select value={productId} onChange={(e) => setProductId(e.target.value)}>
+        <select
+          aria-label={l("Produk", "Product")}
+          value={productId}
+          onChange={(e) => setProductId(e.target.value)}
+        >
           <option value="">{l("Pilih produk…", "Select product…")}</option>
           {products.map((p) => (
             <option key={p.id} value={p.id}>
@@ -68,7 +72,11 @@ function StockCard() {
             </option>
           ))}
         </select>
-        <select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+        <select
+          aria-label={l("Lokasi", "Location")}
+          value={locationId}
+          onChange={(e) => setLocationId(e.target.value)}
+        >
           <option value="">{l("Semua lokasi internal", "All internal locations")}</option>
           {locations.map((x) => (
             <option key={x.id} value={x.id}>
@@ -76,8 +84,14 @@ function StockCard() {
             </option>
           ))}
         </select>
-        <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        <label className="field inline">
+          <span>{l("Dari", "From")}</span>
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        </label>
+        <label className="field inline">
+          <span>{l("Sampai", "To")}</span>
+          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        </label>
         <button type="button" onClick={() => window.print()}>
           {l("Cetak", "Print")}
         </button>

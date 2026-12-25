@@ -84,7 +84,7 @@ export function PayrollParametersPanel({ onChange }: { onChange: () => void }) {
   const fe = (k: string) => errors[k] && <small className="error">{errors[k]}</small>;
 
   return (
-    <section className="panel narrow stack">
+    <section className="panel stack">
       <h2>
         {l("Batas upah BPJS & tarif JKK per tanggal berlaku", "BPJS wage caps & JKK rate by effective date")}
       </h2>

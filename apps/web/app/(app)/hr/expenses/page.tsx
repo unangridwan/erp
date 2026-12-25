@@ -85,7 +85,7 @@ export default function ExpensesPage() {
   );
 
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>{l("Klaim Biaya", "Expense Claims")}</h1>
         {can(me.permissions, "hr.write") && !open && (
@@ -95,32 +95,34 @@ export default function ExpensesPage() {
         )}
         <Link href="/expense-categories">{l("Kategori klaim", "Expense categories")}</Link>
       </header>
-      {list.error && (
-        <p className="error" role="alert">
-          {list.error}
-        </p>
-      )}
-      {open && (
-        <ExpenseClaimForm
-          categories={categories}
-          chooseEmployee
-          onSaved={() => {
-            setOpen(false);
-            list.reload();
-          }}
-          onCancel={() => setOpen(false)}
+      <div>
+        {list.error && (
+          <p className="error" role="alert">
+            {list.error}
+          </p>
+        )}
+        {open && (
+          <ExpenseClaimForm
+            categories={categories}
+            chooseEmployee
+            onSaved={() => {
+              setOpen(false);
+              list.reload();
+            }}
+            onCancel={() => setOpen(false)}
+          />
+        )}
+        <DataTable
+          rows={list.rows}
+          columns={columns}
+          storageKey="expense-claims"
+          rowKey={(c) => c.id}
+          rowHref={(c) => `/hr/expenses/${c.id}`}
+          defaultSort={{ key: "date", dir: "desc" }}
+          searchPlaceholder={l("Cari nomor, karyawan, keperluan…", "Search number, employee, purpose…")}
+          empty={l("Belum ada klaim.", "No claims yet.")}
         />
-      )}
-      <DataTable
-        rows={list.rows}
-        columns={columns}
-        storageKey="expense-claims"
-        rowKey={(c) => c.id}
-        rowHref={(c) => `/hr/expenses/${c.id}`}
-        defaultSort={{ key: "date", dir: "desc" }}
-        searchPlaceholder={l("Cari nomor, karyawan, keperluan…", "Search number, employee, purpose…")}
-        empty={l("Belum ada klaim.", "No claims yet.")}
-      />
-    </div>
+      </div>
+    </>
   );
 }

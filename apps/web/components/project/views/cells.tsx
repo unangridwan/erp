@@ -174,7 +174,7 @@ export function StatusCell({
       label={l("Status", "Status")}
       disabled={disabled}
       trigger={
-        <span className="status-pill" style={{ borderColor: stage?.color, color: stage?.color }}>
+        <span className="status-pill" style={{ borderColor: stage?.color }}>
           <StatusDot stage={stage} />
           {stage?.name ?? "—"}
         </span>

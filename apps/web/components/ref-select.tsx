@@ -3,6 +3,7 @@
 import { LIST_LOAD_LIMIT } from "@erp/shared";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { useI18n } from "../lib/i18n";
 
 type Row = Record<string, unknown>;
 
@@ -17,9 +18,14 @@ export function RefSelect(props: {
   disabled?: boolean;
   /** Saring opsi yang ditampilkan (mis. hanya kontak pelanggan). */
   filter?: (row: Record<string, unknown>) => boolean;
+  /** Bila tidak dibungkus `<label>`. */
+  ariaLabel?: string;
+  /** Teks pilihan kosong, mis. "Semua" pada filter. */
+  emptyLabel?: string;
   onChange: (value: string) => void;
 }) {
-  const [options, setOptions] = useState<Row[]>([]);
+  const { l } = useI18n();
+  const [options, setOptions] = useState<Row[] | null>(null);
   const key = props.valueKey ?? "id";
 
   useEffect(() => {
@@ -30,16 +36,25 @@ export function RefSelect(props: {
       .catch(() => setOptions([]));
   }, [props.resource]);
 
+  const shown = (options ?? []).filter((o) => !props.filter || props.filter(o));
+  // Nilai tersimpan yang tidak ada di pilihan (masih dimuat, nonaktif, atau milik perusahaan lain) jangan tampak kosong.
+  const missing = !!props.value && !shown.some((o) => String(o[key]) === props.value);
   return (
     <select
       name={props.name}
+      aria-label={props.ariaLabel}
       value={props.value}
       required={props.required}
       disabled={props.disabled}
       onChange={(e) => props.onChange(e.target.value)}
     >
-      <option value="">—</option>
-      {(props.filter ? options.filter(props.filter) : options).map((o) => (
+      <option value="">{props.emptyLabel ?? "—"}</option>
+      {missing && (
+        <option value={props.value}>
+          {options ? l("(tidak ada di daftar pilihan)", "(not in the list)") : l("Memuat…", "Loading…")}
+        </option>
+      )}
+      {shown.map((o) => (
         <option key={String(o[key])} value={String(o[key])}>
           {String(o[props.display])}
         </option>

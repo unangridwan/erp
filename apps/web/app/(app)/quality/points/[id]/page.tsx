@@ -174,8 +174,9 @@ export default function QualityPointPage() {
       <header className="toolbar control-panel">
         <div className="cp-left">
           <nav className="breadcrumb">
-            <Link href="/quality/points">{l("Titik Kontrol Mutu", "Quality Control Points")}</Link> /{" "}
-            {f.name || l("Baru", "New")}
+            <Link href="/quality/points">{l("Titik Kontrol Mutu", "Quality Control Points")}</Link>
+            <span>/</span>
+            <h1>{f.name || l("Baru", "New")}</h1>
           </nav>
         </div>
         {editable && (

@@ -235,7 +235,7 @@ export default function PayrollRunPage() {
   }
 
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>{run.name}</h1>
         <span
@@ -379,252 +379,254 @@ export default function PayrollRunPage() {
           </>
         )}
       </header>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {notice && <p className="notice">{notice}</p>}
-      {run.state !== "cancel" && <PayrollWarnings runId={run.id} version={version} />}
-      {correction && (
-        <p className="muted">
-          {l("Payroll koreksi atas", "Correction of")}{" "}
-          <Link href={`/payroll/runs/${run.correctsRunId}`}>
-            {l("payroll reguler", "the regular payroll")}
-          </Link>
-          {". "}
-          {l(
-            "Isi selisih tunjangan/potongan di tiap slip; PPh 21 dihitung atas bruto gabungan bulan ini dikurangi yang sudah dipotong.",
-            "Enter allowance/deduction differences per payslip; PPh 21 uses this month's combined gross minus tax already withheld.",
-          )}
-        </p>
-      )}
-      {run.state === "draft" && !correction && can(me.permissions, "payroll.write") && (
-        <div className="inline-panel">
-          <label className="field">
-            <span>{l("Tanggal hari raya", "Holiday date")}</span>
-            <input type="date" value={holidayDate} onChange={(e) => setHolidayDate(e.target.value)} />
-          </label>
-          <label className="field">
-            <span>{l("Hari raya", "Holiday")}</span>
-            <input
-              placeholder="Idul Fitri 1447 H"
-              value={holiday}
-              onChange={(e) => setHoliday(e.target.value)}
-            />
-          </label>
-          <button
-            type="button"
-            disabled={!holidayDate || busy}
-            onClick={() =>
-              summaryAction<{ total: string; items: { eligible: boolean }[] }>(
-                "thr",
-                { holidayDate, holiday: holiday || null },
-                (r) =>
-                  l(
-                    `THR ${r.items.filter((i) => i.eligible).length} karyawan, total ${n(r.total)} (Permenaker 6/2016).`,
-                    `THR for ${r.items.filter((i) => i.eligible).length} employees, total ${n(r.total)}.`,
-                  ),
-              )
-            }
-          >
-            {l("Hitung THR", "Compute THR")}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            title={l(
-              "Selisih kenaikan upah berlaku mundur terhadap payroll yang sudah diposting",
-              "Back pay for retroactive wage increases against posted payrolls",
+      <div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {notice && <p className="notice">{notice}</p>}
+        {run.state !== "cancel" && <PayrollWarnings runId={run.id} version={version} />}
+        {correction && (
+          <p className="muted">
+            {l("Payroll koreksi atas", "Correction of")}{" "}
+            <Link href={`/payroll/runs/${run.correctsRunId}`}>
+              {l("payroll reguler", "the regular payroll")}
+            </Link>
+            {". "}
+            {l(
+              "Isi selisih tunjangan/potongan di tiap slip; PPh 21 dihitung atas bruto gabungan bulan ini dikurangi yang sudah dipotong.",
+              "Enter allowance/deduction differences per payslip; PPh 21 uses this month's combined gross minus tax already withheld.",
             )}
-            onClick={() =>
-              summaryAction<{ total: string; items: unknown[] }>("retro", {}, (r) =>
-                l(
-                  `Rapel ${r.items.length} karyawan, total ${n(r.total)}.`,
-                  `Back pay for ${r.items.length} employees, total ${n(r.total)}.`,
-                ),
-              )
-            }
-          >
-            {l("Hitung rapel", "Compute back pay")}
-          </button>
-        </div>
-      )}
-      <p className="muted">
-        {l("Periode", "Period")} {formatDate(run.periodStart, locale)} – {formatDate(run.periodEnd, locale)} ·{" "}
-        {l("dibayar", "paid on")} {formatDate(run.paymentDate, locale)}
-        {run.accountMove && (
-          <>
-            {" · "}
-            {l("Jurnal", "Entry")}{" "}
-            <Link href={`/accounting/moves/${run.accountMove.id}`}>{run.accountMove.name}</Link>
-          </>
+          </p>
         )}
-        {run.paymentMove && (
-          <>
-            {" · "}
-            {l("Pembayaran", "Payment")}{" "}
-            <Link href={`/accounting/moves/${run.paymentMove.id}`}>{run.paymentMove.name}</Link>
-          </>
-        )}
-      </p>
-      {(run.state === "done" || (run.state === "paid" && pendingHold.length > 0)) && manage && (
-        <div className="inline-panel">
-          <label className="field">
-            <span>{l("Bayar dari", "Pay from")}</span>
-            <select value={journalId} onChange={(e) => setJournalId(e.target.value)}>
-              <option value="">—</option>
-              {banks.map((j) => (
-                <option key={j.id} value={j.id}>
-                  {j.code} {j.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {run.state === "done" && (
+        {run.state === "draft" && !correction && can(me.permissions, "payroll.write") && (
+          <div className="inline-panel">
+            <label className="field">
+              <span>{l("Tanggal hari raya", "Holiday date")}</span>
+              <input type="date" value={holidayDate} onChange={(e) => setHolidayDate(e.target.value)} />
+            </label>
+            <label className="field">
+              <span>{l("Hari raya", "Holiday")}</span>
+              <input
+                placeholder="Idul Fitri 1447 H"
+                value={holiday}
+                onChange={(e) => setHoliday(e.target.value)}
+              />
+            </label>
             <button
               type="button"
-              className="primary"
-              disabled={!journalId || busy}
-              onClick={() => act("pay", { journalId, date: run.paymentDate })}
+              disabled={!holidayDate || busy}
+              onClick={() =>
+                summaryAction<{ total: string; items: { eligible: boolean }[] }>(
+                  "thr",
+                  { holidayDate, holiday: holiday || null },
+                  (r) =>
+                    l(
+                      `THR ${r.items.filter((i) => i.eligible).length} karyawan, total ${n(r.total)} (Permenaker 6/2016).`,
+                      `THR for ${r.items.filter((i) => i.eligible).length} employees, total ${n(r.total)}.`,
+                    ),
+                )
+              }
             >
-              {l(`Bayar gaji bersih ${n(payable)}`, `Pay net salaries ${n(payable)}`)}
+              {l("Hitung THR", "Compute THR")}
             </button>
-          )}
-          {pendingHold.length > 0 && (
-            <small className="muted">
-              {l(
-                `${pendingHold.length} gaji ditahan dibayar terpisah saat dilepas.`,
-                `${pendingHold.length} held salaries are paid separately when released.`,
+            <button
+              type="button"
+              disabled={busy}
+              title={l(
+                "Selisih kenaikan upah berlaku mundur terhadap payroll yang sudah diposting",
+                "Back pay for retroactive wage increases against posted payrolls",
               )}
-            </small>
+              onClick={() =>
+                summaryAction<{ total: string; items: unknown[] }>("retro", {}, (r) =>
+                  l(
+                    `Rapel ${r.items.length} karyawan, total ${n(r.total)}.`,
+                    `Back pay for ${r.items.length} employees, total ${n(r.total)}.`,
+                  ),
+                )
+              }
+            >
+              {l("Hitung rapel", "Compute back pay")}
+            </button>
+          </div>
+        )}
+        <p className="muted">
+          {l("Periode", "Period")} {formatDate(run.periodStart, locale)} – {formatDate(run.periodEnd, locale)}{" "}
+          · {l("dibayar", "paid on")} {formatDate(run.paymentDate, locale)}
+          {run.accountMove && (
+            <>
+              {" · "}
+              {l("Jurnal", "Entry")}{" "}
+              <Link href={`/accounting/moves/${run.accountMove.id}`}>{run.accountMove.name}</Link>
+            </>
           )}
-        </div>
-      )}
-      <ul className="grid">
-        {(
-          [
-            [l("Total pendapatan", "Total earnings"), run.totals.earnings],
-            [l("PPh 21", "PPh 21"), run.totals.pph21],
-            [l("BPJS Kesehatan — karyawan", "BPJS Health — employee"), run.totals.kesEmployee],
-            [l("BPJS Kesehatan — perusahaan", "BPJS Health — employer"), run.totals.kesEmployer],
-            [l("BPJS Ketenagakerjaan — karyawan", "BPJS Employment — employee"), run.totals.tkEmployee],
-            [l("BPJS Ketenagakerjaan — perusahaan", "BPJS Employment — employer"), run.totals.tkEmployer],
-            [l("Gaji bersih", "Net pay"), run.totals.net],
-          ] as const
-        ).map(([label, value]) => (
-          <li key={label} className="card">
-            <span>{label}</span>
-            <strong>{n(value)}</strong>
-          </li>
-        ))}
-      </ul>
-      <TableTools view={table} placeholder={l("Cari karyawan, nomor…", "Search employee, number…")} />
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <SortTh view={table} col="employee">
-                {l("Karyawan", "Employee")}
-              </SortTh>
-              <SortTh view={table} col="ptkp">
-                PTKP / TER
-              </SortTh>
-              <SortTh view={table} col="unpaidDays" className="num">
-                {l("Hari tak dibayar", "Unpaid days")}
-              </SortTh>
-              <SortTh view={table} col="earnings" className="num">
-                {l("Pendapatan", "Earnings")}
-              </SortTh>
-              <SortTh view={table} col="gross" className="num">
-                {l("Bruto PPh 21", "PPh 21 gross")}
-              </SortTh>
-              <SortTh view={table} col="pph21" className="num">
-                PPh 21
-              </SortTh>
-              <SortTh view={table} col="kesEmployee" className="num">
-                {l("BPJS Kesehatan", "BPJS Health")}
-              </SortTh>
-              <SortTh view={table} col="tkEmployee" className="num">
-                {l("BPJS Ketenagakerjaan", "BPJS Employment")}
-              </SortTh>
-              <SortTh view={table} col="net" className="num">
-                {l("Gaji bersih", "Net")}
-              </SortTh>
-            </tr>
-          </thead>
-          <tbody>
-            {table.rows.map((p) => (
-              <tr key={p.id}>
-                <td>
-                  <Link href={`/payroll/payslips/${p.id}`}>{p.employeeName}</Link>
-                  <small className="muted">
-                    {" "}
-                    · {p.employeeNumber}
-                    {p.departmentName ? ` · ${p.departmentName}` : ""}
-                    {p.emailedAt ? ` · ${l("slip terkirim", "slip emailed")}` : ""}
-                  </small>
-                  {p.emailError && <small className="error"> {p.emailError}</small>}
-                  {p.holdReason && (
-                    <small className={p.releasedAt ? "muted" : "error"} title={p.holdReason}>
-                      {" "}
-                      {p.releasedAt
-                        ? l("· ditahan, sudah dilepas", "· held, released")
-                        : l("· ditahan", "· on hold")}
-                    </small>
-                  )}
-                  {manage && run.state !== "cancel" && (
-                    <span className="slip-actions">
-                      {!p.holdReason && (run.state === "draft" || run.state === "done") && (
-                        <button type="button" className="link" onClick={() => slipAction(p.id, "hold")}>
-                          {l("Tahan gaji", "Hold salary")}
-                        </button>
-                      )}
-                      {p.holdReason && !p.releasedAt && (run.state === "draft" || run.state === "done") && (
-                        <button type="button" className="link" onClick={() => slipAction(p.id, "unhold")}>
-                          {l("Batal tahan", "Unhold")}
-                        </button>
-                      )}
-                      {p.holdReason && !p.releasedAt && (run.state === "done" || run.state === "paid") && (
-                        <button type="button" className="link" onClick={() => slipAction(p.id, "release")}>
-                          {l("Lepas & bayar", "Release & pay")}
-                        </button>
-                      )}
-                    </span>
-                  )}
-                </td>
-                <td>
-                  {p.ptkpStatus} ·{" "}
-                  {p.isFinal ? l("tahunan", "annual") : `${p.terCategory} ${Number(p.terRate ?? 0)}%`}
-                </td>
-                <td className="num">{Number(p.unpaidDays) || ""}</td>
-                <td className="num">{n(p.earnings)}</td>
-                <td className="num">{n(p.gross)}</td>
-                <td className="num">{n(p.pph21)}</td>
-                <td className="num">{n(p.kesEmployee)}</td>
-                <td className="num">{n(p.tkEmployee)}</td>
-                <td className="num">
-                  <strong>{n(p.net)}</strong>
-                </td>
-              </tr>
-            ))}
-            {table.rows.length === 0 && (
-              <tr>
-                <td colSpan={9} className="muted">
-                  {run.payslips.length
-                    ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
-                    : l(
-                        "Tidak ada karyawan dengan kontrak berjalan pada periode ini.",
-                        "No employees with a running contract in this period.",
-                      )}
-                </td>
-              </tr>
+          {run.paymentMove && (
+            <>
+              {" · "}
+              {l("Pembayaran", "Payment")}{" "}
+              <Link href={`/accounting/moves/${run.paymentMove.id}`}>{run.paymentMove.name}</Link>
+            </>
+          )}
+        </p>
+        {(run.state === "done" || (run.state === "paid" && pendingHold.length > 0)) && manage && (
+          <div className="inline-panel">
+            <label className="field">
+              <span>{l("Bayar dari", "Pay from")}</span>
+              <select value={journalId} onChange={(e) => setJournalId(e.target.value)}>
+                <option value="">—</option>
+                {banks.map((j) => (
+                  <option key={j.id} value={j.id}>
+                    {j.code} {j.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {run.state === "done" && (
+              <button
+                type="button"
+                className="primary"
+                disabled={!journalId || busy}
+                onClick={() => act("pay", { journalId, date: run.paymentDate })}
+              >
+                {l(`Bayar gaji bersih ${n(payable)}`, `Pay net salaries ${n(payable)}`)}
+              </button>
             )}
-          </tbody>
-        </table>
+            {pendingHold.length > 0 && (
+              <small className="muted">
+                {l(
+                  `${pendingHold.length} gaji ditahan dibayar terpisah saat dilepas.`,
+                  `${pendingHold.length} held salaries are paid separately when released.`,
+                )}
+              </small>
+            )}
+          </div>
+        )}
+        <ul className="grid">
+          {(
+            [
+              [l("Total pendapatan", "Total earnings"), run.totals.earnings],
+              [l("PPh 21", "PPh 21"), run.totals.pph21],
+              [l("BPJS Kesehatan — karyawan", "BPJS Health — employee"), run.totals.kesEmployee],
+              [l("BPJS Kesehatan — perusahaan", "BPJS Health — employer"), run.totals.kesEmployer],
+              [l("BPJS Ketenagakerjaan — karyawan", "BPJS Employment — employee"), run.totals.tkEmployee],
+              [l("BPJS Ketenagakerjaan — perusahaan", "BPJS Employment — employer"), run.totals.tkEmployer],
+              [l("Gaji bersih", "Net pay"), run.totals.net],
+            ] as const
+          ).map(([label, value]) => (
+            <li key={label} className="card">
+              <span>{label}</span>
+              <strong>{n(value)}</strong>
+            </li>
+          ))}
+        </ul>
+        <TableTools view={table} placeholder={l("Cari karyawan, nomor…", "Search employee, number…")} />
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <SortTh view={table} col="employee">
+                  {l("Karyawan", "Employee")}
+                </SortTh>
+                <SortTh view={table} col="ptkp">
+                  PTKP / TER
+                </SortTh>
+                <SortTh view={table} col="unpaidDays" className="num">
+                  {l("Hari tak dibayar", "Unpaid days")}
+                </SortTh>
+                <SortTh view={table} col="earnings" className="num">
+                  {l("Pendapatan", "Earnings")}
+                </SortTh>
+                <SortTh view={table} col="gross" className="num">
+                  {l("Bruto PPh 21", "PPh 21 gross")}
+                </SortTh>
+                <SortTh view={table} col="pph21" className="num">
+                  PPh 21
+                </SortTh>
+                <SortTh view={table} col="kesEmployee" className="num">
+                  {l("BPJS Kesehatan", "BPJS Health")}
+                </SortTh>
+                <SortTh view={table} col="tkEmployee" className="num">
+                  {l("BPJS Ketenagakerjaan", "BPJS Employment")}
+                </SortTh>
+                <SortTh view={table} col="net" className="num">
+                  {l("Gaji bersih", "Net")}
+                </SortTh>
+              </tr>
+            </thead>
+            <tbody>
+              {table.rows.map((p) => (
+                <tr key={p.id}>
+                  <td>
+                    <Link href={`/payroll/payslips/${p.id}`}>{p.employeeName}</Link>
+                    <small className="muted">
+                      {" "}
+                      · {p.employeeNumber}
+                      {p.departmentName ? ` · ${p.departmentName}` : ""}
+                      {p.emailedAt ? ` · ${l("slip terkirim", "slip emailed")}` : ""}
+                    </small>
+                    {p.emailError && <small className="error"> {p.emailError}</small>}
+                    {p.holdReason && (
+                      <small className={p.releasedAt ? "muted" : "error"} title={p.holdReason}>
+                        {" "}
+                        {p.releasedAt
+                          ? l("· ditahan, sudah dilepas", "· held, released")
+                          : l("· ditahan", "· on hold")}
+                      </small>
+                    )}
+                    {manage && run.state !== "cancel" && (
+                      <span className="slip-actions">
+                        {!p.holdReason && (run.state === "draft" || run.state === "done") && (
+                          <button type="button" className="link" onClick={() => slipAction(p.id, "hold")}>
+                            {l("Tahan gaji", "Hold salary")}
+                          </button>
+                        )}
+                        {p.holdReason && !p.releasedAt && (run.state === "draft" || run.state === "done") && (
+                          <button type="button" className="link" onClick={() => slipAction(p.id, "unhold")}>
+                            {l("Batal tahan", "Unhold")}
+                          </button>
+                        )}
+                        {p.holdReason && !p.releasedAt && (run.state === "done" || run.state === "paid") && (
+                          <button type="button" className="link" onClick={() => slipAction(p.id, "release")}>
+                            {l("Lepas & bayar", "Release & pay")}
+                          </button>
+                        )}
+                      </span>
+                    )}
+                  </td>
+                  <td>
+                    {p.ptkpStatus} ·{" "}
+                    {p.isFinal ? l("tahunan", "annual") : `${p.terCategory} ${Number(p.terRate ?? 0)}%`}
+                  </td>
+                  <td className="num">{Number(p.unpaidDays) || ""}</td>
+                  <td className="num">{n(p.earnings)}</td>
+                  <td className="num">{n(p.gross)}</td>
+                  <td className="num">{n(p.pph21)}</td>
+                  <td className="num">{n(p.kesEmployee)}</td>
+                  <td className="num">{n(p.tkEmployee)}</td>
+                  <td className="num">
+                    <strong>{n(p.net)}</strong>
+                  </td>
+                </tr>
+              ))}
+              {table.rows.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="muted">
+                    {run.payslips.length
+                      ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
+                      : l(
+                          "Tidak ada karyawan dengan kontrak berjalan pada periode ini.",
+                          "No employees with a running contract in this period.",
+                        )}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <TablePager view={table} />
+        {id && id !== "new" && <RelatedDocuments model="payroll_run" id={id} />}
       </div>
-      <TablePager view={table} />
-      {id && id !== "new" && <RelatedDocuments model="payroll_run" id={id} />}
-    </div>
+    </>
   );
 }

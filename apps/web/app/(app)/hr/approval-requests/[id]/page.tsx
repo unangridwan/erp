@@ -132,7 +132,7 @@ export default function ApprovalRequestPage() {
     : [request.category, ...categories];
 
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>
           {request.number ?? l("Draft", "Draft")} — {request.subject}
@@ -168,143 +168,146 @@ export default function ApprovalRequestPage() {
           </button>
         )}
       </header>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <p className="muted">
-        {request.category.name} · {l("Pemohon", "Requester")}: {request.requesterName ?? "—"}
-        {request.submittedAt && ` · ${l("diajukan", "submitted")} ${formatDate(request.submittedAt, locale)}`}
-      </p>
-      {editing ? (
-        <ApprovalRequestForm
-          categories={editableCategories}
-          requestId={request.id}
-          initial={{
-            categoryId: request.categoryId,
-            subject: request.subject,
-            date: request.date ?? "",
-            dateFrom: request.dateFrom ?? "",
-            dateTo: request.dateTo ?? "",
-            quantity: request.quantity ? String(Number(request.quantity)) : "",
-            amount: request.amount ? String(Number(request.amount)) : "",
-            reference: request.reference ?? "",
-            location: request.location ?? "",
-            contact: request.contact ?? "",
-            description: request.description ?? "",
-            attachmentName: request.attachmentName,
-          }}
-          onSaved={() => {
-            setEditing(false);
-            void load();
-          }}
-          onCancel={() => setEditing(false)}
-        />
-      ) : (
-        <dl className="details">
-          {(Object.keys(FIELD_LABEL) as FieldKey[])
-            .filter((k) => shown(k) && k !== "attachment")
-            .map((k) => (
-              <div key={k}>
-                <dt>{tx(FIELD_LABEL[k])}</dt>
-                <dd>{value(k) ?? "—"}</dd>
-              </div>
-            ))}
-          {(shown("attachment") || request.hasAttachment) && (
-            <div>
-              <dt>{tx(FIELD_LABEL.attachment)}</dt>
-              <dd>
-                {request.hasAttachment ? (
-                  <button
-                    type="button"
-                    className="link"
-                    onClick={() =>
-                      download(
-                        `/approval-requests/${request.id}/attachment`,
-                        request.attachmentName ?? "lampiran",
-                      ).catch((e: Error) => setError(e.message))
-                    }
-                  >
-                    {request.attachmentName ?? l("Unduh", "Download")}
-                  </button>
-                ) : (
-                  "—"
-                )}
-              </dd>
-            </div>
-          )}
-        </dl>
-      )}
-
-      {request.steps.length > 0 && (
-        <>
-          <h2>{l("Tahap persetujuan", "Approval steps")}</h2>
-          <p className="muted">
-            {request.category.approvalMode === "parallel"
-              ? l(
-                  "Paralel: penyetuju boleh memutuskan dalam urutan apa pun.",
-                  "Parallel: approvers may decide in any order.",
-                )
-              : l(
-                  "Berurutan: tahap berikutnya terbuka setelah tahap sebelumnya disetujui.",
-                  "Sequential: the next step opens once the previous one is approved.",
-                )}
-            {request.category.minApprovals > 0 &&
-              ` ${l(`Minimal ${request.category.minApprovals} persetujuan.`, `At least ${request.category.minApprovals} approvals.`)}`}
+      <div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
           </p>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>{l("Penyetuju", "Approver")}</th>
-                  <th>{l("Status", "Status")}</th>
-                  <th>{l("Diputuskan", "Decided")}</th>
-                  <th>{l("Catatan", "Note")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {request.steps.map((s) => (
-                  <tr key={s.id}>
-                    <td>{s.sequence}</td>
-                    <td>
-                      {s.approverName ?? l("HR", "HR")}
-                      {s.label && <span className="muted"> · {s.label}</span>}
-                      {!s.required && <span className="muted"> ({l("opsional", "optional")})</span>}
-                    </td>
-                    <td>{l(...STEP_STATE[s.state])}</td>
-                    <td>
-                      {s.decidedByName && (
-                        <>
-                          {s.decidedByName}
-                          {s.delegated && ` (${l("delegasi", "delegate")})`}
-                          {s.decidedAt && ` · ${formatDate(s.decidedAt, locale)}`}
-                        </>
-                      )}
-                    </td>
-                    <td>{s.note}</td>
+        )}
+        <p className="muted">
+          {request.category.name} · {l("Pemohon", "Requester")}: {request.requesterName ?? "—"}
+          {request.submittedAt &&
+            ` · ${l("diajukan", "submitted")} ${formatDate(request.submittedAt, locale)}`}
+        </p>
+        {editing ? (
+          <ApprovalRequestForm
+            categories={editableCategories}
+            requestId={request.id}
+            initial={{
+              categoryId: request.categoryId,
+              subject: request.subject,
+              date: request.date ?? "",
+              dateFrom: request.dateFrom ?? "",
+              dateTo: request.dateTo ?? "",
+              quantity: request.quantity ? String(Number(request.quantity)) : "",
+              amount: request.amount ? String(Number(request.amount)) : "",
+              reference: request.reference ?? "",
+              location: request.location ?? "",
+              contact: request.contact ?? "",
+              description: request.description ?? "",
+              attachmentName: request.attachmentName,
+            }}
+            onSaved={() => {
+              setEditing(false);
+              void load();
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        ) : (
+          <dl className="details">
+            {(Object.keys(FIELD_LABEL) as FieldKey[])
+              .filter((k) => shown(k) && k !== "attachment")
+              .map((k) => (
+                <div key={k}>
+                  <dt>{tx(FIELD_LABEL[k])}</dt>
+                  <dd>{value(k) ?? "—"}</dd>
+                </div>
+              ))}
+            {(shown("attachment") || request.hasAttachment) && (
+              <div>
+                <dt>{tx(FIELD_LABEL.attachment)}</dt>
+                <dd>
+                  {request.hasAttachment ? (
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() =>
+                        download(
+                          `/approval-requests/${request.id}/attachment`,
+                          request.attachmentName ?? "lampiran",
+                        ).catch((e: Error) => setError(e.message))
+                      }
+                    >
+                      {request.attachmentName ?? l("Unduh", "Download")}
+                    </button>
+                  ) : (
+                    "—"
+                  )}
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
+
+        {request.steps.length > 0 && (
+          <>
+            <h2>{l("Tahap persetujuan", "Approval steps")}</h2>
+            <p className="muted">
+              {request.category.approvalMode === "parallel"
+                ? l(
+                    "Paralel: penyetuju boleh memutuskan dalam urutan apa pun.",
+                    "Parallel: approvers may decide in any order.",
+                  )
+                : l(
+                    "Berurutan: tahap berikutnya terbuka setelah tahap sebelumnya disetujui.",
+                    "Sequential: the next step opens once the previous one is approved.",
+                  )}
+              {request.category.minApprovals > 0 &&
+                ` ${l(`Minimal ${request.category.minApprovals} persetujuan.`, `At least ${request.category.minApprovals} approvals.`)}`}
+            </p>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>{l("Penyetuju", "Approver")}</th>
+                    <th>{l("Status", "Status")}</th>
+                    <th>{l("Diputuskan", "Decided")}</th>
+                    <th>{l("Catatan", "Note")}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {request.steps.map((s) => (
+                    <tr key={s.id}>
+                      <td>{s.sequence}</td>
+                      <td>
+                        {s.approverName ?? l("HR", "HR")}
+                        {s.label && <span className="muted"> · {s.label}</span>}
+                        {!s.required && <span className="muted"> ({l("opsional", "optional")})</span>}
+                      </td>
+                      <td>{l(...STEP_STATE[s.state])}</td>
+                      <td>
+                        {s.decidedByName && (
+                          <>
+                            {s.decidedByName}
+                            {s.delegated && ` (${l("delegasi", "delegate")})`}
+                            {s.decidedAt && ` · ${formatDate(s.decidedAt, locale)}`}
+                          </>
+                        )}
+                      </td>
+                      <td>{s.note}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+        {request.can.decide && (
+          <div className="inline-panel">
+            <label className="field">
+              <span>{l("Catatan", "Note")}</span>
+              <input value={note} onChange={(e) => setNote(e.target.value)} />
+            </label>
+            <button type="button" className="primary" onClick={() => act("approve", { note: note || null })}>
+              {l("Setujui", "Approve")}
+            </button>
+            <button type="button" className="danger" onClick={() => act("refuse", { note: note || null })}>
+              {l("Tolak", "Refuse")}
+            </button>
           </div>
-        </>
-      )}
-      {request.can.decide && (
-        <div className="inline-panel">
-          <label className="field">
-            <span>{l("Catatan", "Note")}</span>
-            <input value={note} onChange={(e) => setNote(e.target.value)} />
-          </label>
-          <button type="button" className="primary" onClick={() => act("approve", { note: note || null })}>
-            {l("Setujui", "Approve")}
-          </button>
-          <button type="button" className="danger" onClick={() => act("refuse", { note: note || null })}>
-            {l("Tolak", "Refuse")}
-          </button>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </>
   );
 }

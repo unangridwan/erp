@@ -5,6 +5,27 @@ import { useEffect } from "react";
 /** Tabel yang bukan daftar data (input baris, matriks, laporan) tetap tabel di ponsel. */
 const SKIP = ["lines", "mpp-lines", "perm-table", "budget-grid", "attendance-matrix", "no-cards"];
 
+const headerText = (th: Element) =>
+  (th.getAttribute("aria-label") ?? th.textContent ?? "").replace(/[↑↓↕▲▼⇅]/g, "").trim();
+
+/** Isian di sel tabel tanpa label sendiri dinamai menurut judul kolomnya (pembaca layar). */
+function nameControls(table: HTMLTableElement) {
+  const head = table.tHead?.rows[table.tHead.rows.length - 1];
+  if (!head) return;
+  const controls = table.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+    "tbody :is(select, input, textarea):not([aria-label]):not([aria-labelledby])",
+  );
+  for (const control of controls) {
+    if (control.labels?.length) continue;
+    const cell = control.closest("td");
+    const name = cell && head.cells[cell.cellIndex] ? headerText(head.cells[cell.cellIndex]!) : "";
+    if (name) control.setAttribute("aria-label", name);
+  }
+}
+
+/** Wadah tabel yang bergulir ke samping. */
+const WRAPS = ".table-wrap, .table-scroll, .kanban";
+
 /**
  * Daftar sebagai kartu di layar sempit: setiap sel diberi `data-label` dari judul kolomnya dan tabel diberi kelas
  * `data-cards` (bukan `cards`: nama itu sudah dipakai grid kartu global sehingga tabel desktop ikut rusak); CSS
@@ -15,18 +36,30 @@ export function useCardTables() {
   useEffect(() => {
     const el = document.body;
     let frame = 0;
+    // Tabel lebih lebar dari wadahnya: beri petunjuk masih ada kolom di kanan, dan bisa digulir dengan papan ketik.
+    const hint = (wrap: Element) => {
+      const rest = wrap.scrollWidth - wrap.clientWidth;
+      const scrolls = rest > 4 && getComputedStyle(wrap).overflowX !== "visible";
+      wrap.classList.toggle("more-right", scrolls && wrap.scrollLeft < rest - 4);
+      if (scrolls && !wrap.hasAttribute("tabindex")) wrap.setAttribute("tabindex", "0");
+    };
+    const hintAll = () => {
+      for (const wrap of el.querySelectorAll(WRAPS)) hint(wrap);
+    };
+    const onScroll = (e: Event) => {
+      if (e.target instanceof Element && e.target.matches(WRAPS)) hint(e.target);
+    };
     const label = () => {
       frame = 0;
       for (const table of el.querySelectorAll<HTMLTableElement>("table")) {
+        nameControls(table);
         if (SKIP.some((c) => table.classList.contains(c))) continue;
         const headRow = table.tHead?.rows[table.tHead.rows.length - 1];
         if (!headRow) continue;
         const headers: string[] = [];
         for (const th of headRow.cells) {
           // Judul kolom tanpa ikon urut (↕ ▲ ▼).
-          const text = (th.getAttribute("aria-label") ?? th.textContent ?? "")
-            .replace(/[↑↓↕▲▼⇅]/g, "")
-            .trim();
+          const text = headerText(th);
           for (let i = 0; i < th.colSpan; i++) headers.push(text);
         }
         if (headers.length < 3) continue;
@@ -56,6 +89,7 @@ export function useCardTables() {
             }
           }
       }
+      hintAll();
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(label);
@@ -63,7 +97,11 @@ export function useCardTables() {
     schedule();
     const observer = new MutationObserver(schedule);
     observer.observe(el, { childList: true, subtree: true });
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    window.addEventListener("resize", schedule);
     return () => {
+      document.removeEventListener("scroll", onScroll, { capture: true });
+      window.removeEventListener("resize", schedule);
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };

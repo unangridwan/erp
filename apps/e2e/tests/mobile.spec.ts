@@ -24,7 +24,15 @@ test("ponsel: halaman utama tidak meluap", async ({ page, tenant, problems }) =>
   void s;
 
   await signIn(page, tenant);
-  for (const path of ["/", "/sales/orders", "/pos", `/pos/register/${session.id}`, "/dms", "/me/work"]) {
+  for (const path of [
+    "/",
+    "/sales/orders",
+    "/pos",
+    `/pos/register/${session.id}`,
+    "/dms",
+    "/payroll/settings",
+    "/me/work",
+  ]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     expect(await overflowX(page), `${path} meluap`).toBeLessThanOrEqual(1);

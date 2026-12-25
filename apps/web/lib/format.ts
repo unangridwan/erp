@@ -45,3 +45,29 @@ export function parseNumberInput(raw: string, locale: Locale = "id"): string {
   if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(v)) return v.replace(/\./g, "");
   return v;
 }
+
+/**
+ * Nilai kanonik ("1234567.50") → tampilan isian angka ("1.234.567,5"). Angka di bawah 10.000 tanpa pemisah agar tahun dan
+ * kode pendek tidak berubah bentuk; hasilnya selalu bisa dibaca balik oleh `parseNumberInput`.
+ */
+export function groupDigits(value: string, locale: Locale): string {
+  const m = /^(-?)0*(\d+)(?:\.(\d*))?$/.exec(value);
+  if (!m) return value;
+  const [, sign, int, frac = ""] = m;
+  const decimals = frac.replace(/0+$/, "");
+  const sep = locale === "id" ? "." : ",";
+  const whole = int!.length > 4 ? int!.replace(/\B(?=(\d{3})+$)/g, sep) : int!;
+  return `${sign}${whole}${decimals ? `${locale === "id" ? "," : "."}${decimals}` : ""}`;
+}
+
+/**
+ * Suntingan pertama pada angka berpemisah ribuan. Pemisah di bagian yang tidak disunting dilepas agar tidak salah dibaca
+ * ("100.000" ditambah "0" bukan "100.0000"); teks yang baru diketik atau ditempel dibiarkan apa adanya.
+ * `from` = awal seleksi sebelum suntingan, `caret` = posisi kursor sesudahnya.
+ */
+export function editGrouped(text: string, from: number, caret: number, locale: Locale) {
+  const strip = (part: string) => part.replace(locale === "id" ? /\./g : /,/g, "");
+  const start = Math.min(from, caret);
+  const head = strip(text.slice(0, start)) + text.slice(start, caret);
+  return { text: head + strip(text.slice(caret)), caret: head.length };
+}

@@ -115,154 +115,158 @@ export default function AccountingSettingsPage() {
   if (settings === undefined) return <p className="muted">{error ?? l("Memuat…", "Loading…")}</p>;
 
   return (
-    <div className="panel narrow">
-      <h1>{l("Pengaturan akuntansi", "Accounting settings")}</h1>
-      {settings === null ? (
-        <div className="stack">
-          <p>
-            {l(
-              "Akuntansi belum disiapkan untuk perusahaan ini.",
-              "Accounting is not set up for this company yet.",
-            )}
+    <>
+      <header className="toolbar">
+        <h1>{l("Pengaturan akuntansi", "Accounting settings")}</h1>
+      </header>
+      <div className="panel narrow">
+        {settings === null ? (
+          <div className="stack">
+            <p>
+              {l(
+                "Akuntansi belum disiapkan untuk perusahaan ini.",
+                "Accounting is not set up for this company yet.",
+              )}
+            </p>
+            <button className="primary" onClick={install}>
+              {l("Pasang bagan akun standar Indonesia", "Install the standard Indonesian chart of accounts")}
+            </button>
+          </div>
+        ) : (
+          <form className="stack" onSubmit={save}>
+            <label className="field">
+              <span>{l("Kunci periode sampai tanggal", "Lock entries up to")}</span>
+              <input type="date" value={lockDate} onChange={(e) => setLockDate(e.target.value)} />
+            </label>
+            <p className="muted">
+              {l(
+                "Entri bertanggal pada atau sebelum tanggal ini tidak bisa diposting (tutup buku).",
+                "Entries dated on or before this date cannot be posted (period close).",
+              )}
+            </p>
+            <label className="field">
+              <span>{l("Batas persetujuan PO", "Purchase approval limit")}</span>
+              <NumberInput
+                className="num"
+                inputMode="decimal"
+                value={approval}
+                onChange={(e) => setApproval(e.target.value)}
+              />
+            </label>
+            <p className="muted">
+              {l(
+                "Batas default: PO dengan total di atas nilai ini (mata uang perusahaan) harus disetujui pengguna dengan hak menyetujui pembelian. Kosong = tanpa persetujuan. Batas per peran/pengguna dan alur bertingkat diatur di Pengaturan › Aturan Persetujuan.",
+                "Default limit: purchase orders above this total (company currency) need approval by a user with the purchase approval right. Empty = no approval. Per-role/user limits and tiered flows are set in Settings › Approval Rules.",
+              )}
+            </p>
+            <label className="field">
+              <span>{l("Akun pendapatan diterima di muka", "Deferred revenue account")}</span>
+              <select value={deferredRevenue} onChange={(e) => setDeferredRevenue(e.target.value)}>
+                <option value="">—</option>
+                {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.code} {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>{l("Akun biaya dibayar di muka", "Prepaid expense account")}</span>
+              <select value={deferredExpense} onChange={(e) => setDeferredExpense(e.target.value)}>
+                <option value="">—</option>
+                {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.code} {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="muted">
+              {l(
+                "Baris faktur/tagihan yang diberi periode penangguhan dicatat ke akun ini saat diposting, lalu diakui prorata per bulan.",
+                "Invoice/bill lines with a deferral period are booked to these accounts on posting, then recognized pro rata each month.",
+              )}
+            </p>
+            <label className="field">
+              <span>{l("Akun barang dalam proses (WIP)", "Work-in-progress account")}</span>
+              <select value={wip} onChange={(e) => setWip(e.target.value)}>
+                <option value="">—</option>
+                {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.code} {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>
+                {l("Akun biaya konversi produksi dibebankan", "Applied production conversion cost account")}
+              </span>
+              <select value={absorption} onChange={(e) => setAbsorption(e.target.value)}>
+                <option value="">—</option>
+                {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.code} {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="muted">
+              {l(
+                "Order produksi: bahan keluar ke WIP, biaya tenaga kerja & overhead (jam × tarif stasiun kerja) dibebankan ke WIP lewat akun biaya konversi, lalu barang jadi masuk persediaan sebesar total biaya.",
+                "Production orders: components move into WIP, labor & overhead (hours × work center rate) are applied to WIP via the conversion cost account, then finished goods enter inventory at total cost.",
+              )}
+            </p>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={costCenterRequired}
+                onChange={(e) => setCostCenterRequired(e.target.checked)}
+              />
+              {l(
+                "Cost center wajib untuk baris akun beban (operasional & penyusutan)",
+                "Require a cost center on expense account lines (operating & depreciation)",
+              )}
+            </label>
+            <p className="muted">
+              {l(
+                "Entri tidak bisa diposting bila baris beban tanpa cost center. Isi cost center di baris, atau atur cost center bawaan di akun, departemen, karyawan, aset, dan kendaraan agar terisi otomatis.",
+                "Entries cannot be posted while an expense line has no cost center. Fill it on the line, or set default cost centers on accounts, departments, employees, assets, and vehicles so it is filled automatically.",
+              )}
+            </p>
+            <button className="primary">{l("Simpan", "Save")}</button>
+          </form>
+        )}
+        {settings !== null && (
+          <section className="stack close-year">
+            <h2>{l("Tutup buku akhir tahun", "Year-end closing")}</h2>
+            <p className="muted">
+              {l(
+                "Membuat entri penutup yang memindahkan saldo pendapatan & beban ke Saldo Laba, lalu mengunci periode sampai akhir tahun fiskal.",
+                "Creates a closing entry moving income & expense balances to Retained Earnings, then locks the period up to fiscal year end.",
+              )}
+            </p>
+            <label className="field">
+              <span>{l("Tahun fiskal (tahun berakhirnya)", "Fiscal year (ending year)")}</span>
+              <NumberInput
+                min={2000}
+                max={2100}
+                value={fiscalYear}
+                onChange={(e) => setFiscalYear(e.target.value)}
+              />
+            </label>
+            <button className="danger" onClick={closeYear}>
+              {l("Tutup buku", "Close year")}
+            </button>
+          </section>
+        )}
+        {notice && <p className="notice">{notice}</p>}
+        {error && (
+          <p className="error" role="alert">
+            {error}
           </p>
-          <button className="primary" onClick={install}>
-            {l("Pasang bagan akun standar Indonesia", "Install the standard Indonesian chart of accounts")}
-          </button>
-        </div>
-      ) : (
-        <form className="stack" onSubmit={save}>
-          <label className="field">
-            <span>{l("Kunci periode sampai tanggal", "Lock entries up to")}</span>
-            <input type="date" value={lockDate} onChange={(e) => setLockDate(e.target.value)} />
-          </label>
-          <p className="muted">
-            {l(
-              "Entri bertanggal pada atau sebelum tanggal ini tidak bisa diposting (tutup buku).",
-              "Entries dated on or before this date cannot be posted (period close).",
-            )}
-          </p>
-          <label className="field">
-            <span>{l("Batas persetujuan PO", "Purchase approval limit")}</span>
-            <NumberInput
-              className="num"
-              inputMode="decimal"
-              value={approval}
-              onChange={(e) => setApproval(e.target.value)}
-            />
-          </label>
-          <p className="muted">
-            {l(
-              "Batas default: PO dengan total di atas nilai ini (mata uang perusahaan) harus disetujui user ber-hak purchase.approve. Kosong = tanpa persetujuan. Batas per peran/pengguna dan alur bertingkat diatur di Pengaturan › Aturan Persetujuan.",
-              "Default limit: purchase orders above this total (company currency) need approval by a user with purchase.approve. Empty = no approval. Per-role/user limits and tiered flows are set in Settings › Approval Rules.",
-            )}
-          </p>
-          <label className="field">
-            <span>{l("Akun pendapatan diterima di muka", "Deferred revenue account")}</span>
-            <select value={deferredRevenue} onChange={(e) => setDeferredRevenue(e.target.value)}>
-              <option value="">—</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code} {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>{l("Akun biaya dibayar di muka", "Prepaid expense account")}</span>
-            <select value={deferredExpense} onChange={(e) => setDeferredExpense(e.target.value)}>
-              <option value="">—</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code} {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="muted">
-            {l(
-              "Baris faktur/tagihan yang diberi periode penangguhan dicatat ke akun ini saat diposting, lalu diakui prorata per bulan.",
-              "Invoice/bill lines with a deferral period are booked to these accounts on posting, then recognized pro rata each month.",
-            )}
-          </p>
-          <label className="field">
-            <span>{l("Akun barang dalam proses (WIP)", "Work-in-progress account")}</span>
-            <select value={wip} onChange={(e) => setWip(e.target.value)}>
-              <option value="">—</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code} {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>
-              {l("Akun biaya konversi produksi dibebankan", "Applied production conversion cost account")}
-            </span>
-            <select value={absorption} onChange={(e) => setAbsorption(e.target.value)}>
-              <option value="">—</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code} {a.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="muted">
-            {l(
-              "Order produksi: bahan keluar ke WIP, biaya tenaga kerja & overhead (jam × tarif stasiun kerja) dibebankan ke WIP lewat akun biaya konversi, lalu barang jadi masuk persediaan sebesar total biaya.",
-              "Production orders: components move into WIP, labor & overhead (hours × work center rate) are applied to WIP via the conversion cost account, then finished goods enter inventory at total cost.",
-            )}
-          </p>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={costCenterRequired}
-              onChange={(e) => setCostCenterRequired(e.target.checked)}
-            />
-            {l(
-              "Cost center wajib untuk baris akun beban (operasional & penyusutan)",
-              "Require a cost center on expense account lines (operating & depreciation)",
-            )}
-          </label>
-          <p className="muted">
-            {l(
-              "Entri tidak bisa diposting bila baris beban tanpa cost center. Isi cost center di baris, atau atur cost center bawaan di akun, departemen, karyawan, aset, dan kendaraan agar terisi otomatis.",
-              "Entries cannot be posted while an expense line has no cost center. Fill it on the line, or set default cost centers on accounts, departments, employees, assets, and vehicles so it is filled automatically.",
-            )}
-          </p>
-          <button className="primary">{l("Simpan", "Save")}</button>
-        </form>
-      )}
-      {settings !== null && (
-        <section className="stack close-year">
-          <h2>{l("Tutup buku akhir tahun", "Year-end closing")}</h2>
-          <p className="muted">
-            {l(
-              "Membuat entri penutup yang memindahkan saldo pendapatan & beban ke Saldo Laba, lalu mengunci periode sampai akhir tahun fiskal.",
-              "Creates a closing entry moving income & expense balances to Retained Earnings, then locks the period up to fiscal year end.",
-            )}
-          </p>
-          <label className="field">
-            <span>{l("Tahun fiskal (tahun berakhirnya)", "Fiscal year (ending year)")}</span>
-            <NumberInput
-              min={2000}
-              max={2100}
-              value={fiscalYear}
-              onChange={(e) => setFiscalYear(e.target.value)}
-            />
-          </label>
-          <button className="danger" onClick={closeYear}>
-            {l("Tutup buku", "Close year")}
-          </button>
-        </section>
-      )}
-      {notice && <p className="notice">{notice}</p>}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-    </div>
+        )}
+      </div>
+    </>
   );
 }

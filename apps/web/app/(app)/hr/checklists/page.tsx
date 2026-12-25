@@ -75,73 +75,75 @@ export default function ChecklistsPage() {
     initialFilters: { state: { kind: "enum", values: ["open"] } },
   });
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>{l("Checklist Onboarding & Offboarding", "Onboarding & Offboarding")}</h1>
         <Link href="/hr/checklist-templates">{l("Template", "Templates")}</Link>
       </header>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <TableTools view={table} />
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <SortTh view={table} col="employee">
-                {l("Karyawan", "Employee")}
-              </SortTh>
-              <SortTh view={table} col="name">
-                {l("Checklist", "Checklist")}
-              </SortTh>
-              <SortTh view={table} col="kind">
-                {l("Jenis", "Kind")}
-              </SortTh>
-              <SortTh view={table} col="baseDate">
-                {l("Tanggal acuan", "Base date")}
-              </SortTh>
-              <SortTh view={table} col="progress">
-                {l("Progres", "Progress")}
-              </SortTh>
-            </tr>
-          </thead>
-          <tbody>
-            {table.rows.map((r) => (
-              <tr key={r.id}>
-                <td>
-                  <Link href={`/employees/${r.employeeId}`}>{r.employeeName}</Link>
-                </td>
-                <td>
-                  <Link href={`/hr/checklists/${r.id}`}>{r.name}</Link>
-                </td>
-                <td>{r.kind === "onboarding" ? "Onboarding" : "Offboarding"}</td>
-                <td>{formatDate(r.baseDate, locale)}</td>
-                <td>
-                  <progress max={r.tasks} value={r.done} /> {r.done}/{r.tasks}
-                  {r.overdue > 0 && (
-                    <span className="error">
-                      {" "}
-                      · {r.overdue} {l("lewat tenggat", "overdue")}
-                    </span>
-                  )}
-                </td>
-              </tr>
-            ))}
-            {rows && table.rows.length === 0 && (
+      <div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <TableTools view={table} />
+        <div className="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={5} className="muted">
-                  {rows.length
-                    ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
-                    : l("Tidak ada checklist.", "No checklists.")}
-                </td>
+                <SortTh view={table} col="employee">
+                  {l("Karyawan", "Employee")}
+                </SortTh>
+                <SortTh view={table} col="name">
+                  {l("Checklist", "Checklist")}
+                </SortTh>
+                <SortTh view={table} col="kind">
+                  {l("Jenis", "Kind")}
+                </SortTh>
+                <SortTh view={table} col="baseDate">
+                  {l("Tanggal acuan", "Base date")}
+                </SortTh>
+                <SortTh view={table} col="progress">
+                  {l("Progres", "Progress")}
+                </SortTh>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {table.rows.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    <Link href={`/employees/${r.employeeId}`}>{r.employeeName}</Link>
+                  </td>
+                  <td>
+                    <Link href={`/hr/checklists/${r.id}`}>{r.name}</Link>
+                  </td>
+                  <td>{r.kind === "onboarding" ? "Onboarding" : "Offboarding"}</td>
+                  <td>{formatDate(r.baseDate, locale)}</td>
+                  <td>
+                    <progress max={r.tasks} value={r.done} /> {r.done}/{r.tasks}
+                    {r.overdue > 0 && (
+                      <span className="error">
+                        {" "}
+                        · {r.overdue} {l("lewat tenggat", "overdue")}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {rows && table.rows.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="muted">
+                    {rows.length
+                      ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
+                      : l("Tidak ada checklist.", "No checklists.")}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <TablePager view={table} />
       </div>
-      <TablePager view={table} />
-    </div>
+    </>
   );
 }

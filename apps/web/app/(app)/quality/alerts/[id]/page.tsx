@@ -116,8 +116,9 @@ export default function QualityAlertPage() {
       <header className="toolbar control-panel">
         <div className="cp-left">
           <nav className="breadcrumb">
-            <Link href="/quality/alerts">{l("Ketidaksesuaian (NCR)", "Non-conformances (NCR)")}</Link> /{" "}
-            {meta?.name ?? l("Baru", "New")}
+            <Link href="/quality/alerts">{l("Ketidaksesuaian (NCR)", "Non-conformances (NCR)")}</Link>
+            <span>/</span>
+            <h1>{meta?.name ?? l("Baru", "New")}</h1>
           </nav>
           {!isNew && <QualityBadge state={f.state} />}
         </div>

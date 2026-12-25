@@ -68,190 +68,192 @@ export default function RecruitmentReportPage() {
   const max = Math.max(1, ...(r?.funnel.map((f) => f.count) ?? [1]));
 
   return (
-    <div className="stack-wide">
-      <section className="panel">
-        <header className="toolbar">
-          <h1>{l("Laporan Rekrutmen & Turnover", "Recruitment & Turnover Report")}</h1>
-          <label className="field">
-            <span>{l("Dari", "From")}</span>
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          </label>
-          <label className="field">
-            <span>{l("Sampai", "To")}</span>
-            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-          </label>
-        </header>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        {r && (
-          <>
-            <ul className="grid">
-              <li className="card">
-                <span>{l("Rata-rata time-to-fill", "Avg. time to fill")}</span>
-                <strong>{days(r.avgTimeToFill)}</strong>
-              </li>
-              <li className="card">
-                <span>{l("Rata-rata time-to-hire", "Avg. time to hire")}</span>
-                <strong>{days(r.avgTimeToHire)}</strong>
-              </li>
-              <li className="card">
-                <span>{l("Lowongan", "Openings")}</span>
-                <strong>{r.openings.length}</strong>
-              </li>
-              <li className="card">
-                <span>{l("Karyawan keluar", "Leavers")}</span>
-                <strong>{x?.leavers ?? "—"}</strong>
-              </li>
-            </ul>
-            <div className="split">
-              <section>
-                <h2>{l("Funnel pelamar", "Applicant funnel")}</h2>
-                <ul className="funnel">
-                  {r.funnel.map((f) => (
-                    <li key={f.stage}>
-                      <span>{tx(APPLICANT_STAGE_LABEL[f.stage]!)}</span>
-                      <span className="bar" style={{ width: `${(f.count / max) * 100}%` }} />
-                      <strong>{f.count}</strong>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-              <section>
-                <h2>{l("Sumber pelamar", "Applicant sources")}</h2>
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>{l("Sumber", "Source")}</th>
-                        <th className="num">{l("Pelamar", "Applicants")}</th>
-                        <th className="num">{l("Diterima", "Hired")}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {r.sources.map((s) => (
-                        <tr key={s.key}>
-                          <td>{SOURCE[s.key] ? l(...SOURCE[s.key]!) : s.key}</td>
-                          <td className="num">{s.count}</td>
-                          <td className="num">{s.hired}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <h2>{l("Alasan penolakan", "Refusal reasons")}</h2>
-                <div className="table-scroll">
-                  <table>
-                    <tbody>
-                      {r.refuseReasons.map((s) => (
-                        <tr key={s.key}>
-                          <td>{s.key}</td>
-                          <td className="num">{s.count}</td>
-                        </tr>
-                      ))}
-                      {!r.refuseReasons.length && (
+    <>
+      <header className="toolbar">
+        <h1>{l("Laporan Rekrutmen & Turnover", "Recruitment & Turnover Report")}</h1>
+        <label className="field">
+          <span>{l("Dari", "From")}</span>
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>{l("Sampai", "To")}</span>
+          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        </label>
+      </header>
+      <div className="stack-wide">
+        <section>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {r && (
+            <>
+              <ul className="grid">
+                <li className="card">
+                  <span>{l("Rata-rata time-to-fill", "Avg. time to fill")}</span>
+                  <strong>{days(r.avgTimeToFill)}</strong>
+                </li>
+                <li className="card">
+                  <span>{l("Rata-rata time-to-hire", "Avg. time to hire")}</span>
+                  <strong>{days(r.avgTimeToHire)}</strong>
+                </li>
+                <li className="card">
+                  <span>{l("Lowongan", "Openings")}</span>
+                  <strong>{r.openings.length}</strong>
+                </li>
+                <li className="card">
+                  <span>{l("Karyawan keluar", "Leavers")}</span>
+                  <strong>{x?.leavers ?? "—"}</strong>
+                </li>
+              </ul>
+              <div className="split">
+                <section>
+                  <h2>{l("Funnel pelamar", "Applicant funnel")}</h2>
+                  <ul className="funnel">
+                    {r.funnel.map((f) => (
+                      <li key={f.stage}>
+                        <span>{tx(APPLICANT_STAGE_LABEL[f.stage]!)}</span>
+                        <span className="bar" style={{ width: `${(f.count / max) * 100}%` }} />
+                        <strong>{f.count}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+                <section>
+                  <h2>{l("Sumber pelamar", "Applicant sources")}</h2>
+                  <div className="table-scroll">
+                    <table>
+                      <thead>
                         <tr>
-                          <td className="muted">—</td>
+                          <th>{l("Sumber", "Source")}</th>
+                          <th className="num">{l("Pelamar", "Applicants")}</th>
+                          <th className="num">{l("Diterima", "Hired")}</th>
                         </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            </div>
-            <h2>{l("Lowongan", "Openings")}</h2>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>{l("Lowongan", "Opening")}</th>
-                    <th className="num">{l("Pelamar", "Applicants")}</th>
-                    <th className="num">{l("Diterima / kuota", "Hired / quota")}</th>
-                    <th className="num">{l("Time-to-fill", "Time to fill")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {r.openings.map((o) => (
-                    <tr key={o.id}>
-                      <td>
-                        <Link href={`/job-openings/${o.id}`}>{o.name}</Link>
-                      </td>
-                      <td className="num">{o.applicants}</td>
-                      <td className="num">
-                        {o.hired} / {o.quota}
-                      </td>
-                      <td className="num">
-                        {o.filled
-                          ? days(o.daysToFill)
-                          : l(`terbuka ${o.daysOpen} hari`, `open ${o.daysOpen} days`)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </section>
-      {x && (
-        <section className="panel">
-          <h2>{l("Alasan karyawan keluar", "Reasons for leaving")}</h2>
-          <div className="split">
-            <div className="table-scroll">
-              <table>
-                <tbody>
-                  {x.reasons.map((r) => (
-                    <tr key={r.key}>
-                      <td>
-                        {RESIGN_REASON_LABEL[r.key]
-                          ? l(...RESIGN_REASON_LABEL[r.key]!)
-                          : l("Belum diisi", "Not set")}
-                      </td>
-                      <td className="num">{r.count}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div>
-              <h3>
-                {l("Exit interview", "Exit interviews")} ({x.interviews.count})
-              </h3>
-              <div className="table-scroll">
+                      </thead>
+                      <tbody>
+                        {r.sources.map((s) => (
+                          <tr key={s.key}>
+                            <td>{SOURCE[s.key] ? l(...SOURCE[s.key]!) : s.key}</td>
+                            <td className="num">{s.count}</td>
+                            <td className="num">{s.hired}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <h2>{l("Alasan penolakan", "Refusal reasons")}</h2>
+                  <div className="table-scroll">
+                    <table>
+                      <tbody>
+                        {r.refuseReasons.map((s) => (
+                          <tr key={s.key}>
+                            <td>{s.key}</td>
+                            <td className="num">{s.count}</td>
+                          </tr>
+                        ))}
+                        {!r.refuseReasons.length && (
+                          <tr>
+                            <td className="muted">—</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              </div>
+              <h2>{l("Lowongan", "Openings")}</h2>
+              <div className="table-wrap">
                 <table>
+                  <thead>
+                    <tr>
+                      <th>{l("Lowongan", "Opening")}</th>
+                      <th className="num">{l("Pelamar", "Applicants")}</th>
+                      <th className="num">{l("Diterima / kuota", "Hired / quota")}</th>
+                      <th className="num">{l("Time-to-fill", "Time to fill")}</th>
+                    </tr>
+                  </thead>
                   <tbody>
-                    {x.interviews.reasons.map((r) => (
-                      <tr key={r.key}>
-                        <td>{EXIT_REASON_LABEL[r.key] ? l(...EXIT_REASON_LABEL[r.key]!) : r.key}</td>
-                        <td className="num">{r.count}</td>
+                    {r.openings.map((o) => (
+                      <tr key={o.id}>
+                        <td>
+                          <Link href={`/job-openings/${o.id}`}>{o.name}</Link>
+                        </td>
+                        <td className="num">{o.applicants}</td>
+                        <td className="num">
+                          {o.hired} / {o.quota}
+                        </td>
+                        <td className="num">
+                          {o.filled
+                            ? days(o.daysToFill)
+                            : l(`terbuka ${o.daysOpen} hari`, `open ${o.daysOpen} days`)}
+                        </td>
                       </tr>
                     ))}
-                    {EXIT_QUESTIONS.map((q) => {
-                      const s = x.interviews.scores.find((v) => v.key === q.key);
-                      return (
-                        <tr key={q.key}>
-                          <td className="muted">{l(q.label[0], q.label[1])}</td>
-                          <td className="num">{s?.average ?? "—"} / 5</td>
-                        </tr>
-                      );
-                    })}
-                    <tr>
-                      <td className="muted">{l("Mau bergabung kembali", "Would rejoin")}</td>
-                      <td className="num">{x.interviews.wouldRejoin ?? "—"}%</td>
-                    </tr>
-                    <tr>
-                      <td className="muted">{l("Merekomendasikan perusahaan", "Would recommend")}</td>
-                      <td className="num">{x.interviews.wouldRecommend ?? "—"}%</td>
-                    </tr>
                   </tbody>
                 </table>
               </div>
-            </div>
-          </div>
+            </>
+          )}
         </section>
-      )}
-    </div>
+        {x && (
+          <section className="panel">
+            <h2>{l("Alasan karyawan keluar", "Reasons for leaving")}</h2>
+            <div className="split">
+              <div className="table-scroll">
+                <table>
+                  <tbody>
+                    {x.reasons.map((r) => (
+                      <tr key={r.key}>
+                        <td>
+                          {RESIGN_REASON_LABEL[r.key]
+                            ? l(...RESIGN_REASON_LABEL[r.key]!)
+                            : l("Belum diisi", "Not set")}
+                        </td>
+                        <td className="num">{r.count}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div>
+                <h3>
+                  {l("Exit interview", "Exit interviews")} ({x.interviews.count})
+                </h3>
+                <div className="table-scroll">
+                  <table>
+                    <tbody>
+                      {x.interviews.reasons.map((r) => (
+                        <tr key={r.key}>
+                          <td>{EXIT_REASON_LABEL[r.key] ? l(...EXIT_REASON_LABEL[r.key]!) : r.key}</td>
+                          <td className="num">{r.count}</td>
+                        </tr>
+                      ))}
+                      {EXIT_QUESTIONS.map((q) => {
+                        const s = x.interviews.scores.find((v) => v.key === q.key);
+                        return (
+                          <tr key={q.key}>
+                            <td className="muted">{l(q.label[0], q.label[1])}</td>
+                            <td className="num">{s?.average ?? "—"} / 5</td>
+                          </tr>
+                        );
+                      })}
+                      <tr>
+                        <td className="muted">{l("Mau bergabung kembali", "Would rejoin")}</td>
+                        <td className="num">{x.interviews.wouldRejoin ?? "—"}%</td>
+                      </tr>
+                      <tr>
+                        <td className="muted">{l("Merekomendasikan perusahaan", "Would recommend")}</td>
+                        <td className="num">{x.interviews.wouldRecommend ?? "—"}%</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
+    </>
   );
 }

@@ -220,7 +220,11 @@ export default function CustomFieldsPage() {
           storageKey="custom-fields"
           rowKey={(r) => r.id}
           tools={
-            <select value={model} onChange={(e) => setModel(e.target.value as CustomFieldModel | "")}>
+            <select
+              aria-label={l("Data", "Record")}
+              value={model}
+              onChange={(e) => setModel(e.target.value as CustomFieldModel | "")}
+            >
               <option value="">{l("Semua data", "All records")}</option>
               {MODELS.map((m) => (
                 <option key={m} value={m}>

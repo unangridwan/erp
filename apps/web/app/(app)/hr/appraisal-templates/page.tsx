@@ -85,7 +85,7 @@ export default function AppraisalTemplatesPage() {
   };
 
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>{l("Template KPI", "KPI Templates")}</h1>
         {!edit && (
@@ -94,157 +94,159 @@ export default function AppraisalTemplatesPage() {
           </button>
         )}
       </header>
-      <p className="muted">
-        {l(
-          "Skor akhir = rata-rata tertimbang skor 1–5 per indikator. Tanpa template, dipakai KPI bawaan (target, kualitas, kerja sama, disiplin).",
-          "Final score = weighted average of 1–5 scores. Without a template the built-in KPIs are used.",
-        )}
-      </p>
-      {error && (
-        <p className="error" role="alert">
-          {error}
+      <div className="panel">
+        <p className="muted">
+          {l(
+            "Skor akhir = rata-rata tertimbang skor 1–5 per indikator. Tanpa template, dipakai KPI bawaan (target, kualitas, kerja sama, disiplin).",
+            "Final score = weighted average of 1–5 scores. Without a template the built-in KPIs are used.",
+          )}
         </p>
-      )}
-      {edit ? (
-        <div className="stack">
-          <div className="inline-panel">
-            <label className="field">
-              <span>{l("Nama", "Name")}</span>
-              <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
-            </label>
-            <label className="field">
-              <span>{l("Jabatan (kosong = umum)", "Job (empty = general)")}</span>
-              <RefSelect
-                name="jobId"
-                resource="job-positions"
-                display="name"
-                value={edit.jobId ?? ""}
-                onChange={(v) => setEdit({ ...edit, jobId: v || null })}
-              />
-            </label>
-          </div>
-          <div className="table-scroll">
-            <table className="lines">
-              <thead>
-                <tr>
-                  <th>{l("Indikator", "Indicator")}</th>
-                  <th>{l("Keterangan", "Description")}</th>
-                  <th className="num">{l("Bobot", "Weight")}</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {edit.items.map((x, i) => (
-                  <tr key={i}>
-                    <td>
-                      <input
-                        aria-label={l("Indikator", "Indicator")}
-                        value={x.name}
-                        onChange={(e) => setItem(i, { name: e.target.value })}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        value={x.description ?? ""}
-                        onChange={(e) => setItem(i, { description: e.target.value || null })}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        className="num"
-                        type="number"
-                        aria-label={l("Bobot", "Weight")}
-                        value={x.weight}
-                        onChange={(e) => setItem(i, { weight: Number(e.target.value) })}
-                      />
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        aria-label="Hapus baris / Remove"
-                        className="link"
-                        onClick={() => setEdit({ ...edit, items: edit.items.filter((_, j) => j !== i) })}
-                      >
-                        ✕
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                <tr>
-                  <td colSpan={2} className="muted">
-                    {l("Total bobot", "Total weight")}
-                  </td>
-                  <td className="num">{total}</td>
-                  <td />
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div className="form-actions">
-            <button
-              type="button"
-              className="link"
-              onClick={() =>
-                setEdit({ ...edit, items: [...edit.items, { name: "", description: null, weight: 10 }] })
-              }
-            >
-              + {l("Tambah indikator", "Add indicator")}
-            </button>
-            <button type="button" className="primary" onClick={save}>
-              {l("Simpan", "Save")}
-            </button>
-            <button type="button" className="link" onClick={() => setEdit(null)}>
-              {l("Batal", "Cancel")}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <>
-          <TableTools view={table} />
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <SortTh view={table} col="name">
-                    {l("Nama", "Name")}
-                  </SortTh>
-                  <SortTh view={table} col="job">
-                    {l("Jabatan", "Job")}
-                  </SortTh>
-                  <SortTh view={table} col="items">
-                    {l("Indikator", "Indicators")}
-                  </SortTh>
-                </tr>
-              </thead>
-              <tbody>
-                {table.rows.map((t) => (
-                  <tr key={t.id}>
-                    <td>
-                      <button type="button" className="link" onClick={() => setEdit(t)}>
-                        {t.name}
-                      </button>
-                    </td>
-                    <td>{t.jobName ?? l("(umum)", "(general)")}</td>
-                    <td>
-                      {t.items.length} {l("indikator", "indicators")}
-                    </td>
-                  </tr>
-                ))}
-                {table.rows.length === 0 && (
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {edit ? (
+          <div className="stack">
+            <div className="inline-panel">
+              <label className="field">
+                <span>{l("Nama", "Name")}</span>
+                <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
+              </label>
+              <label className="field">
+                <span>{l("Jabatan (kosong = umum)", "Job (empty = general)")}</span>
+                <RefSelect
+                  name="jobId"
+                  resource="job-positions"
+                  display="name"
+                  value={edit.jobId ?? ""}
+                  onChange={(v) => setEdit({ ...edit, jobId: v || null })}
+                />
+              </label>
+            </div>
+            <div className="table-scroll">
+              <table className="lines">
+                <thead>
                   <tr>
-                    <td colSpan={3} className="muted">
-                      {templates.length
-                        ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
-                        : l("Belum ada template.", "No templates yet.")}
-                    </td>
+                    <th>{l("Indikator", "Indicator")}</th>
+                    <th>{l("Keterangan", "Description")}</th>
+                    <th className="num">{l("Bobot", "Weight")}</th>
+                    <th />
                   </tr>
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {edit.items.map((x, i) => (
+                    <tr key={i}>
+                      <td>
+                        <input
+                          aria-label={l("Indikator", "Indicator")}
+                          value={x.name}
+                          onChange={(e) => setItem(i, { name: e.target.value })}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          value={x.description ?? ""}
+                          onChange={(e) => setItem(i, { description: e.target.value || null })}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          className="num"
+                          type="number"
+                          aria-label={l("Bobot", "Weight")}
+                          value={x.weight}
+                          onChange={(e) => setItem(i, { weight: Number(e.target.value) })}
+                        />
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          aria-label="Hapus baris / Remove"
+                          className="link"
+                          onClick={() => setEdit({ ...edit, items: edit.items.filter((_, j) => j !== i) })}
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <td colSpan={2} className="muted">
+                      {l("Total bobot", "Total weight")}
+                    </td>
+                    <td className="num">{total}</td>
+                    <td />
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="link"
+                onClick={() =>
+                  setEdit({ ...edit, items: [...edit.items, { name: "", description: null, weight: 10 }] })
+                }
+              >
+                + {l("Tambah indikator", "Add indicator")}
+              </button>
+              <button type="button" className="primary" onClick={save}>
+                {l("Simpan", "Save")}
+              </button>
+              <button type="button" className="link" onClick={() => setEdit(null)}>
+                {l("Batal", "Cancel")}
+              </button>
+            </div>
           </div>
-          <TablePager view={table} />
-        </>
-      )}
-    </div>
+        ) : (
+          <>
+            <TableTools view={table} />
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <SortTh view={table} col="name">
+                      {l("Nama", "Name")}
+                    </SortTh>
+                    <SortTh view={table} col="job">
+                      {l("Jabatan", "Job")}
+                    </SortTh>
+                    <SortTh view={table} col="items">
+                      {l("Indikator", "Indicators")}
+                    </SortTh>
+                  </tr>
+                </thead>
+                <tbody>
+                  {table.rows.map((t) => (
+                    <tr key={t.id}>
+                      <td>
+                        <button type="button" className="link" onClick={() => setEdit(t)}>
+                          {t.name}
+                        </button>
+                      </td>
+                      <td>{t.jobName ?? l("(umum)", "(general)")}</td>
+                      <td>
+                        {t.items.length} {l("indikator", "indicators")}
+                      </td>
+                    </tr>
+                  ))}
+                  {table.rows.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="muted">
+                        {templates.length
+                          ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
+                          : l("Belum ada template.", "No templates yet.")}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <TablePager view={table} />
+          </>
+        )}
+      </div>
+    </>
   );
 }

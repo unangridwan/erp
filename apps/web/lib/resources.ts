@@ -1358,7 +1358,7 @@ export const canDelete = (permissions: string[], resource: Resource) =>
 export const canExport = (permissions: string[], resource: Resource) =>
   canPath(permissions, `${resource.permission}.read`, `/${resource.path}/export`);
 
-const ACCOUNT_TYPES: [string, Text][] = [
+export const ACCOUNT_TYPES: [string, Text][] = [
   ["asset_receivable", L("Piutang", "Receivable")],
   ["asset_cash", L("Kas & bank", "Bank & cash")],
   ["asset_current", L("Aset lancar", "Current assets")],

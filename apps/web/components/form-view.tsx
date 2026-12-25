@@ -343,6 +343,7 @@ export function FieldInput({
           valueKey={field.valueKey}
           value={str}
           required={field.required}
+          ariaLabel={tx(field.label)}
           onChange={onChange}
         />
       );

@@ -77,67 +77,71 @@ export default function FxSourcesPage() {
 
   if (!form) return <p className="muted">{error ?? l("Memuat…", "Loading…")}</p>;
   return (
-    <form className="panel narrow stack" onSubmit={save}>
-      <h1>{l("Sumber Kurs Otomatis", "Automatic Exchange Rates")}</h1>
-      <p className="muted">
-        {l(
-          "Kurs referensi Bank Sentral Eropa (lewat API Frankfurter) disimpan sebagai Kurs Harian (IDR per 1 unit). Untuk pajak (kurs KMK) tetap isi manual — Kemenkeu tidak menyediakan API resmi.",
-          "European Central Bank reference rates (via the Frankfurter API) are stored as daily rates (IDR per unit). For tax purposes (KMK rates) enter them manually — the Ministry of Finance offers no official API.",
-        )}
-      </p>
-      {error && (
-        <p className="error" role="alert">
-          {error}
+    <>
+      <header className="toolbar form-toolbar">
+        <h1>{l("Sumber Kurs Otomatis", "Automatic Exchange Rates")}</h1>
+      </header>
+      <form id="page-form" className="panel narrow stack" onSubmit={save}>
+        <p className="muted">
+          {l(
+            "Kurs referensi Bank Sentral Eropa (lewat API Frankfurter) disimpan sebagai Kurs Harian (IDR per 1 unit). Untuk pajak (kurs KMK) tetap isi manual — Kemenkeu tidak menyediakan API resmi.",
+            "European Central Bank reference rates (via the Frankfurter API) are stored as daily rates (IDR per unit). For tax purposes (KMK rates) enter them manually — the Ministry of Finance offers no official API.",
+          )}
         </p>
-      )}
-      {notice && <p className="notice">{notice}</p>}
-      <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }} disabled={!writable}>
-        <label className="field">
-          <span>{l("Sumber", "Source")}</span>
-          <select
-            value={form.source}
-            onChange={(e) => setForm({ ...form, source: e.target.value as Settings["source"] })}
-          >
-            <option value="manual">{l("Manual", "Manual")}</option>
-            <option value="frankfurter">
-              {l("Kurs referensi ECB (Frankfurter)", "ECB reference rates (Frankfurter)")}
-            </option>
-          </select>
-        </label>
-        <label className="field">
-          <span>{l("Mata uang (pisahkan dengan koma)", "Currencies (comma separated)")}</span>
-          <input
-            value={currencies}
-            onChange={(e) => setCurrencies(e.target.value)}
-            placeholder="USD, EUR, SGD"
-          />
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={form.daily}
-            onChange={(e) => setForm({ ...form, daily: e.target.checked })}
-          />
-          {l("Ambil otomatis setiap hari", "Fetch automatically every day")}
-        </label>
-        <button className="primary">{l("Simpan", "Save")}</button>
-      </fieldset>
-      {form.source !== "manual" && writable && (
-        <div className="inline-panel">
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {notice && <p className="notice">{notice}</p>}
+        <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }} disabled={!writable}>
           <label className="field">
-            <span>{l("Tanggal (kosong = terbaru)", "Date (empty = latest)")}</span>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <span>{l("Sumber", "Source")}</span>
+            <select
+              value={form.source}
+              onChange={(e) => setForm({ ...form, source: e.target.value as Settings["source"] })}
+            >
+              <option value="manual">{l("Manual", "Manual")}</option>
+              <option value="frankfurter">
+                {l("Kurs referensi ECB (Frankfurter)", "ECB reference rates (Frankfurter)")}
+              </option>
+            </select>
           </label>
-          <button type="button" onClick={fetchNow}>
-            {l("Ambil kurs sekarang", "Fetch rates now")}
-          </button>
-        </div>
-      )}
-      <p className="muted small">
-        {form.lastFetchAt &&
-          `${l("Terakhir diambil", "Last fetched")}: ${new Date(form.lastFetchAt).toLocaleString(locale === "id" ? "id-ID" : "en-GB")}`}
-        {form.lastError && <span className="error"> · {form.lastError}</span>}
-      </p>
-    </form>
+          <label className="field">
+            <span>{l("Mata uang (pisahkan dengan koma)", "Currencies (comma separated)")}</span>
+            <input
+              value={currencies}
+              onChange={(e) => setCurrencies(e.target.value)}
+              placeholder="USD, EUR, SGD"
+            />
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={form.daily}
+              onChange={(e) => setForm({ ...form, daily: e.target.checked })}
+            />
+            {l("Ambil otomatis setiap hari", "Fetch automatically every day")}
+          </label>
+          <button className="primary">{l("Simpan", "Save")}</button>
+        </fieldset>
+        {form.source !== "manual" && writable && (
+          <div className="inline-panel">
+            <label className="field">
+              <span>{l("Tanggal (kosong = terbaru)", "Date (empty = latest)")}</span>
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </label>
+            <button type="button" onClick={fetchNow}>
+              {l("Ambil kurs sekarang", "Fetch rates now")}
+            </button>
+          </div>
+        )}
+        <p className="muted small">
+          {form.lastFetchAt &&
+            `${l("Terakhir diambil", "Last fetched")}: ${new Date(form.lastFetchAt).toLocaleString(locale === "id" ? "id-ID" : "en-GB")}`}
+          {form.lastError && <span className="error"> · {form.lastError}</span>}
+        </p>
+      </form>
+    </>
   );
 }

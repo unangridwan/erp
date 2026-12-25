@@ -76,9 +76,11 @@ export default function RoleFormPage() {
   return (
     <>
       <header className="toolbar">
-        <h1>
-          <Link href="/settings/roles">{l("Peran", "Roles")}</Link> / {isNew ? l("Baru", "New") : form.name}
-        </h1>
+        <nav className="breadcrumb">
+          <Link href="/settings/roles">{l("Peran", "Roles")}</Link>
+          <span>/</span>
+          <h1>{isNew ? l("Baru", "New") : form.name}</h1>
+        </nav>
         {!locked && (
           <button type="button" className="primary" onClick={save}>
             {l("Simpan", "Save")}

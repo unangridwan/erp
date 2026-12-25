@@ -558,7 +558,7 @@ export function GoalTree({ path, allowCreate }: { path: string; allowCreate: boo
 
 // ---- Who's Off ----
 
-export function WhosOffPanel() {
+export function WhosOffPanel({ page }: { page?: boolean }) {
   const { l, locale } = useI18n();
   const [from, setFrom] = useState(today());
   const [data, setData] = useState<{
@@ -577,35 +577,42 @@ export function WhosOffPanel() {
       setData({ items: [] }),
     );
   }, [from]);
+  const Title = page ? "h1" : "h2";
+  const head = (
+    <header className="toolbar">
+      <Title>{l("Siapa yang cuti (2 minggu)", "Who's off (2 weeks)")}</Title>
+      <input
+        type="date"
+        aria-label={l("Mulai", "From")}
+        value={from}
+        onChange={(e) => setFrom(e.target.value)}
+      />
+    </header>
+  );
   return (
-    <section className="panel">
-      <header className="toolbar">
-        <h2>{l("Siapa yang cuti (2 minggu)", "Who's off (2 weeks)")}</h2>
-        <input
-          type="date"
-          aria-label={l("Mulai", "From")}
-          value={from}
-          onChange={(e) => setFrom(e.target.value)}
-        />
-      </header>
-      <ul className="whos-off">
-        {data?.items.map((i) => (
-          <li key={i.id}>
-            <strong>{i.employeeName}</strong>
-            <small className="muted"> {i.departmentName ?? ""}</small>
-            <span>
-              {formatDate(i.dateFrom, locale)}
-              {i.dateTo !== i.dateFrom ? ` – ${formatDate(i.dateTo, locale)}` : ""}
-              {i.halfDay ? ` (${l("½ hari", "½ day")})` : ""}
-              {i.leaveType ? ` · ${i.leaveType}` : ""}
-            </span>
-          </li>
-        ))}
-        {data && !data.items.length && (
-          <li className="muted">{l("Tidak ada yang cuti.", "Nobody is off.")}</li>
-        )}
-      </ul>
-    </section>
+    <>
+      {page && head}
+      <section className="panel">
+        {!page && head}
+        <ul className="whos-off">
+          {data?.items.map((i) => (
+            <li key={i.id}>
+              <strong>{i.employeeName}</strong>
+              <small className="muted"> {i.departmentName ?? ""}</small>
+              <span>
+                {formatDate(i.dateFrom, locale)}
+                {i.dateTo !== i.dateFrom ? ` – ${formatDate(i.dateTo, locale)}` : ""}
+                {i.halfDay ? ` (${l("½ hari", "½ day")})` : ""}
+                {i.leaveType ? ` · ${i.leaveType}` : ""}
+              </span>
+            </li>
+          ))}
+          {data && !data.items.length && (
+            <li className="muted">{l("Tidak ada yang cuti.", "Nobody is off.")}</li>
+          )}
+        </ul>
+      </section>
+    </>
   );
 }
 

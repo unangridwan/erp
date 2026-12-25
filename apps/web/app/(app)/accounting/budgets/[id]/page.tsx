@@ -130,227 +130,233 @@ export default function BudgetPage() {
     setLines((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
   return (
-    <div className="stack-wide">
-      <form className="panel" onSubmit={save}>
-        <header className="toolbar">
-          <h1>{isNew ? l("Anggaran baru", "New budget") : header.name}</h1>
-          {editable && <button className="primary">{l("Simpan", "Save")}</button>}
-        </header>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        {source === "manpower" && (
-          <p className="muted">
-            <span className="pill ok">{l("Dikelola MPP", "Managed by MPP")}</span>{" "}
-            {l(
-              "Anggaran ini dibangun otomatis dari Man Power Planning yang disetujui (beban gaji & BPJS). Ubah lewat ",
-              "This budget is built automatically from approved Manpower Planning (salary & BPJS expense). Change it via ",
-            )}
-            <Link href="/hr/manpower-plans">Man Power Planning</Link>.
-          </p>
-        )}
-        <fieldset disabled={!editable} className="fields">
-          <label className="field">
-            <span>{l("Nama *", "Name *")}</span>
-            <input
-              required
-              value={header.name}
-              onChange={(e) => setHeader((h) => ({ ...h, name: e.target.value }))}
-            />
-          </label>
-          <label className="field">
-            <span>{l("Dari", "From")}</span>
-            <input
-              type="date"
-              required
-              value={header.dateFrom}
-              onChange={(e) => setHeader((h) => ({ ...h, dateFrom: e.target.value }))}
-            />
-          </label>
-          <label className="field">
-            <span>{l("Sampai", "To")}</span>
-            <input
-              type="date"
-              required
-              value={header.dateTo}
-              onChange={(e) => setHeader((h) => ({ ...h, dateTo: e.target.value }))}
-            />
-          </label>
-        </fieldset>
-        <h2>{l("Baris anggaran", "Budget lines")}</h2>
-        <div className="table-scroll">
-          <table className="lines">
-            <thead>
-              <tr>
-                <th>{l("Akun pendapatan/beban", "Income/expense account")}</th>
-                {costCenters.length > 0 && <th>{l("Cost center", "Cost center")}</th>}
-                <th className="num">{l("Jumlah", "Amount")}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((x, i) => (
-                <tr key={i}>
-                  <td>
-                    <select
-                      disabled={!editable}
-                      value={x.accountId}
-                      onChange={(e) => setLine(i, { accountId: e.target.value })}
-                    >
-                      <option value="">—</option>
-                      {accounts.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.code} {a.name}
-                        </option>
-                      ))}
-                    </select>
-                    {fieldErrors[`lines.${i}.accountId`] && (
-                      <small className="error">{fieldErrors[`lines.${i}.accountId`]}</small>
-                    )}
-                  </td>
-                  {costCenters.length > 0 && (
-                    <td>
-                      <select
-                        disabled={!editable}
-                        aria-label={l("Cost center", "Cost center")}
-                        value={x.costCenterId ?? ""}
-                        onChange={(e) => setLine(i, { costCenterId: e.target.value || null })}
-                      >
-                        <option value="">{l("Semua", "All")}</option>
-                        {costCenters.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.code} {c.name}
-                          </option>
-                        ))}
-                      </select>
-                      {fieldErrors[`lines.${i}.costCenterId`] && (
-                        <small className="error">{fieldErrors[`lines.${i}.costCenterId`]}</small>
-                      )}
-                    </td>
-                  )}
-                  <td>
-                    <NumberInput
-                      disabled={!editable}
-                      className="num"
-                      inputMode="decimal"
-                      value={x.amount}
-                      onChange={(e) => setLine(i, { amount: e.target.value })}
-                    />
-                  </td>
-                  <td>
-                    {editable && (
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={() => setLines((r) => r.filter((_, j) => j !== i))}
-                        aria-label={l("Hapus baris", "Remove line")}
-                      >
-                        ✕
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+    <>
+      <header className="toolbar form-toolbar">
+        <h1>{isNew ? l("Anggaran baru", "New budget") : header.name}</h1>
         {editable && (
-          <button
-            type="button"
-            className="link"
-            onClick={() => setLines((r) => [...r, { accountId: "", amount: "" }])}
-          >
-            + {l("Tambah baris", "Add line")}
+          <button form="page-form" className="primary">
+            {l("Simpan", "Save")}
           </button>
         )}
-      </form>
-
-      {report && (
-        <section className="panel report">
-          <header className="toolbar">
-            <h2>{l("Anggaran vs realisasi", "Budget vs actual")}</h2>
-            <button
-              onClick={() =>
-                download(`/reports/budget/export?budgetId=${id}`, "anggaran.xlsx").catch((e: Error) =>
-                  setError(e.message),
-                )
-              }
-            >
-              {l("Ekspor Excel", "Export Excel")}
-            </button>
-          </header>
+      </header>
+      <div className="stack-wide">
+        <form id="page-form" className="panel" onSubmit={save}>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {source === "manpower" && (
+            <p className="muted">
+              <span className="pill ok">{l("Dikelola MPP", "Managed by MPP")}</span>{" "}
+              {l(
+                "Anggaran ini dibangun otomatis dari Man Power Planning yang disetujui (beban gaji & BPJS). Ubah lewat ",
+                "This budget is built automatically from approved Manpower Planning (salary & BPJS expense). Change it via ",
+              )}
+              <Link href="/hr/manpower-plans">Man Power Planning</Link>.
+            </p>
+          )}
+          <fieldset disabled={!editable} className="fields">
+            <label className="field">
+              <span>{l("Nama *", "Name *")}</span>
+              <input
+                required
+                value={header.name}
+                onChange={(e) => setHeader((h) => ({ ...h, name: e.target.value }))}
+              />
+            </label>
+            <label className="field">
+              <span>{l("Dari", "From")}</span>
+              <input
+                type="date"
+                required
+                value={header.dateFrom}
+                onChange={(e) => setHeader((h) => ({ ...h, dateFrom: e.target.value }))}
+              />
+            </label>
+            <label className="field">
+              <span>{l("Sampai", "To")}</span>
+              <input
+                type="date"
+                required
+                value={header.dateTo}
+                onChange={(e) => setHeader((h) => ({ ...h, dateTo: e.target.value }))}
+              />
+            </label>
+          </fieldset>
+          <h2>{l("Baris anggaran", "Budget lines")}</h2>
           <div className="table-scroll">
-            <table>
+            <table className="lines">
               <thead>
                 <tr>
-                  <th>{l("Akun", "Account")}</th>
-                  <th className="num">{l("Anggaran", "Budget")}</th>
-                  <th className="num">{l("Realisasi", "Actual")}</th>
-                  <th className="num">{l("Selisih", "Variance")}</th>
-                  <th className="num">{l("Capaian", "Achieved")}</th>
+                  <th>{l("Akun pendapatan/beban", "Income/expense account")}</th>
+                  {costCenters.length > 0 && <th>{l("Cost center", "Cost center")}</th>}
+                  <th className="num">{l("Jumlah", "Amount")}</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
-                {report.lines.map((x) => (
-                  <tr key={x.id}>
+                {lines.map((x, i) => (
+                  <tr key={i}>
                     <td>
-                      <span className="muted">{x.code}</span> {x.name}
-                      {x.costCenterId && <span className="muted"> · {centerName(x.costCenterId)}</span>}
+                      <select
+                        disabled={!editable}
+                        value={x.accountId}
+                        onChange={(e) => setLine(i, { accountId: e.target.value })}
+                      >
+                        <option value="">—</option>
+                        {accounts.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.code} {a.name}
+                          </option>
+                        ))}
+                      </select>
+                      {fieldErrors[`lines.${i}.accountId`] && (
+                        <small className="error">{fieldErrors[`lines.${i}.accountId`]}</small>
+                      )}
                     </td>
-                    <td className="num">{m(x.budget)}</td>
-                    <td className="num">
-                      <DrillAmount
-                        value={m(x.actual)}
-                        onDrill={
-                          companyId
-                            ? () =>
-                                setDrill({
-                                  title: `${x.code} ${x.name}`,
-                                  params: {
-                                    companyIds: companyId,
-                                    accountId: x.accountId,
-                                    dateFrom: header.dateFrom,
-                                    dateTo: header.dateTo,
-                                    basis: "range",
-                                    excludeClosing: true,
-                                    businessUnitId: x.businessUnitId,
-                                    branchId: x.branchId,
-                                    costCenterId: x.costCenterId,
-                                  },
-                                })
-                            : undefined
-                        }
+                    {costCenters.length > 0 && (
+                      <td>
+                        <select
+                          disabled={!editable}
+                          aria-label={l("Cost center", "Cost center")}
+                          value={x.costCenterId ?? ""}
+                          onChange={(e) => setLine(i, { costCenterId: e.target.value || null })}
+                        >
+                          <option value="">{l("Semua", "All")}</option>
+                          {costCenters.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.code} {c.name}
+                            </option>
+                          ))}
+                        </select>
+                        {fieldErrors[`lines.${i}.costCenterId`] && (
+                          <small className="error">{fieldErrors[`lines.${i}.costCenterId`]}</small>
+                        )}
+                      </td>
+                    )}
+                    <td>
+                      <NumberInput
+                        disabled={!editable}
+                        className="num"
+                        inputMode="decimal"
+                        value={x.amount}
+                        onChange={(e) => setLine(i, { amount: e.target.value })}
                       />
                     </td>
-                    <td
-                      className={`num ${(x.kind === "income" ? Number(x.variance) < 0 : Number(x.variance) > 0) ? "error" : ""}`}
-                    >
-                      {m(x.variance)}
-                    </td>
-                    <td className="num">{x.achievement === null ? "—" : `${x.achievement}%`}</td>
-                  </tr>
-                ))}
-                {(["income", "expense"] as const).map((k) => (
-                  <tr key={k} className="grand">
                     <td>
-                      {k === "income"
-                        ? l("Total pendapatan", "Total income")
-                        : l("Total beban", "Total expenses")}
+                      {editable && (
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() => setLines((r) => r.filter((_, j) => j !== i))}
+                          aria-label={l("Hapus baris", "Remove line")}
+                        >
+                          ✕
+                        </button>
+                      )}
                     </td>
-                    <td className="num">{m(report.totals[k].budget)}</td>
-                    <td className="num">{m(report.totals[k].actual)}</td>
-                    <td className="num">{m(report.totals[k].variance)}</td>
-                    <td />
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </section>
-      )}
-      <DrilldownPanel request={drill} onClose={() => setDrill(null)} />
-    </div>
+          {editable && (
+            <button
+              type="button"
+              className="link"
+              onClick={() => setLines((r) => [...r, { accountId: "", amount: "" }])}
+            >
+              + {l("Tambah baris", "Add line")}
+            </button>
+          )}
+        </form>
+
+        {report && (
+          <section className="panel report">
+            <header className="toolbar">
+              <h2>{l("Anggaran vs realisasi", "Budget vs actual")}</h2>
+              <button
+                onClick={() =>
+                  download(`/reports/budget/export?budgetId=${id}`, "anggaran.xlsx").catch((e: Error) =>
+                    setError(e.message),
+                  )
+                }
+              >
+                {l("Ekspor Excel", "Export Excel")}
+              </button>
+            </header>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{l("Akun", "Account")}</th>
+                    <th className="num">{l("Anggaran", "Budget")}</th>
+                    <th className="num">{l("Realisasi", "Actual")}</th>
+                    <th className="num">{l("Selisih", "Variance")}</th>
+                    <th className="num">{l("Capaian", "Achieved")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.lines.map((x) => (
+                    <tr key={x.id}>
+                      <td>
+                        <span className="muted">{x.code}</span> {x.name}
+                        {x.costCenterId && <span className="muted"> · {centerName(x.costCenterId)}</span>}
+                      </td>
+                      <td className="num">{m(x.budget)}</td>
+                      <td className="num">
+                        <DrillAmount
+                          value={m(x.actual)}
+                          onDrill={
+                            companyId
+                              ? () =>
+                                  setDrill({
+                                    title: `${x.code} ${x.name}`,
+                                    params: {
+                                      companyIds: companyId,
+                                      accountId: x.accountId,
+                                      dateFrom: header.dateFrom,
+                                      dateTo: header.dateTo,
+                                      basis: "range",
+                                      excludeClosing: true,
+                                      businessUnitId: x.businessUnitId,
+                                      branchId: x.branchId,
+                                      costCenterId: x.costCenterId,
+                                    },
+                                  })
+                              : undefined
+                          }
+                        />
+                      </td>
+                      <td
+                        className={`num ${(x.kind === "income" ? Number(x.variance) < 0 : Number(x.variance) > 0) ? "error" : ""}`}
+                      >
+                        {m(x.variance)}
+                      </td>
+                      <td className="num">{x.achievement === null ? "—" : `${x.achievement}%`}</td>
+                    </tr>
+                  ))}
+                  {(["income", "expense"] as const).map((k) => (
+                    <tr key={k} className="grand">
+                      <td>
+                        {k === "income"
+                          ? l("Total pendapatan", "Total income")
+                          : l("Total beban", "Total expenses")}
+                      </td>
+                      <td className="num">{m(report.totals[k].budget)}</td>
+                      <td className="num">{m(report.totals[k].actual)}</td>
+                      <td className="num">{m(report.totals[k].variance)}</td>
+                      <td />
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+        <DrilldownPanel request={drill} onClose={() => setDrill(null)} />
+      </div>
+    </>
   );
 }

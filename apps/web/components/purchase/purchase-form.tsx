@@ -332,597 +332,598 @@ export function PurchaseForm({ id }: { id: string }) {
   const currency = (editable && preview?.currencyCode) || order?.currencyCode || "";
 
   return (
-    <div className="form-layout">
-      <div className="stack-wide">
-        <form className="panel" onSubmit={onSubmit}>
-          <header className="toolbar">
-            <Crumb
-              to={
-                (order?.state === "purchase"
-                  ? ["/purchase/orders", l("Pesanan Pembelian", "Purchase Orders")]
-                  : ["/purchase/rfq", l("Permintaan Penawaran", "RFQs")]) as [string, string]
+    <>
+      <header className="toolbar form-toolbar">
+        <Crumb
+          to={
+            (order?.state === "purchase"
+              ? ["/purchase/orders", l("Pesanan Pembelian", "Purchase Orders")]
+              : ["/purchase/rfq", l("Permintaan Penawaran", "RFQs")]) as [string, string]
+          }
+        />
+        <h1>{order?.name ?? l("RFQ baru", "New RFQ")}</h1>
+        {order && (
+          <span className={`badge state-${order.state}`}>{tx(PURCHASE_STATE_LABEL[order.state]!)}</span>
+        )}
+        {confirmed && order && (
+          <>
+            <span className="badge">{tx(RECEIPT_STATUS_LABEL[order.receiptStatus]!)}</span>
+            <span className={`badge state-${order.billStatus}`}>
+              {tx(INVOICE_STATUS_LABEL[order.billStatus]!)}
+            </span>
+          </>
+        )}
+        {editable && (
+          <button form="page-form" className="primary" disabled={busy}>
+            {l("Simpan", "Save")}
+          </button>
+        )}
+        {order && editable && (
+          <>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                const to = prompt(
+                  l("Kirim ke email (kosong = email pemasok)", "Send to email (empty = vendor email)"),
+                  "",
+                );
+                if (to !== null) void action("send", { to: to || null });
+              }}
+            >
+              {l("Kirim RFQ", "Send RFQ")}
+            </button>
+            <button type="button" className="primary" disabled={busy} onClick={() => action("confirm")}>
+              {l("Konfirmasi pesanan", "Confirm order")}
+            </button>
+          </>
+        )}
+        {order?.state === "to_approve" && order.approval?.canApprove && (
+          <button type="button" className="primary" disabled={busy} onClick={() => action("approve")}>
+            {l("Setujui", "Approve")}
+          </button>
+        )}
+        {order && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              run(() =>
+                download(`/purchase-orders/${order.id}/pdf`, `${order.name.replace(/[^\w.-]+/g, "_")}.pdf`),
+              )
+            }
+          >
+            PDF
+          </button>
+        )}
+        {confirmed && order?.billStatus === "to_invoice" && can(me.permissions, "accounting.write") && (
+          <button type="button" className="primary" disabled={busy} onClick={bill}>
+            {l("Buat tagihan", "Create bill")}
+          </button>
+        )}
+        {order && order.state !== "cancel" && can(me.permissions, "purchase.write") && (
+          <button
+            type="button"
+            className="danger"
+            disabled={busy}
+            onClick={async () =>
+              (await ask(l("Batalkan pesanan ini?", "Cancel this order?"))) && action("cancel")
+            }
+          >
+            {l("Batalkan", "Cancel")}
+          </button>
+        )}
+        {order?.state === "cancel" && can(me.permissions, "purchase.write") && (
+          <button type="button" disabled={busy} onClick={() => action("draft")}>
+            {l("Jadikan RFQ", "Set to RFQ")}
+          </button>
+        )}
+        {order &&
+          (order.state === "draft" || order.state === "cancel") &&
+          can(me.permissions, "purchase.write") && (
+            <button
+              type="button"
+              className="link"
+              onClick={() =>
+                run(async () => {
+                  if (!(await ask(l("Hapus pesanan ini?", "Delete this order?")))) return;
+                  await api(`/purchase-orders/${order.id}`, { method: "DELETE" });
+                  router.replace("/purchase/rfq");
+                })
               }
-            />
-            <h1>{order?.name ?? l("RFQ baru", "New RFQ")}</h1>
-            {order && (
-              <span className={`badge state-${order.state}`}>{tx(PURCHASE_STATE_LABEL[order.state]!)}</span>
-            )}
-            {confirmed && order && (
-              <>
-                <span className="badge">{tx(RECEIPT_STATUS_LABEL[order.receiptStatus]!)}</span>
-                <span className={`badge state-${order.billStatus}`}>
-                  {tx(INVOICE_STATUS_LABEL[order.billStatus]!)}
-                </span>
-              </>
-            )}
-            {editable && (
-              <button className="primary" disabled={busy}>
-                {l("Simpan", "Save")}
-              </button>
-            )}
-            {order && editable && (
-              <>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    const to = prompt(
-                      l("Kirim ke email (kosong = email pemasok)", "Send to email (empty = vendor email)"),
-                      "",
-                    );
-                    if (to !== null) void action("send", { to: to || null });
-                  }}
-                >
-                  {l("Kirim RFQ", "Send RFQ")}
-                </button>
-                <button type="button" className="primary" disabled={busy} onClick={() => action("confirm")}>
-                  {l("Konfirmasi pesanan", "Confirm order")}
-                </button>
-              </>
-            )}
-            {order?.state === "to_approve" && order.approval?.canApprove && (
-              <button type="button" className="primary" disabled={busy} onClick={() => action("approve")}>
-                {l("Setujui", "Approve")}
-              </button>
-            )}
-            {order && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() =>
-                  run(() =>
-                    download(
-                      `/purchase-orders/${order.id}/pdf`,
-                      `${order.name.replace(/[^\w.-]+/g, "_")}.pdf`,
-                    ),
-                  )
-                }
-              >
-                PDF
-              </button>
-            )}
-            {confirmed && order?.billStatus === "to_invoice" && can(me.permissions, "accounting.write") && (
-              <button type="button" className="primary" disabled={busy} onClick={bill}>
-                {l("Buat tagihan", "Create bill")}
-              </button>
-            )}
-            {order && order.state !== "cancel" && can(me.permissions, "purchase.write") && (
-              <button
-                type="button"
-                className="danger"
-                disabled={busy}
-                onClick={async () =>
-                  (await ask(l("Batalkan pesanan ini?", "Cancel this order?"))) && action("cancel")
-                }
-              >
-                {l("Batalkan", "Cancel")}
-              </button>
-            )}
-            {order?.state === "cancel" && can(me.permissions, "purchase.write") && (
-              <button type="button" disabled={busy} onClick={() => action("draft")}>
-                {l("Jadikan RFQ", "Set to RFQ")}
-              </button>
-            )}
-            {order &&
-              (order.state === "draft" || order.state === "cancel") &&
-              can(me.permissions, "purchase.write") && (
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() =>
-                    run(async () => {
-                      if (!(await ask(l("Hapus pesanan ini?", "Delete this order?")))) return;
-                      await api(`/purchase-orders/${order.id}`, { method: "DELETE" });
-                      router.replace("/purchase/rfq");
-                    })
-                  }
-                >
-                  {l("Hapus", "Delete")}
-                </button>
-              )}
-          </header>
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
+            >
+              {l("Hapus", "Delete")}
+            </button>
           )}
-          {order?.icSaleOrderId && (
-            <p className="notice">
-              {l(
-                "Terhubung dengan pesanan penjualan di perusahaan grup; fakturnya otomatis menjadi draft tagihan PO ini.",
-                "Linked to a sales order in a group company; its invoices automatically become draft bills for this PO.",
-              )}
-            </p>
-          )}
-          {(order?.contract || (editable && preview?.contractId)) && (
-            <p className="muted">
-              {l("Kontrak pembelian", "Purchase contract")}:{" "}
-              {order?.contract ? (
-                <Link href={`/purchase/contracts/${order.contract.id}`}>{order.contract.name}</Link>
-              ) : (
-                (contracts.find((c) => c.id === preview?.contractId)?.name ?? "—")
-              )}
-              {editable &&
-                !header.contractId &&
-                preview?.contractId &&
-                ` — ${l("harga kontrak dipakai otomatis", "contract prices applied automatically")}`}
-            </p>
-          )}
-          {order && order.contractWarnings.length > 0 && order.state !== "cancel" && (
-            <div className="error" role="alert">
-              <strong>
-                {order.state === "purchase"
-                  ? l("Dikonfirmasi di luar kontrak:", "Confirmed outside the contract:")
-                  : l(
-                      "Di luar kontrak — konfirmasi PO ini butuh persetujuan:",
-                      "Outside the contract — confirming this PO requires approval:",
-                    )}
-              </strong>
-              <ul>
-                {order.contractWarnings.map((w) => (
-                  <li key={w}>{w}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {order?.state === "to_approve" && (
-            <div className="notice">
-              {order.approval && order.approval.levels > 0 ? (
-                <>
-                  {l("Menunggu persetujuan", "Waiting for approval")} — {l("tahap", "step")}{" "}
-                  {order.approval.step}/{order.approval.levels}
-                  <ol className="approval-steps">
-                    {order.approval.steps.map((s) => (
-                      <li key={s.step} className={s.step === order.approval!.step ? "current" : ""}>
-                        {s.label ? `${s.label} — ` : ""}
-                        {s.approver}
-                        {s.step < order.approval!.step ? " ✓" : ""}
-                      </li>
-                    ))}
-                  </ol>
-                </>
-              ) : (
-                l(
-                  "Total pesanan melebihi batas wewenang pembuat; menunggu persetujuan.",
-                  "The order total exceeds the creator's approval limit; waiting for approval.",
-                )
-              )}
-            </div>
-          )}
-
-          <fieldset className="fields" disabled={!editable}>
-            <label className="field">
-              <span>{l("Pemasok *", "Vendor *")}</span>
-              <RefSelect
-                name="partnerId"
-                resource="partners"
-                display="name"
-                required
-                value={header.partnerId}
-                onChange={(v) => setHeader((h) => ({ ...h, partnerId: v }))}
-              />
-              {err("partnerId")}
-            </label>
-            <label className="field">
-              <span>{l("Ref. pemasok (no. penawaran)", "Vendor reference")}</span>
-              <input
-                value={header.partnerRef}
-                onChange={(e) => setHeader((h) => ({ ...h, partnerRef: e.target.value }))}
-              />
-            </label>
-            <label className="field">
-              <span>{l("Tanggal pesanan *", "Order date *")}</span>
-              <input
-                type="date"
-                required
-                value={header.dateOrder}
-                onChange={(e) => setHeader((h) => ({ ...h, dateOrder: e.target.value }))}
-              />
-            </label>
-            <label className="field">
-              <span>{l("Rencana diterima", "Expected arrival")}</span>
-              <input
-                type="date"
-                value={header.datePlanned}
-                onChange={(e) => setHeader((h) => ({ ...h, datePlanned: e.target.value }))}
-              />
-            </label>
-            <label className="field">
-              <span>{l("Termin pembayaran", "Payment terms")}</span>
-              <select
-                value={header.paymentTermId}
-                onChange={(e) => setHeader((h) => ({ ...h, paymentTermId: e.target.value }))}
-              >
-                <option value="">—</option>
-                {terms.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>{l("Mata uang", "Currency")}</span>
-              <select
-                value={header.currencyCode}
-                onChange={(e) => setHeader((h) => ({ ...h, currencyCode: e.target.value }))}
-              >
-                <option value="">{l("Mata uang perusahaan", "Company currency")}</option>
-                {currencies.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.code}
-                  </option>
-                ))}
-              </select>
-              {err("currencyCode")}
-            </label>
-            {(contracts.length > 0 || header.contractId) && (
-              <label className="field">
-                <span>{l("Kontrak pembelian", "Purchase contract")}</span>
-                <select
-                  value={header.contractId}
-                  onChange={(e) => {
-                    const contractId = e.target.value;
-                    setHeader((h) => ({ ...h, contractId }));
-                    setLines((ls) => ls.map((x) => ({ ...x, contractLineId: "", priceUnit: "" })));
-                  }}
-                >
-                  <option value="">
-                    {l("Otomatis (bila hanya satu kontrak aktif)", "Automatic (if one active contract)")}
-                  </option>
-                  {contracts.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.dateStart} – {c.dateEnd})
-                      {c.valid ? "" : ` · ${l("di luar masa", "out of period")}`}
-                    </option>
+      </header>
+      <div className="form-layout">
+        <div className="stack-wide">
+          <form id="page-form" className="panel" onSubmit={onSubmit}>
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+            {order?.icSaleOrderId && (
+              <p className="notice">
+                {l(
+                  "Terhubung dengan pesanan penjualan di perusahaan grup; fakturnya otomatis menjadi draft tagihan PO ini.",
+                  "Linked to a sales order in a group company; its invoices automatically become draft bills for this PO.",
+                )}
+              </p>
+            )}
+            {(order?.contract || (editable && preview?.contractId)) && (
+              <p className="muted">
+                {l("Kontrak pembelian", "Purchase contract")}:{" "}
+                {order?.contract ? (
+                  <Link href={`/purchase/contracts/${order.contract.id}`}>{order.contract.name}</Link>
+                ) : (
+                  (contracts.find((c) => c.id === preview?.contractId)?.name ?? "—")
+                )}
+                {editable &&
+                  !header.contractId &&
+                  preview?.contractId &&
+                  ` — ${l("harga kontrak dipakai otomatis", "contract prices applied automatically")}`}
+              </p>
+            )}
+            {order && order.contractWarnings.length > 0 && order.state !== "cancel" && (
+              <div className="error" role="alert">
+                <strong>
+                  {order.state === "purchase"
+                    ? l("Dikonfirmasi di luar kontrak:", "Confirmed outside the contract:")
+                    : l(
+                        "Di luar kontrak — konfirmasi PO ini butuh persetujuan:",
+                        "Outside the contract — confirming this PO requires approval:",
+                      )}
+                </strong>
+                <ul>
+                  {order.contractWarnings.map((w) => (
+                    <li key={w}>{w}</li>
                   ))}
-                  {header.contractId && !contracts.some((c) => c.id === header.contractId) && (
-                    <option value={header.contractId}>{order?.contract?.name ?? header.contractId}</option>
-                  )}
-                </select>
-                {err("contractId")}
-              </label>
+                </ul>
+              </div>
             )}
-            <label className="field">
-              <span>{l("Diterima di gudang", "Deliver to")}</span>
-              <select
-                value={header.warehouseId}
-                onChange={(e) => setHeader((h) => ({ ...h, warehouseId: e.target.value }))}
-              >
-                <option value="">{l("Gudang utama", "Main warehouse")}</option>
-                {warehouses.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.code} — {x.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {projects.length > 0 && (
+            {order?.state === "to_approve" && (
+              <div className="notice">
+                {order.approval && order.approval.levels > 0 ? (
+                  <>
+                    {l("Menunggu persetujuan", "Waiting for approval")} — {l("tahap", "step")}{" "}
+                    {order.approval.step}/{order.approval.levels}
+                    <ol className="approval-steps">
+                      {order.approval.steps.map((s) => (
+                        <li key={s.step} className={s.step === order.approval!.step ? "current" : ""}>
+                          {s.label ? `${s.label} — ` : ""}
+                          {s.approver}
+                          {s.step < order.approval!.step ? " ✓" : ""}
+                        </li>
+                      ))}
+                    </ol>
+                  </>
+                ) : (
+                  l(
+                    "Total pesanan melebihi batas wewenang pembuat; menunggu persetujuan.",
+                    "The order total exceeds the creator's approval limit; waiting for approval.",
+                  )
+                )}
+              </div>
+            )}
+
+            <fieldset className="fields" disabled={!editable}>
               <label className="field">
-                <span>{l("Proyek", "Project")}</span>
+                <span>{l("Pemasok *", "Vendor *")}</span>
+                <RefSelect
+                  name="partnerId"
+                  resource="partners"
+                  display="name"
+                  required
+                  value={header.partnerId}
+                  onChange={(v) => setHeader((h) => ({ ...h, partnerId: v }))}
+                />
+                {err("partnerId")}
+              </label>
+              <label className="field">
+                <span>{l("Ref. pemasok (no. penawaran)", "Vendor reference")}</span>
+                <input
+                  value={header.partnerRef}
+                  onChange={(e) => setHeader((h) => ({ ...h, partnerRef: e.target.value }))}
+                />
+              </label>
+              <label className="field">
+                <span>{l("Tanggal pesanan *", "Order date *")}</span>
+                <input
+                  type="date"
+                  required
+                  value={header.dateOrder}
+                  onChange={(e) => setHeader((h) => ({ ...h, dateOrder: e.target.value }))}
+                />
+              </label>
+              <label className="field">
+                <span>{l("Rencana diterima", "Expected arrival")}</span>
+                <input
+                  type="date"
+                  value={header.datePlanned}
+                  onChange={(e) => setHeader((h) => ({ ...h, datePlanned: e.target.value }))}
+                />
+              </label>
+              <label className="field">
+                <span>{l("Termin pembayaran", "Payment terms")}</span>
                 <select
-                  value={header.projectId}
-                  onChange={(e) => setHeader((h) => ({ ...h, projectId: e.target.value }))}
+                  value={header.paymentTermId}
+                  onChange={(e) => setHeader((h) => ({ ...h, paymentTermId: e.target.value }))}
                 >
                   <option value="">—</option>
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.code} {p.name}
+                  {terms.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
                     </option>
                   ))}
                 </select>
-                {err("lines.0.projectId")}
               </label>
-            )}
-          </fieldset>
-          <CustomFieldsSection
-            bare
-            model="purchase_order"
-            value={custom}
-            onChange={setCustom}
-            editable={editable}
-            recordId={isNew ? undefined : id}
-            errors={fieldErrors}
-            onSaved={setCustom}
-          />
+              <label className="field">
+                <span>{l("Mata uang", "Currency")}</span>
+                <select
+                  value={header.currencyCode}
+                  onChange={(e) => setHeader((h) => ({ ...h, currencyCode: e.target.value }))}
+                >
+                  <option value="">{l("Mata uang perusahaan", "Company currency")}</option>
+                  {currencies.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.code}
+                    </option>
+                  ))}
+                </select>
+                {err("currencyCode")}
+              </label>
+              {(contracts.length > 0 || header.contractId) && (
+                <label className="field">
+                  <span>{l("Kontrak pembelian", "Purchase contract")}</span>
+                  <select
+                    value={header.contractId}
+                    onChange={(e) => {
+                      const contractId = e.target.value;
+                      setHeader((h) => ({ ...h, contractId }));
+                      setLines((ls) => ls.map((x) => ({ ...x, contractLineId: "", priceUnit: "" })));
+                    }}
+                  >
+                    <option value="">
+                      {l("Otomatis (bila hanya satu kontrak aktif)", "Automatic (if one active contract)")}
+                    </option>
+                    {contracts.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.dateStart} – {c.dateEnd})
+                        {c.valid ? "" : ` · ${l("di luar masa", "out of period")}`}
+                      </option>
+                    ))}
+                    {header.contractId && !contracts.some((c) => c.id === header.contractId) && (
+                      <option value={header.contractId}>{order?.contract?.name ?? header.contractId}</option>
+                    )}
+                  </select>
+                  {err("contractId")}
+                </label>
+              )}
+              <label className="field">
+                <span>{l("Diterima di gudang", "Deliver to")}</span>
+                <select
+                  value={header.warehouseId}
+                  onChange={(e) => setHeader((h) => ({ ...h, warehouseId: e.target.value }))}
+                >
+                  <option value="">{l("Gudang utama", "Main warehouse")}</option>
+                  {warehouses.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.code} — {x.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {projects.length > 0 && (
+                <label className="field">
+                  <span>{l("Proyek", "Project")}</span>
+                  <select
+                    value={header.projectId}
+                    onChange={(e) => setHeader((h) => ({ ...h, projectId: e.target.value }))}
+                  >
+                    <option value="">—</option>
+                    {projects.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.code} {p.name}
+                      </option>
+                    ))}
+                  </select>
+                  {err("lines.0.projectId")}
+                </label>
+              )}
+            </fieldset>
+            <CustomFieldsSection
+              bare
+              model="purchase_order"
+              value={custom}
+              onChange={setCustom}
+              editable={editable}
+              recordId={isNew ? undefined : id}
+              errors={fieldErrors}
+              onSaved={setCustom}
+            />
 
-          <h2>{l("Produk", "Products")}</h2>
-          <div className="table-wrap">
-            <table className="lines">
-              <thead>
-                <tr>
-                  <th>{l("Produk", "Product")}</th>
-                  <th>{l("Deskripsi", "Description")}</th>
-                  <th className="num">{l("Qty", "Qty")}</th>
-                  {confirmed && <th className="num">{l("Diterima", "Received")}</th>}
-                  {confirmed && <th className="num">{l("Ditagih", "Billed")}</th>}
-                  <th className="num">{l("Harga", "Price")}</th>
-                  <th className="num">{l("Disk %", "Disc %")}</th>
-                  <th>{l("Pajak", "Taxes")}</th>
-                  <th className="num">{l("Subtotal", "Subtotal")}</th>
-                  {editable && <th />}
-                </tr>
-              </thead>
-              <tbody>
-                {lines.map((x, i) => {
-                  const p = editable ? preview?.lines[i] : undefined;
-                  const saved = order?.lines[i];
-                  const shown = x.taxIds ?? p?.taxIds ?? [];
-                  if (!editable)
+            <h2>{l("Produk", "Products")}</h2>
+            <div className="table-wrap">
+              <table className="lines">
+                <thead>
+                  <tr>
+                    <th>{l("Produk", "Product")}</th>
+                    <th>{l("Deskripsi", "Description")}</th>
+                    <th className="num">{l("Qty", "Qty")}</th>
+                    {confirmed && <th className="num">{l("Diterima", "Received")}</th>}
+                    {confirmed && <th className="num">{l("Ditagih", "Billed")}</th>}
+                    <th className="num">{l("Harga", "Price")}</th>
+                    <th className="num">{l("Disk %", "Disc %")}</th>
+                    <th>{l("Pajak", "Taxes")}</th>
+                    <th className="num">{l("Subtotal", "Subtotal")}</th>
+                    {editable && <th />}
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((x, i) => {
+                    const p = editable ? preview?.lines[i] : undefined;
+                    const saved = order?.lines[i];
+                    const shown = x.taxIds ?? p?.taxIds ?? [];
+                    if (!editable)
+                      return (
+                        <tr key={i}>
+                          <td>{products.find((pr) => pr.id === x.productId)?.sku ?? ""}</td>
+                          <td className="wrap">{x.name}</td>
+                          <td className="num">
+                            {money(x.quantity, locale, 4)} {saved?.uomName ?? ""}
+                          </td>
+                          {confirmed && (
+                            <td className="num">{saved ? money(saved.qtyReceived, locale, 4) : ""}</td>
+                          )}
+                          {confirmed && (
+                            <td
+                              className={`num${saved && Number(saved.qtyBilled) > Number(saved.qtyReceived) && saved.productType !== "service" ? " overdue" : ""}`}
+                            >
+                              {saved ? money(saved.qtyBilled, locale, 4) : ""}
+                            </td>
+                          )}
+                          <td className="num">{money(x.priceUnit, locale, 4)}</td>
+                          <td className="num">{money(x.discount, locale)}</td>
+                          <td>
+                            <small>
+                              {shown.map((tid) => taxes.find((t) => t.id === tid)?.name ?? "").join(", ")}
+                            </small>
+                          </td>
+                          <td className="num">{money(saved?.priceSubtotal ?? "", locale)}</td>
+                        </tr>
+                      );
                     return (
                       <tr key={i}>
-                        <td>{products.find((pr) => pr.id === x.productId)?.sku ?? ""}</td>
-                        <td>{x.name}</td>
-                        <td className="num">
-                          {money(x.quantity, locale, 4)} {saved?.uomName ?? ""}
-                        </td>
-                        {confirmed && (
-                          <td className="num">{saved ? money(saved.qtyReceived, locale, 4) : ""}</td>
-                        )}
-                        {confirmed && (
-                          <td
-                            className={`num${saved && Number(saved.qtyBilled) > Number(saved.qtyReceived) && saved.productType !== "service" ? " overdue" : ""}`}
-                          >
-                            {saved ? money(saved.qtyBilled, locale, 4) : ""}
-                          </td>
-                        )}
-                        <td className="num">{money(x.priceUnit, locale, 4)}</td>
-                        <td className="num">{money(x.discount, locale)}</td>
                         <td>
-                          <small>
-                            {shown.map((tid) => taxes.find((t) => t.id === tid)?.name ?? "").join(", ")}
-                          </small>
+                          <select
+                            aria-label={l("Produk", "Product")}
+                            value={x.productId}
+                            onChange={(e) => {
+                              const product = products.find((pr) => pr.id === e.target.value);
+                              setLine(i, {
+                                productId: e.target.value,
+                                name: product?.name ?? x.name,
+                                priceUnit: "",
+                                uomId: "",
+                                contractLineId: "",
+                              });
+                            }}
+                          >
+                            <option value="">—</option>
+                            {products.map((pr) => (
+                              <option key={pr.id} value={pr.id}>
+                                {pr.sku} {pr.name}
+                              </option>
+                            ))}
+                          </select>
+                          {err(`lines.${i}.productId`)}
                         </td>
-                        <td className="num">{money(saved?.priceSubtotal ?? "", locale)}</td>
+                        <td>
+                          <input
+                            aria-label={l("Deskripsi", "Description")}
+                            value={x.name}
+                            onChange={(e) => setLine(i, { name: e.target.value })}
+                          />
+                          {err(`lines.${i}.name`)}
+                        </td>
+                        <td>
+                          <NumberInput
+                            aria-label={l("Kuantitas", "Quantity")}
+                            className="num short"
+                            inputMode="decimal"
+                            value={x.quantity}
+                            onChange={(e) => setLine(i, { quantity: e.target.value })}
+                          />
+                          <UomPick
+                            product={products.find((pr) => pr.id === x.productId)}
+                            uoms={uoms}
+                            value={
+                              x.uomId ||
+                              p?.uomId ||
+                              products.find((pr) => pr.id === x.productId)?.purchaseUomId ||
+                              ""
+                            }
+                            onChange={(uomId) => setLine(i, { uomId, priceUnit: "" })}
+                          />
+                          {err(`lines.${i}.uomId`)}
+                        </td>
+                        <td>
+                          <NumberInput
+                            aria-label={l("Harga satuan", "Unit price")}
+                            className="num"
+                            inputMode="decimal"
+                            placeholder={
+                              p ? money(p.priceUnit, locale, 4) : l("harga pemasok", "vendor price")
+                            }
+                            value={x.priceUnit}
+                            onChange={(e) => setLine(i, { priceUnit: e.target.value })}
+                          />
+                          {p?.contractLineId && (
+                            <small className="badge">{l("harga kontrak", "contract price")}</small>
+                          )}
+                          {err(`lines.${i}.priceUnit`)}
+                        </td>
+                        <td>
+                          <NumberInput
+                            aria-label={l("Diskon %", "Discount %")}
+                            className="num short"
+                            inputMode="decimal"
+                            value={x.discount}
+                            onChange={(e) => setLine(i, { discount: e.target.value })}
+                          />
+                        </td>
+                        <td>
+                          <div className="tax-picks">
+                            {taxes.map((t) => (
+                              <label key={t.id} title={t.name}>
+                                <input
+                                  type="checkbox"
+                                  checked={shown.includes(t.id)}
+                                  onChange={(e) =>
+                                    setLine(i, {
+                                      taxIds: e.target.checked
+                                        ? [...shown, t.id]
+                                        : shown.filter((tid) => tid !== t.id),
+                                    })
+                                  }
+                                />{" "}
+                                {t.name}
+                              </label>
+                            ))}
+                          </div>
+                          {err(`lines.${i}.taxIds`)}
+                        </td>
+                        <td className="num">{money(p?.priceSubtotal ?? "", locale)}</td>
+                        <td>
+                          <button
+                            type="button"
+                            aria-label="Hapus baris / Remove"
+                            className="link"
+                            onClick={() => setLines((r) => r.filter((_, j) => j !== i))}
+                          >
+                            ✕
+                          </button>
+                        </td>
                       </tr>
                     );
-                  return (
-                    <tr key={i}>
-                      <td>
-                        <select
-                          aria-label={l("Produk", "Product")}
-                          value={x.productId}
-                          onChange={(e) => {
-                            const product = products.find((pr) => pr.id === e.target.value);
-                            setLine(i, {
-                              productId: e.target.value,
-                              name: product?.name ?? x.name,
-                              priceUnit: "",
-                              uomId: "",
-                              contractLineId: "",
-                            });
-                          }}
-                        >
-                          <option value="">—</option>
-                          {products.map((pr) => (
-                            <option key={pr.id} value={pr.id}>
-                              {pr.sku} {pr.name}
-                            </option>
-                          ))}
-                        </select>
-                        {err(`lines.${i}.productId`)}
-                      </td>
-                      <td>
-                        <input
-                          aria-label={l("Deskripsi", "Description")}
-                          value={x.name}
-                          onChange={(e) => setLine(i, { name: e.target.value })}
-                        />
-                        {err(`lines.${i}.name`)}
-                      </td>
-                      <td>
-                        <NumberInput
-                          aria-label={l("Kuantitas", "Quantity")}
-                          className="num short"
-                          inputMode="decimal"
-                          value={x.quantity}
-                          onChange={(e) => setLine(i, { quantity: e.target.value })}
-                        />
-                        <UomPick
-                          product={products.find((pr) => pr.id === x.productId)}
-                          uoms={uoms}
-                          value={
-                            x.uomId ||
-                            p?.uomId ||
-                            products.find((pr) => pr.id === x.productId)?.purchaseUomId ||
-                            ""
-                          }
-                          onChange={(uomId) => setLine(i, { uomId, priceUnit: "" })}
-                        />
-                        {err(`lines.${i}.uomId`)}
-                      </td>
-                      <td>
-                        <NumberInput
-                          aria-label={l("Harga satuan", "Unit price")}
-                          className="num"
-                          inputMode="decimal"
-                          placeholder={p ? money(p.priceUnit, locale, 4) : l("harga pemasok", "vendor price")}
-                          value={x.priceUnit}
-                          onChange={(e) => setLine(i, { priceUnit: e.target.value })}
-                        />
-                        {p?.contractLineId && (
-                          <small className="badge">{l("harga kontrak", "contract price")}</small>
-                        )}
-                        {err(`lines.${i}.priceUnit`)}
-                      </td>
-                      <td>
-                        <NumberInput
-                          aria-label={l("Diskon %", "Discount %")}
-                          className="num short"
-                          inputMode="decimal"
-                          value={x.discount}
-                          onChange={(e) => setLine(i, { discount: e.target.value })}
-                        />
-                      </td>
-                      <td>
-                        <div className="tax-picks">
-                          {taxes.map((t) => (
-                            <label key={t.id} title={t.name}>
-                              <input
-                                type="checkbox"
-                                checked={shown.includes(t.id)}
-                                onChange={(e) =>
-                                  setLine(i, {
-                                    taxIds: e.target.checked
-                                      ? [...shown, t.id]
-                                      : shown.filter((tid) => tid !== t.id),
-                                  })
-                                }
-                              />{" "}
-                              {t.name}
-                            </label>
-                          ))}
-                        </div>
-                        {err(`lines.${i}.taxIds`)}
-                      </td>
-                      <td className="num">{money(p?.priceSubtotal ?? "", locale)}</td>
-                      <td>
+                  })}
+                </tbody>
+                {editable && (
+                  <tfoot>
+                    <tr>
+                      <td colSpan={8}>
                         <button
                           type="button"
-                          aria-label="Hapus baris / Remove"
                           className="link"
-                          onClick={() => setLines((r) => r.filter((_, j) => j !== i))}
+                          onClick={() => setLines((r) => [...r, emptyLine()])}
                         >
-                          ✕
+                          + {l("Tambah baris", "Add line")}
                         </button>
+                        {err("lines")}
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-              {editable && (
-                <tfoot>
-                  <tr>
-                    <td colSpan={8}>
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={() => setLines((r) => [...r, emptyLine()])}
-                      >
-                        + {l("Tambah baris", "Add line")}
-                      </button>
-                      {err("lines")}
-                    </td>
-                  </tr>
-                </tfoot>
-              )}
-            </table>
-          </div>
+                  </tfoot>
+                )}
+              </table>
+            </div>
 
-          {totals && (
-            <dl className="totals">
-              <dt>{l("Subtotal", "Untaxed amount")}</dt>
-              <dd>{money(totals.amountUntaxed, locale)}</dd>
-              {taxRows.map((t) => (
-                <div key={t.taxId} className="contents">
-                  <dt>{t.name}</dt>
-                  <dd>{money(t.amount, locale)}</dd>
-                </div>
-              ))}
-              <dt>
-                <strong>{l("Total", "Total")}</strong>
-              </dt>
-              <dd>
-                <strong>
-                  {currency} {money(totals.amountTotal, locale)}
-                </strong>
-              </dd>
-            </dl>
-          )}
+            {totals && (
+              <dl className="totals">
+                <dt>{l("Subtotal", "Untaxed amount")}</dt>
+                <dd>{money(totals.amountUntaxed, locale)}</dd>
+                {taxRows.map((t) => (
+                  <div key={t.taxId} className="contents">
+                    <dt>{t.name}</dt>
+                    <dd>{money(t.amount, locale)}</dd>
+                  </div>
+                ))}
+                <dt>
+                  <strong>{l("Total", "Total")}</strong>
+                </dt>
+                <dd>
+                  <strong>
+                    {currency} {money(totals.amountTotal, locale)}
+                  </strong>
+                </dd>
+              </dl>
+            )}
 
-          <label className="field">
-            <span>{l("Catatan", "Notes")}</span>
-            <textarea
-              rows={2}
-              disabled={!editable}
-              value={header.note}
-              onChange={(e) => setHeader((h) => ({ ...h, note: e.target.value }))}
-            />
-          </label>
+            <label className="field">
+              <span>{l("Catatan", "Notes")}</span>
+              <textarea
+                rows={2}
+                disabled={!editable}
+                value={header.note}
+                onChange={(e) => setHeader((h) => ({ ...h, note: e.target.value }))}
+              />
+            </label>
 
-          {order && order.pickings.length > 0 && (
-            <>
-              <h2>{l("Penerimaan barang", "Receipts")}</h2>
-              <div className="table-scroll">
-                <table>
-                  <tbody>
-                    {order.pickings.map((p) => (
-                      <tr key={p.id}>
-                        <td>
-                          <Link href={`/inventory/pickings/${p.id}`}>{p.name}</Link>
-                          {p.pickingType === "outgoing" && (
-                            <small className="muted"> · {l("retur", "return")}</small>
-                          )}
-                        </td>
-                        <td>{formatDate(p.scheduledDate, locale)}</td>
-                        <td>
-                          <span className={`badge state-${p.state === "done" ? "posted" : p.state}`}>
-                            {tx(PICKING_STATE_LABEL[p.state]!)}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-          {order && order.bills.length > 0 && (
-            <>
-              <h2>{l("Tagihan", "Bills")}</h2>
-              <div className="table-scroll">
-                <table>
-                  <tbody>
-                    {order.bills.map((m) => (
-                      <tr key={m.id}>
-                        <td>
-                          <Link href={`/accounting/moves/${m.id}`}>{m.name ?? l("Draft", "Draft")}</Link>{" "}
-                          <small className="muted">{tx(MOVE_TYPE_LABEL[m.moveType]!)}</small>
-                        </td>
-                        <td>{formatDate(m.date, locale)}</td>
-                        <td>
-                          <span className={`badge state-${m.state}`}>
-                            {m.state === "posted" ? l("Diposting", "Posted") : l("Draft", "Draft")}
-                          </span>{" "}
-                          {m.state === "posted" && PAYMENT_STATE_LABEL[m.paymentState] && (
-                            <span className={`badge pay-${m.paymentState}`}>
-                              {tx(PAYMENT_STATE_LABEL[m.paymentState]!)}
+            {order && order.pickings.length > 0 && (
+              <>
+                <h2>{l("Penerimaan barang", "Receipts")}</h2>
+                <div className="table-scroll">
+                  <table>
+                    <tbody>
+                      {order.pickings.map((p) => (
+                        <tr key={p.id}>
+                          <td>
+                            <Link href={`/inventory/pickings/${p.id}`}>{p.name}</Link>
+                            {p.pickingType === "outgoing" && (
+                              <small className="muted"> · {l("retur", "return")}</small>
+                            )}
+                          </td>
+                          <td>{formatDate(p.scheduledDate, locale)}</td>
+                          <td>
+                            <span className={`badge state-${p.state === "done" ? "posted" : p.state}`}>
+                              {tx(PICKING_STATE_LABEL[p.state]!)}
                             </span>
-                          )}
-                        </td>
-                        <td className="num">{money(m.amountTotal, locale)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </form>
-        {order && <RelatedDocuments model="purchase_order" id={order.id} version={version} />}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+            {order && order.bills.length > 0 && (
+              <>
+                <h2>{l("Tagihan", "Bills")}</h2>
+                <div className="table-scroll">
+                  <table>
+                    <tbody>
+                      {order.bills.map((m) => (
+                        <tr key={m.id}>
+                          <td>
+                            <Link href={`/accounting/moves/${m.id}`}>{m.name ?? l("Draft", "Draft")}</Link>{" "}
+                            <small className="muted">{tx(MOVE_TYPE_LABEL[m.moveType]!)}</small>
+                          </td>
+                          <td>{formatDate(m.date, locale)}</td>
+                          <td>
+                            <span className={`badge state-${m.state}`}>
+                              {m.state === "posted" ? l("Diposting", "Posted") : l("Draft", "Draft")}
+                            </span>{" "}
+                            {m.state === "posted" && PAYMENT_STATE_LABEL[m.paymentState] && (
+                              <span className={`badge pay-${m.paymentState}`}>
+                                {tx(PAYMENT_STATE_LABEL[m.paymentState]!)}
+                              </span>
+                            )}
+                          </td>
+                          <td className="num">{money(m.amountTotal, locale)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </form>
+          {order && <RelatedDocuments model="purchase_order" id={order.id} version={version} />}
+        </div>
+        {order && <Chatter model="purchase_order" id={order.id} version={version} labels={{}} />}
       </div>
-      {order && <Chatter model="purchase_order" id={order.id} version={version} labels={{}} />}
-    </div>
+    </>
   );
 }
 

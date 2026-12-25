@@ -114,6 +114,7 @@ export default function ShiftPlannerPage() {
             <span>{l("Departemen", "Department")}</span>
             <RefSelect
               name="departmentId"
+              emptyLabel={l("Semua", "All")}
               resource="departments"
               display="name"
               value={target.departmentId}
@@ -124,6 +125,7 @@ export default function ShiftPlannerPage() {
             <span>{l("Jabatan", "Job position")}</span>
             <RefSelect
               name="jobId"
+              emptyLabel={l("Semua", "All")}
               resource="job-positions"
               display="name"
               value={target.jobId}

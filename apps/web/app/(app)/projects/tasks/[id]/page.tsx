@@ -13,12 +13,11 @@ import { useI18n } from "../../../../../lib/i18n";
 export default function ProjectTaskPage() {
   const { id } = useParams<{ id: string }>();
   const { l } = useI18n();
-  const [projectId, setProjectId] = useState<string | null>(null);
+  const [task, setTask] = useState<{ projectId: string; name: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    api<{ projectId: string }>(`/project-tasks/${id}`).then(
-      (t) => setProjectId(t.projectId),
-      (e) => setError(errorText(e)),
+    api<{ projectId: string; name: string }>(`/project-tasks/${id}`).then(setTask, (e) =>
+      setError(errorText(e)),
     );
   }, [id]);
   if (error)
@@ -27,11 +26,11 @@ export default function ProjectTaskPage() {
         {error}
       </p>
     );
-  if (!projectId) return <p className="muted">{l("Memuat…", "Loading…")}</p>;
-  return <TaskPage key={id} taskId={id} projectId={projectId} />;
+  if (!task) return <p className="muted">{l("Memuat…", "Loading…")}</p>;
+  return <TaskPage key={id} taskId={id} projectId={task.projectId} name={task.name} />;
 }
 
-function TaskPage({ taskId, projectId }: { taskId: string; projectId: string }) {
+function TaskPage({ taskId, projectId, name }: { taskId: string; projectId: string; name: string }) {
   const { l } = useI18n();
   const router = useRouter();
   const { board, reload } = useBoard(projectId);
@@ -40,6 +39,8 @@ function TaskPage({ taskId, projectId }: { taskId: string; projectId: string }) 
     <>
       <header className="toolbar">
         <Link href={back}>← {l("Kembali ke tugas proyek", "Back to project tasks")}</Link>
+        {/* Nama tugas bisa diubah langsung di panel; judul ini untuk pembaca layar. */}
+        <h1 className="sr-only">{name}</h1>
       </header>
       <section className="panel task-page">
         {board ? (

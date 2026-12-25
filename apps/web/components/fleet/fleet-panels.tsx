@@ -678,8 +678,10 @@ export function FleetReports() {
     );
   return (
     <>
+      <header className="toolbar">
+        <h1>{l("Biaya Armada", "Fleet Costs")}</h1>
+      </header>
       <section className="panel">
-        <h2>{l("Biaya Armada", "Fleet Costs")}</h2>
         <div className="inline-panel">
           <label className="field">
             <span>{l("Dari", "From")}</span>
@@ -819,63 +821,67 @@ export function FleetReminders() {
     contract: ["Kontrak", "Contract"],
   };
   return (
-    <section className="panel">
-      <h2>{l("Pengingat Dokumen & Kontrak", "Document & Contract Reminders")}</h2>
-      <div className="inline-panel">
-        <label className="field">
-          <span>{l("Dalam (hari)", "Within (days)")}</span>
-          <NumberInput
-            min={1}
-            max={365}
-            placeholder={l("bawaan", "default")}
-            value={days}
-            onChange={(e) => setDays(e.target.value)}
-          />
-        </label>
-      </div>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {rows.length ? (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>{l("Kendaraan", "Vehicle")}</th>
-                <th>{l("Dokumen", "Document")}</th>
-                <th>{l("Tanggal", "Date")}</th>
-                <th className="num">{l("Sisa hari", "Days left")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={`${r.kind}-${r.id}`}>
-                  <td>
-                    <Link href={`/fleet-vehicles/${r.vehicleId}`}>{r.licensePlate}</Link>
-                  </td>
-                  <td>
-                    {l(...(KIND[r.kind] ?? [r.kind, r.kind]))}
-                    {r.kind === "contract" ? ` · ${r.name}` : ""}
-                  </td>
-                  <td>{formatDate(r.date, locale)}</td>
-                  <td className="num">
-                    <span className={`badge ${r.daysLeft < 0 ? "danger" : r.daysLeft <= 7 ? "warn" : ""}`}>
-                      {r.daysLeft < 0 ? l(`lewat ${-r.daysLeft}`, `${-r.daysLeft} overdue`) : r.daysLeft}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <>
+      <header className="toolbar">
+        <h1>{l("Pengingat Dokumen & Kontrak", "Document & Contract Reminders")}</h1>
+      </header>
+      <section className="panel">
+        <div className="inline-panel">
+          <label className="field">
+            <span>{l("Dalam (hari)", "Within (days)")}</span>
+            <NumberInput
+              min={1}
+              max={365}
+              placeholder={l("bawaan", "default")}
+              value={days}
+              onChange={(e) => setDays(e.target.value)}
+            />
+          </label>
         </div>
-      ) : (
-        <p className="muted">
-          {l("Tidak ada dokumen yang akan kedaluwarsa.", "Nothing is about to expire.")}
-        </p>
-      )}
-    </section>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {rows.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{l("Kendaraan", "Vehicle")}</th>
+                  <th>{l("Dokumen", "Document")}</th>
+                  <th>{l("Tanggal", "Date")}</th>
+                  <th className="num">{l("Sisa hari", "Days left")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={`${r.kind}-${r.id}`}>
+                    <td>
+                      <Link href={`/fleet-vehicles/${r.vehicleId}`}>{r.licensePlate}</Link>
+                    </td>
+                    <td>
+                      {l(...(KIND[r.kind] ?? [r.kind, r.kind]))}
+                      {r.kind === "contract" ? ` · ${r.name}` : ""}
+                    </td>
+                    <td>{formatDate(r.date, locale)}</td>
+                    <td className="num">
+                      <span className={`badge ${r.daysLeft < 0 ? "danger" : r.daysLeft <= 7 ? "warn" : ""}`}>
+                        {r.daysLeft < 0 ? l(`lewat ${-r.daysLeft}`, `${-r.daysLeft} overdue`) : r.daysLeft}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="muted">
+            {l("Tidak ada dokumen yang akan kedaluwarsa.", "Nothing is about to expire.")}
+          </p>
+        )}
+      </section>
+    </>
   );
 }
 
@@ -895,64 +901,74 @@ export function FleetSettingsForm() {
       </p>
     ) : null;
   return (
-    <section className="panel">
-      <h2>{l("Pengaturan Armada", "Fleet Settings")}</h2>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {notice && <p className="success">{notice}</p>}
-      <form
-        className="stack"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setError(null);
-          api<typeof s>("/fleet/settings", { method: "PUT", body: s }).then(
-            (r) => {
-              setS(r);
-              setNotice(l("Tersimpan.", "Saved."));
-            },
-            (err) => setError(errorText(err)),
-          );
-        }}
-      >
-        <label className="field">
-          <span>
-            {l("Ingatkan dokumen & kontrak (hari sebelumnya)", "Remind documents & contracts (days before)")}
-          </span>
-          <input
-            type="number"
-            min={1}
-            max={365}
-            value={s.reminderDays}
-            onChange={(e) => setS({ ...s, reminderDays: Number(e.target.value) })}
-          />
-        </label>
-        <label className="field">
-          <span>
-            {l("Akun beban armada bawaan (tagihan servis)", "Default fleet expense account (service bills)")}
-          </span>
-          <RefSelect
-            name="expenseAccountId"
-            resource="accounts"
-            display="name"
-            value={s.expenseAccountId ?? ""}
-            onChange={(v) => setS({ ...s, expenseAccountId: v || null })}
-          />
-        </label>
-        <p className="muted">
-          {l(
-            "Pengingat dikirim sebagai notifikasi in-app setiap hari ke fleet manager kendaraan dan pengguna dengan hak fleet.manage. Tanpa akun beban, tagihan memakai akun bawaan jurnal pembelian.",
-            "Reminders are sent daily as in-app notifications to each vehicle's fleet manager and users with fleet.manage. Without an expense account, bills use the purchase journal's default account.",
-          )}
-        </p>
-        <div className="form-actions">
-          <button type="submit" className="primary">
-            {l("Simpan", "Save")}
-          </button>
-        </div>
-      </form>
-    </section>
+    <>
+      <header className="toolbar">
+        <h1>{l("Pengaturan Armada", "Fleet Settings")}</h1>
+      </header>
+      <section className="panel narrow">
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {notice && <p className="success">{notice}</p>}
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setError(null);
+            api<typeof s>("/fleet/settings", { method: "PUT", body: s }).then(
+              (r) => {
+                setS(r);
+                setNotice(l("Tersimpan.", "Saved."));
+              },
+              (err) => setError(errorText(err)),
+            );
+          }}
+        >
+          <label className="field">
+            <span>
+              {l(
+                "Ingatkan dokumen & kontrak (hari sebelumnya)",
+                "Remind documents & contracts (days before)",
+              )}
+            </span>
+            <input
+              type="number"
+              min={1}
+              max={365}
+              value={s.reminderDays}
+              onChange={(e) => setS({ ...s, reminderDays: Number(e.target.value) })}
+            />
+          </label>
+          <label className="field">
+            <span>
+              {l(
+                "Akun beban armada bawaan (tagihan servis)",
+                "Default fleet expense account (service bills)",
+              )}
+            </span>
+            <RefSelect
+              name="expenseAccountId"
+              resource="accounts"
+              display="name"
+              value={s.expenseAccountId ?? ""}
+              onChange={(v) => setS({ ...s, expenseAccountId: v || null })}
+            />
+          </label>
+          <p className="muted">
+            {l(
+              "Pengingat dikirim sebagai notifikasi in-app setiap hari ke penanggung jawab kendaraan dan pengguna dengan hak kelola armada. Tanpa akun beban, tagihan memakai akun bawaan jurnal pembelian.",
+              "Reminders are sent daily as in-app notifications to each vehicle's fleet manager and users with the fleet management right. Without an expense account, bills use the purchase journal's default account.",
+            )}
+          </p>
+          <div className="form-actions">
+            <button type="submit" className="primary">
+              {l("Simpan", "Save")}
+            </button>
+          </div>
+        </form>
+      </section>
+    </>
   );
 }

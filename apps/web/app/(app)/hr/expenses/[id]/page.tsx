@@ -90,7 +90,7 @@ export default function ExpenseClaimPage() {
   const banks = journals.filter((j) => j.journalType === "bank" || j.journalType === "cash");
 
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>
           {claim.name} — {claim.employeeName}
@@ -118,196 +118,202 @@ export default function ExpenseClaimPage() {
           </button>
         )}
       </header>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <p className="muted">
-        {formatDate(claim.date, locale)}
-        {claim.description ? ` · ${claim.description}` : ""} ·{" "}
-        {claim.advanceId ? (
-          <Link href={`/payroll/advances?id=${claim.advanceId}`}>
-            {l("pertanggungjawaban kasbon", "cash advance settlement")}
-          </Link>
-        ) : claim.payMethod === "cash" ? (
-          l("dibayar langsung dari kas/bank", "paid directly from cash/bank")
-        ) : (
-          l("dibayar bersama gaji", "paid with the payslip")
-        )}
-        {claim.payslipId && (
-          <>
-            {" · "}
-            <Link href={`/payroll/payslips/${claim.payslipId}`}>{l("Slip gaji", "Payslip")}</Link>
-          </>
-        )}
-        {claim.move && (
-          <>
-            {" · "}
-            <Link href={`/accounting/moves/${claim.move.id}`}>{claim.move.name}</Link>
-          </>
-        )}
-      </p>
-      {editing ? (
-        <ExpenseClaimForm
-          categories={categories}
-          claimId={claim.id}
-          initial={{
-            date: claim.date,
-            description: claim.description ?? "",
-            payMethod: claim.payMethod,
-            advanceId: claim.advanceId ?? "",
-            lines: claim.lines.map((x) => ({
-              id: x.id,
-              categoryId: x.categoryId,
-              date: x.date,
-              amount: String(Number(x.amount)),
-              note: x.note ?? "",
-              attachmentName: x.attachmentName,
-              projectId: x.projectId ?? "",
-            })),
-          }}
-          onSaved={() => {
-            setEditing(false);
-            void load();
-          }}
-          onCancel={() => setEditing(false)}
-        />
-      ) : (
-        <div className="table-scroll">
-          <table className="lines">
-            <thead>
-              <tr>
-                <th>{l("Kategori", "Category")}</th>
-                <th>{l("Tanggal", "Date")}</th>
-                <th>{l("Catatan", "Note")}</th>
-                <th>{l("Bukti", "Receipt")}</th>
-                <th className="num">{l("Jumlah", "Amount")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {claim.lines.map((x) => (
-                <tr key={x.id}>
-                  <td>{x.categoryName}</td>
-                  <td>{formatDate(x.date, locale)}</td>
-                  <td>{x.note}</td>
-                  <td>
-                    {x.attachmentName && (
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={() =>
-                          download(
-                            `/expense-claims/${claim.id}/lines/${x.id}/attachment`,
-                            x.attachmentName!,
-                          ).catch((e: Error) => setError(e.message))
-                        }
-                      >
-                        {x.attachmentName}
-                      </button>
-                    )}
-                  </td>
-                  <td className="num">{n(x.amount)}</td>
-                </tr>
-              ))}
-              <tr>
-                <td colSpan={4}>
-                  <strong>{l("Total", "Total")}</strong>
-                </td>
-                <td className="num">
-                  <strong>{n(claim.total)}</strong>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      )}
-      {claim.approval && (
-        <>
-          <h2>{l("Persetujuan", "Approval")}</h2>
-          <p className="muted">
-            {l("Tahap", "Step")} {claim.approval.step}/{claim.approval.levels}
-            {claim.approval.waitingFor
-              ? ` · ${l("menunggu", "waiting for")} ${claim.approval.waitingFor}`
-              : ""}
+      <div className="panel">
+        {error && (
+          <p className="error" role="alert">
+            {error}
           </p>
-          <ul>
-            {claim.approval.history.map((h, i) => (
-              <li key={i}>
-                {l("Tahap", "Step")} {h.step}:{" "}
-                {h.decision === "approved" ? l("disetujui", "approved") : l("ditolak", "refused")}{" "}
-                {l("oleh", "by")} {h.userName ?? "—"}
-                {h.note ? ` — ${h.note}` : ""}
-              </li>
-            ))}
-          </ul>
-          {claim.state === "confirm" && (
+        )}
+        <p className="muted">
+          {formatDate(claim.date, locale)}
+          {claim.description ? ` · ${claim.description}` : ""} ·{" "}
+          {claim.advanceId ? (
+            <Link href={`/payroll/advances?id=${claim.advanceId}`}>
+              {l("pertanggungjawaban kasbon", "cash advance settlement")}
+            </Link>
+          ) : claim.payMethod === "cash" ? (
+            l("dibayar langsung dari kas/bank", "paid directly from cash/bank")
+          ) : (
+            l("dibayar bersama gaji", "paid with the payslip")
+          )}
+          {claim.payslipId && (
+            <>
+              {" · "}
+              <Link href={`/payroll/payslips/${claim.payslipId}`}>{l("Slip gaji", "Payslip")}</Link>
+            </>
+          )}
+          {claim.move && (
+            <>
+              {" · "}
+              <Link href={`/accounting/moves/${claim.move.id}`}>{claim.move.name}</Link>
+            </>
+          )}
+        </p>
+        {editing ? (
+          <ExpenseClaimForm
+            categories={categories}
+            claimId={claim.id}
+            initial={{
+              date: claim.date,
+              description: claim.description ?? "",
+              payMethod: claim.payMethod,
+              advanceId: claim.advanceId ?? "",
+              lines: claim.lines.map((x) => ({
+                id: x.id,
+                categoryId: x.categoryId,
+                date: x.date,
+                amount: String(Number(x.amount)),
+                note: x.note ?? "",
+                attachmentName: x.attachmentName,
+                projectId: x.projectId ?? "",
+              })),
+            }}
+            onSaved={() => {
+              setEditing(false);
+              void load();
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        ) : (
+          <div className="table-scroll">
+            <table className="lines">
+              <thead>
+                <tr>
+                  <th>{l("Kategori", "Category")}</th>
+                  <th>{l("Tanggal", "Date")}</th>
+                  <th>{l("Catatan", "Note")}</th>
+                  <th>{l("Bukti", "Receipt")}</th>
+                  <th className="num">{l("Jumlah", "Amount")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {claim.lines.map((x) => (
+                  <tr key={x.id}>
+                    <td>{x.categoryName}</td>
+                    <td>{formatDate(x.date, locale)}</td>
+                    <td>{x.note}</td>
+                    <td>
+                      {x.attachmentName && (
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() =>
+                            download(
+                              `/expense-claims/${claim.id}/lines/${x.id}/attachment`,
+                              x.attachmentName!,
+                            ).catch((e: Error) => setError(e.message))
+                          }
+                        >
+                          {x.attachmentName}
+                        </button>
+                      )}
+                    </td>
+                    <td className="num">{n(x.amount)}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td colSpan={4}>
+                    <strong>{l("Total", "Total")}</strong>
+                  </td>
+                  <td className="num">
+                    <strong>{n(claim.total)}</strong>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
+        {claim.approval && (
+          <>
+            <h2>{l("Persetujuan", "Approval")}</h2>
+            <p className="muted">
+              {l("Tahap", "Step")} {claim.approval.step}/{claim.approval.levels}
+              {claim.approval.waitingFor
+                ? ` · ${l("menunggu", "waiting for")} ${claim.approval.waitingFor}`
+                : ""}
+            </p>
+            <ul>
+              {claim.approval.history.map((h, i) => (
+                <li key={i}>
+                  {l("Tahap", "Step")} {h.step}:{" "}
+                  {h.decision === "approved" ? l("disetujui", "approved") : l("ditolak", "refused")}{" "}
+                  {l("oleh", "by")} {h.userName ?? "—"}
+                  {h.note ? ` — ${h.note}` : ""}
+                </li>
+              ))}
+            </ul>
+            {claim.state === "confirm" && (
+              <div className="inline-panel">
+                <label className="field">
+                  <span>{l("Catatan", "Note")}</span>
+                  <input value={note} onChange={(e) => setNote(e.target.value)} />
+                </label>
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => act("approve", { note: note || null })}
+                >
+                  {l("Setujui", "Approve")}
+                </button>
+                <button
+                  type="button"
+                  className="danger"
+                  onClick={() => act("refuse", { note: note || null })}
+                >
+                  {l("Tolak", "Refuse")}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+        {claim.state === "approved" &&
+          !claim.advanceId &&
+          claim.payMethod === "cash" &&
+          can(me.permissions, "payroll.manage") && (
             <div className="inline-panel">
               <label className="field">
-                <span>{l("Catatan", "Note")}</span>
-                <input value={note} onChange={(e) => setNote(e.target.value)} />
+                <span>{l("Bayar dari", "Pay from")}</span>
+                <select value={journalId} onChange={(e) => setJournalId(e.target.value)}>
+                  <option value="">—</option>
+                  {banks.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {j.code} {j.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>{l("Tanggal", "Date")}</span>
+                <input type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} />
               </label>
               <button
                 type="button"
                 className="primary"
-                onClick={() => act("approve", { note: note || null })}
+                disabled={!journalId}
+                onClick={() => act("pay", { journalId, date: payDate })}
               >
-                {l("Setujui", "Approve")}
-              </button>
-              <button type="button" className="danger" onClick={() => act("refuse", { note: note || null })}>
-                {l("Tolak", "Refuse")}
+                {l(`Bayar ${n(claim.total)}`, `Pay ${n(claim.total)}`)}
               </button>
             </div>
           )}
-        </>
-      )}
-      {claim.state === "approved" &&
-        !claim.advanceId &&
-        claim.payMethod === "cash" &&
-        can(me.permissions, "payroll.manage") && (
-          <div className="inline-panel">
-            <label className="field">
-              <span>{l("Bayar dari", "Pay from")}</span>
-              <select value={journalId} onChange={(e) => setJournalId(e.target.value)}>
-                <option value="">—</option>
-                {banks.map((j) => (
-                  <option key={j.id} value={j.id}>
-                    {j.code} {j.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>{l("Tanggal", "Date")}</span>
-              <input type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} />
-            </label>
-            <button
-              type="button"
-              className="primary"
-              disabled={!journalId}
-              onClick={() => act("pay", { journalId, date: payDate })}
-            >
-              {l(`Bayar ${n(claim.total)}`, `Pay ${n(claim.total)}`)}
-            </button>
-          </div>
+        {claim.state === "approved" && claim.advanceId && (
+          <p className="notice">
+            {l(
+              "Klaim ini diselesaikan bersama kasbonnya (tidak dibayar terpisah).",
+              "This claim is settled together with its cash advance (not paid separately).",
+            )}
+          </p>
         )}
-      {claim.state === "approved" && claim.advanceId && (
-        <p className="notice">
-          {l(
-            "Klaim ini diselesaikan bersama kasbonnya (tidak dibayar terpisah).",
-            "This claim is settled together with its cash advance (not paid separately).",
-          )}
-        </p>
-      )}
-      {claim.state === "approved" && !claim.advanceId && claim.payMethod === "payslip" && (
-        <p className="notice">
-          {l(
-            "Klaim akan dibayar otomatis pada payroll berikutnya (setelah payroll dihitung & diposting).",
-            "The claim will be paid automatically on the next payroll (once computed & posted).",
-          )}
-        </p>
-      )}
-      {id && id !== "new" && <RelatedDocuments model="expense_claim" id={id} />}
-    </div>
+        {claim.state === "approved" && !claim.advanceId && claim.payMethod === "payslip" && (
+          <p className="notice">
+            {l(
+              "Klaim akan dibayar otomatis pada payroll berikutnya (setelah payroll dihitung & diposting).",
+              "The claim will be paid automatically on the next payroll (once computed & posted).",
+            )}
+          </p>
+        )}
+        {id && id !== "new" && <RelatedDocuments model="expense_claim" id={id} />}
+      </div>
+    </>
   );
 }

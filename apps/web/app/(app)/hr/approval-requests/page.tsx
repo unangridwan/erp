@@ -107,7 +107,7 @@ function Requests() {
   ];
 
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>{l("Permintaan Persetujuan", "Approval Requests")}</h1>
         {!open && categories.length > 0 && (
@@ -120,96 +120,98 @@ function Requests() {
           <Link href="/settings/approval-rules?tab=categories">{l("Kategori", "Categories")}</Link>
         )}
       </header>
-      {open && (
-        <ApprovalRequestForm
-          categories={categories}
-          onSaved={(r) => router.push(`/hr/approval-requests/${r.id}`)}
-          onCancel={() => setOpen(false)}
-        />
-      )}
-      <div className="toolbar">
-        <div className="tabs" role="tablist">
-          {tabs.map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={tab === k}
-              className={tab === k ? "active" : ""}
-              onClick={() => setTab(k)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <TableTools
-        view={table}
-        placeholder={l("Cari nomor, subjek, pemohon…", "Search number, subject, requester…")}
-      />
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <SortTh view={table} col="number">
-                {l("Nomor", "Number")}
-              </SortTh>
-              <SortTh view={table} col="subject">
-                {l("Subjek", "Subject")}
-              </SortTh>
-              <SortTh view={table} col="category">
-                {l("Kategori", "Category")}
-              </SortTh>
-              <SortTh view={table} col="requester">
-                {l("Pemohon", "Requester")}
-              </SortTh>
-              <SortTh view={table} col="createdAt">
-                {l("Dibuat", "Created")}
-              </SortTh>
-              <SortTh view={table} col="amount" className="num">
-                {l("Nominal", "Amount")}
-              </SortTh>
-              <SortTh view={table} col="state">
-                {l("Status", "Status")}
-              </SortTh>
-            </tr>
-          </thead>
-          <tbody>
-            {table.rows.map((r) => (
-              <tr key={r.id}>
-                <td>
-                  <Link href={`/hr/approval-requests/${r.id}`}>{r.number ?? l("(draft)", "(draft)")}</Link>
-                </td>
-                <td>{r.subject}</td>
-                <td>{r.categoryName}</td>
-                <td>{r.requesterName}</td>
-                <td>{formatDate(r.createdAt, locale)}</td>
-                <td className="num">{r.amount ? money(r.amount, locale) : ""}</td>
-                <td>
-                  <span className={`badge ${REQUEST_BADGE[r.state] ?? ""}`}>
-                    {tx(REQUEST_STATE_LABEL[r.state]!)}
-                  </span>
-                </td>
-              </tr>
+      <div>
+        {open && (
+          <ApprovalRequestForm
+            categories={categories}
+            onSaved={(r) => router.push(`/hr/approval-requests/${r.id}`)}
+            onCancel={() => setOpen(false)}
+          />
+        )}
+        <div className="toolbar">
+          <div className="tabs" role="tablist">
+            {tabs.map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={tab === k}
+                className={tab === k ? "active" : ""}
+                onClick={() => setTab(k)}
+              >
+                {label}
+              </button>
             ))}
-            {rows && table.rows.length === 0 && (
+          </div>
+        </div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <TableTools
+          view={table}
+          placeholder={l("Cari nomor, subjek, pemohon…", "Search number, subject, requester…")}
+        />
+        <div className="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={7} className="muted">
-                  {rows.length
-                    ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
-                    : l("Belum ada permintaan.", "No requests yet.")}
-                </td>
+                <SortTh view={table} col="number">
+                  {l("Nomor", "Number")}
+                </SortTh>
+                <SortTh view={table} col="subject">
+                  {l("Subjek", "Subject")}
+                </SortTh>
+                <SortTh view={table} col="category">
+                  {l("Kategori", "Category")}
+                </SortTh>
+                <SortTh view={table} col="requester">
+                  {l("Pemohon", "Requester")}
+                </SortTh>
+                <SortTh view={table} col="createdAt">
+                  {l("Dibuat", "Created")}
+                </SortTh>
+                <SortTh view={table} col="amount" className="num">
+                  {l("Nominal", "Amount")}
+                </SortTh>
+                <SortTh view={table} col="state">
+                  {l("Status", "Status")}
+                </SortTh>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {table.rows.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    <Link href={`/hr/approval-requests/${r.id}`}>{r.number ?? l("(draft)", "(draft)")}</Link>
+                  </td>
+                  <td>{r.subject}</td>
+                  <td>{r.categoryName}</td>
+                  <td>{r.requesterName}</td>
+                  <td>{formatDate(r.createdAt, locale)}</td>
+                  <td className="num">{r.amount ? money(r.amount, locale) : ""}</td>
+                  <td>
+                    <span className={`badge ${REQUEST_BADGE[r.state] ?? ""}`}>
+                      {tx(REQUEST_STATE_LABEL[r.state]!)}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+              {rows && table.rows.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="muted">
+                    {rows.length
+                      ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
+                      : l("Belum ada permintaan.", "No requests yet.")}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <TablePager view={table} />
       </div>
-      <TablePager view={table} />
-    </div>
+    </>
   );
 }

@@ -50,7 +50,7 @@ export default function ChangeRequestsPage() {
     );
 
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>{l("Perubahan Data Karyawan", "Employee Data Changes")}</h1>
         <select value={state} onChange={(e) => setState(e.target.value)} aria-label={l("Status", "Status")}>
@@ -60,70 +60,72 @@ export default function ChangeRequestsPage() {
           <option value="">{l("Semua", "All")}</option>
         </select>
       </header>
-      <p className="muted">
-        {l(
-          "Diajukan karyawan dari portal. Setelah disetujui, data karyawan langsung diperbarui (nomor rekening tetap terenkripsi).",
-          "Submitted by employees from the portal. Once approved the employee record is updated (account numbers stay encrypted).",
-        )}
-      </p>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {rows?.length === 0 && <p className="muted">{l("Tidak ada pengajuan.", "No requests.")}</p>}
-      {rows?.map((r) => (
-        <section key={r.id} className="card stack">
-          <strong>
-            {r.employeeName} <small className="muted">{new Date(r.createdAt).toLocaleString()}</small>
-          </strong>
-          <div className="table-scroll">
-            <table className="lines">
-              <thead>
-                <tr>
-                  <th>{l("Data", "Field")}</th>
-                  <th>{l("Saat ini", "Current")}</th>
-                  <th>{l("Baru", "New")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(r.changes).map(([k, v]) => (
-                  <tr key={k}>
-                    <td>{LABELS[k] ? l(...LABELS[k]) : k}</td>
-                    <td className="muted">{r.current[k] ?? "—"}</td>
-                    <td>
-                      <strong>{v ?? "—"}</strong>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {r.note && <p className="muted">{r.note}</p>}
-          {r.state === "confirm" ? (
-            <div className="inline-panel">
-              <label className="field">
-                <span>{l("Catatan", "Note")}</span>
-                <input
-                  value={notes[r.id] ?? ""}
-                  onChange={(e) => setNotes((x) => ({ ...x, [r.id]: e.target.value }))}
-                />
-              </label>
-              <button type="button" className="primary" onClick={() => decide(r.id, "approve")}>
-                {l("Setujui & terapkan", "Approve & apply")}
-              </button>
-              <button type="button" className="danger" onClick={() => decide(r.id, "refuse")}>
-                {l("Tolak", "Refuse")}
-              </button>
-            </div>
-          ) : (
-            <p className="muted">
-              {r.state === "approved" ? l("Disetujui", "Approved") : l("Ditolak", "Refused")}
-              {r.decisionNote ? ` — ${r.decisionNote}` : ""}
-            </p>
+      <div className="panel">
+        <p className="muted">
+          {l(
+            "Diajukan karyawan dari portal. Setelah disetujui, data karyawan langsung diperbarui (nomor rekening tetap terenkripsi).",
+            "Submitted by employees from the portal. Once approved the employee record is updated (account numbers stay encrypted).",
           )}
-        </section>
-      ))}
-    </div>
+        </p>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {rows?.length === 0 && <p className="muted">{l("Tidak ada pengajuan.", "No requests.")}</p>}
+        {rows?.map((r) => (
+          <section key={r.id} className="card stack">
+            <strong>
+              {r.employeeName} <small className="muted">{new Date(r.createdAt).toLocaleString()}</small>
+            </strong>
+            <div className="table-scroll">
+              <table className="lines">
+                <thead>
+                  <tr>
+                    <th>{l("Data", "Field")}</th>
+                    <th>{l("Saat ini", "Current")}</th>
+                    <th>{l("Baru", "New")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(r.changes).map(([k, v]) => (
+                    <tr key={k}>
+                      <td>{LABELS[k] ? l(...LABELS[k]) : k}</td>
+                      <td className="muted">{r.current[k] ?? "—"}</td>
+                      <td>
+                        <strong>{v ?? "—"}</strong>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {r.note && <p className="muted">{r.note}</p>}
+            {r.state === "confirm" ? (
+              <div className="inline-panel">
+                <label className="field">
+                  <span>{l("Catatan", "Note")}</span>
+                  <input
+                    value={notes[r.id] ?? ""}
+                    onChange={(e) => setNotes((x) => ({ ...x, [r.id]: e.target.value }))}
+                  />
+                </label>
+                <button type="button" className="primary" onClick={() => decide(r.id, "approve")}>
+                  {l("Setujui & terapkan", "Approve & apply")}
+                </button>
+                <button type="button" className="danger" onClick={() => decide(r.id, "refuse")}>
+                  {l("Tolak", "Refuse")}
+                </button>
+              </div>
+            ) : (
+              <p className="muted">
+                {r.state === "approved" ? l("Disetujui", "Approved") : l("Ditolak", "Refused")}
+                {r.decisionNote ? ` — ${r.decisionNote}` : ""}
+              </p>
+            )}
+          </section>
+        ))}
+      </div>
+    </>
   );
 }

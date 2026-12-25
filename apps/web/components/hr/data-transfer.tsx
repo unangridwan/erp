@@ -301,49 +301,51 @@ export function DataTransferPanel({
     cancel: l("batal", "cancelled"),
   };
   return (
-    <div className="stack-wide">
-      <section className="panel">
-        <header className="toolbar">
-          <h1>{l("Impor & Ekspor Data", "Data Import & Export")}</h1>
-        </header>
-        <p className="muted">
-          {l(
-            "Unduh template, isi di Excel, lalu impor: semua baris diperiksa dulu (pratinjau) dan baru disimpan setelah Anda konfirmasi. Saat mengekspor, pilih kolom & urutannya; simpan sebagai profil agar bisa dipakai lagi.",
-            "Download a template, fill it in Excel, then import: every row is checked first (preview) and saved only after you confirm. When exporting, choose the columns and their order; save them as a profile to reuse.",
-          )}
-        </p>
-        {app === "payroll" && (
-          <label className="field" style={{ maxWidth: 360 }}>
-            <span>{l("Periode payroll", "Payroll period")}</span>
-            <select value={runId} onChange={(e) => setRunId(e.target.value)}>
-              {runs.length === 0 && <option value="">{l("Belum ada periode", "No periods yet")}</option>}
-              {runs.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name} ({STATE[r.state] ?? r.state})
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {error && (
-          <p className="error" role="alert">
-            {error}
+    <>
+      <header className="toolbar">
+        <h1>{l("Impor & Ekspor Data", "Data Import & Export")}</h1>
+      </header>
+      <div className="stack-wide">
+        <section className="panel">
+          <p className="muted">
+            {l(
+              "Unduh template, isi di Excel, lalu impor: semua baris diperiksa dulu (pratinjau) dan baru disimpan setelah Anda konfirmasi. Saat mengekspor, pilih kolom & urutannya; simpan sebagai profil agar bisa dipakai lagi.",
+              "Download a template, fill it in Excel, then import: every row is checked first (preview) and saved only after you confirm. When exporting, choose the columns and their order; save them as a profile to reuse.",
+            )}
           </p>
+          {app === "payroll" && (
+            <label className="field" style={{ maxWidth: 360 }}>
+              <span>{l("Periode payroll", "Payroll period")}</span>
+              <select value={runId} onChange={(e) => setRunId(e.target.value)}>
+                {runs.length === 0 && <option value="">{l("Belum ada periode", "No periods yet")}</option>}
+                {runs.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name} ({STATE[r.state] ?? r.state})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+        </section>
+        {datasets === null ? (
+          <p className="muted">{l("Memuat…", "Loading…")}</p>
+        ) : datasets.length === 0 ? (
+          <p className="muted">{l("Tidak ada data yang bisa diakses.", "No data you can access.")}</p>
+        ) : (
+          <div className="data-grid">
+            {datasets.map((d) => (
+              <div key={d.key} id={`ds-${d.key}`} className="data-anchor">
+                <DatasetCard d={d} runId={runId} />
+              </div>
+            ))}
+          </div>
         )}
-      </section>
-      {datasets === null ? (
-        <p className="muted">{l("Memuat…", "Loading…")}</p>
-      ) : datasets.length === 0 ? (
-        <p className="muted">{l("Tidak ada data yang bisa diakses.", "No data you can access.")}</p>
-      ) : (
-        <div className="data-grid">
-          {datasets.map((d) => (
-            <div key={d.key} id={`ds-${d.key}`} className="data-anchor">
-              <DatasetCard d={d} runId={runId} />
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+      </div>
+    </>
   );
 }

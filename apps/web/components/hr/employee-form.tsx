@@ -377,8 +377,8 @@ export function EmployeeForm({ id }: { id: string }) {
       <section className="panel">
         <p className="error" role="alert">
           {l(
-            "Menambah karyawan memerlukan hak kelola kontrak kerja (hr.manage), karena tanggal masuk diisi di kontrak kerja.",
-            "Adding employees requires the contract management right (hr.manage), because the join date is set on the employment contract.",
+            "Menambah karyawan memerlukan hak kelola kontrak kerja, karena tanggal masuk diisi di kontrak kerja.",
+            "Adding employees requires the contract management right, because the join date is set on the employment contract.",
           )}
         </p>
         <Link href="/employees">{l("Kembali ke daftar karyawan", "Back to employees")}</Link>

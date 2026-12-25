@@ -117,9 +117,11 @@ export default function UserDetailPage() {
   return (
     <>
       <header className="toolbar">
-        <h1>
-          <Link href="/settings/users">{l("Pengguna", "Users")}</Link> / {user.name}
-        </h1>
+        <nav className="breadcrumb">
+          <Link href="/settings/users">{l("Pengguna", "Users")}</Link>
+          <span>/</span>
+          <h1>{user.name}</h1>
+        </nav>
         {writable &&
           (user.active ? (
             <button
@@ -218,28 +220,33 @@ export default function UserDetailPage() {
         <h2>{l("Perusahaan yang boleh diakses", "Companies this user can access")}</h2>
         <div className="choices">
           {me.companies.map((c) => (
-            <label key={c.id}>
-              <input
-                type="checkbox"
-                disabled={!writable}
-                checked={companyIds.includes(c.id)}
-                onChange={(e) =>
-                  setCompanyIds(
-                    e.target.checked ? [...companyIds, c.id] : companyIds.filter((x) => x !== c.id),
-                  )
-                }
-              />{" "}
-              {c.code} — {c.name}{" "}
-              <input
-                type="radio"
-                name="default-company"
-                disabled={!writable || !companyIds.includes(c.id)}
-                checked={defaultCompany === c.id}
-                onChange={() => setDefaultCompany(c.id)}
-                aria-label={l("Default", "Default")}
-              />{" "}
-              <small className="muted">{l("default", "default")}</small>
-            </label>
+            <div key={c.id} className="company-access">
+              <label className="check">
+                <input
+                  type="checkbox"
+                  disabled={!writable}
+                  checked={companyIds.includes(c.id)}
+                  onChange={(e) =>
+                    setCompanyIds(
+                      e.target.checked ? [...companyIds, c.id] : companyIds.filter((x) => x !== c.id),
+                    )
+                  }
+                />
+                {c.code} — {c.name}
+              </label>
+              {companyIds.includes(c.id) && (
+                <label className="check muted small">
+                  <input
+                    type="radio"
+                    name="default-company"
+                    disabled={!writable}
+                    checked={defaultCompany === c.id}
+                    onChange={() => setDefaultCompany(c.id)}
+                  />
+                  {l("Perusahaan utama", "Default company")}
+                </label>
+              )}
+            </div>
           ))}
         </div>
         {writable && (

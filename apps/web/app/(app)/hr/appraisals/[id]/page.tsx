@@ -53,7 +53,7 @@ export default function AppraisalCyclePage() {
   };
   const n = (v: string | null) => (v ? Number(v).toFixed(2) : "—");
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>{cycle?.name ?? l("Siklus penilaian", "Appraisal cycle")}</h1>
         {cycle?.state !== "closed" && (
@@ -75,53 +75,58 @@ export default function AppraisalCyclePage() {
           </button>
         )}
       </header>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {notice && <p className="notice">{notice}</p>}
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>{l("Karyawan", "Employee")}</th>
-              <th>{l("Atasan penilai", "Reviewer")}</th>
-              <th>{l("Tahap", "Stage")}</th>
-              <th className="num">{l("Diri", "Self")}</th>
-              <th className="num">{l("Atasan", "Manager")}</th>
-              <th className="num">{l("Akhir", "Final")}</th>
-              <th>{l("Predikat", "Rating")}</th>
-              <th className="num">{l("Usulan kenaikan", "Raise")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td>
-                  <Link href={`/hr/appraisal-forms/${r.id}`}>{r.employeeName}</Link>
-                </td>
-                <td>{r.managerName ?? "HR"}</td>
-                <td>{tx(APPRAISAL_STATE_LABEL[r.state]!)}</td>
-                <td className="num">{n(r.selfScore)}</td>
-                <td className="num">{n(r.managerScore)}</td>
-                <td className="num">{n(r.finalScore)}</td>
-                <td>
-                  <strong>{r.rating ?? ""}</strong>
-                </td>
-                <td className="num">{r.raisePercent ? `${Number(r.raisePercent)}%` : ""}</td>
-              </tr>
-            ))}
-            {rows.length === 0 && (
+      <div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {notice && <p className="notice">{notice}</p>}
+        <div className="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={8} className="muted">
-                  {l("Belum ada formulir — buka siklus untuk membuatnya.", "No forms yet — open the cycle.")}
-                </td>
+                <th>{l("Karyawan", "Employee")}</th>
+                <th>{l("Atasan penilai", "Reviewer")}</th>
+                <th>{l("Tahap", "Stage")}</th>
+                <th className="num">{l("Diri", "Self")}</th>
+                <th className="num">{l("Atasan", "Manager")}</th>
+                <th className="num">{l("Akhir", "Final")}</th>
+                <th>{l("Predikat", "Rating")}</th>
+                <th className="num">{l("Usulan kenaikan", "Raise")}</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    <Link href={`/hr/appraisal-forms/${r.id}`}>{r.employeeName}</Link>
+                  </td>
+                  <td>{r.managerName ?? "HR"}</td>
+                  <td>{tx(APPRAISAL_STATE_LABEL[r.state]!)}</td>
+                  <td className="num">{n(r.selfScore)}</td>
+                  <td className="num">{n(r.managerScore)}</td>
+                  <td className="num">{n(r.finalScore)}</td>
+                  <td>
+                    <strong>{r.rating ?? ""}</strong>
+                  </td>
+                  <td className="num">{r.raisePercent ? `${Number(r.raisePercent)}%` : ""}</td>
+                </tr>
+              ))}
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="muted">
+                    {l(
+                      "Belum ada formulir — buka siklus untuk membuatnya.",
+                      "No forms yet — open the cycle.",
+                    )}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

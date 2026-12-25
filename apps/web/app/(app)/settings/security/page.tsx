@@ -51,43 +51,47 @@ export default function SecurityPage() {
   );
 
   return (
-    <div className="panel narrow">
-      <h1>{t("security.title")}</h1>
-      <p>{enabled ? t("security.2faOn") : t("security.2faOff")}</p>
-      {!enabled && !setup && (
-        <button className="primary" onClick={start}>
-          {t("security.setup")}
-        </button>
-      )}
-      {setup && (
-        <form className="stack" onSubmit={(e) => submit(e, "enable")}>
-          <p className="muted">{t("security.scan")}</p>
-          <img src={setup.qr} alt="QR 2FA" width={200} height={200} />
-          <code>{setup.secret}</code>
-          <label className="field">
-            <span>{t("auth.code")}</span>
-            {codeInput}
-          </label>
-          <button className="primary">{t("security.confirm")}</button>
-        </form>
-      )}
-      {enabled && (
-        <form className="stack" onSubmit={(e) => submit(e, "disable")}>
-          <label className="field">
-            <span>{t("auth.code")}</span>
-            {codeInput}
-          </label>
-          <button className="danger">{t("security.disable")}</button>
-        </form>
-      )}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <PasswordForm />
-      <Sessions />
-    </div>
+    <>
+      <header className="toolbar">
+        <h1>{t("security.title")}</h1>
+      </header>
+      <div className="panel narrow">
+        <p>{enabled ? t("security.2faOn") : t("security.2faOff")}</p>
+        {!enabled && !setup && (
+          <button className="primary" onClick={start}>
+            {t("security.setup")}
+          </button>
+        )}
+        {setup && (
+          <form className="stack" onSubmit={(e) => submit(e, "enable")}>
+            <p className="muted">{t("security.scan")}</p>
+            <img src={setup.qr} alt="QR 2FA" width={200} height={200} />
+            <code>{setup.secret}</code>
+            <label className="field">
+              <span>{t("auth.code")}</span>
+              {codeInput}
+            </label>
+            <button className="primary">{t("security.confirm")}</button>
+          </form>
+        )}
+        {enabled && (
+          <form className="stack" onSubmit={(e) => submit(e, "disable")}>
+            <label className="field">
+              <span>{t("auth.code")}</span>
+              {codeInput}
+            </label>
+            <button className="danger">{t("security.disable")}</button>
+          </form>
+        )}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <PasswordForm />
+        <Sessions />
+      </div>
+    </>
   );
 }
 

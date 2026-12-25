@@ -90,38 +90,40 @@ function Dunning() {
   ];
 
   return (
-    <div className="panel">
+    <>
       <header className="toolbar">
         <h1>{l("Penagihan (Dunning)", "Dunning")}</h1>
         <Link href="/accounting/reports">{l("Umur piutang", "Aged receivables")}</Link>
       </header>
-      <p className="muted">
-        {l(
-          "Surat teguran untuk faktur penjualan yang lewat jatuh tempo. Tingkat naik sesuai umur tunggakan; faktur yang sudah ditagih pada suatu tingkat tidak ditagih ulang pada tingkat yang sama.",
-          "Reminder letters for overdue customer invoices. The level rises with the days overdue; an invoice is not dunned twice at the same level.",
-        )}
-      </p>
-      <div className="toolbar">
-        <div className="tabs" role="tablist">
-          {tabs.map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={tab === k}
-              className={tab === k ? "active" : ""}
-              onClick={() => setTab(k)}
-            >
-              {label}
-            </button>
-          ))}
+      <div className="panel">
+        <p className="muted">
+          {l(
+            "Surat teguran untuk faktur penjualan yang lewat jatuh tempo. Tingkat naik sesuai umur tunggakan; faktur yang sudah ditagih pada suatu tingkat tidak ditagih ulang pada tingkat yang sama.",
+            "Reminder letters for overdue customer invoices. The level rises with the days overdue; an invoice is not dunned twice at the same level.",
+          )}
+        </p>
+        <div className="toolbar">
+          <div className="tabs" role="tablist">
+            {tabs.map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={tab === k}
+                className={tab === k ? "active" : ""}
+                onClick={() => setTab(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
+        {tab === "preview" && <PreviewTab onSent={() => setTab("letters")} />}
+        {tab === "letters" && <LettersTab partnerId={partnerFilter} />}
+        {tab === "levels" && <LevelsTab writable={manage} />}
+        {tab === "settings" && <SettingsTab writable={manage} />}
       </div>
-      {tab === "preview" && <PreviewTab onSent={() => setTab("letters")} />}
-      {tab === "letters" && <LettersTab partnerId={partnerFilter} />}
-      {tab === "levels" && <LevelsTab writable={manage} />}
-      {tab === "settings" && <SettingsTab writable={manage} />}
-    </div>
+    </>
   );
 }
 

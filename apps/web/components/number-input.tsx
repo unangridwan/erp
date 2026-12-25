@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type ComponentProps } from "react";
-import { parseNumberInput } from "../lib/format";
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ComponentProps } from "react";
+import { editGrouped, groupDigits, parseNumberInput } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 
 type Props = Omit<
@@ -20,14 +20,18 @@ const same = (a: string, b: string) => a === b || (a !== "" && b !== "" && Numbe
 
 /**
  * Isian angka mengikuti format bahasa tampilan: "15.000" (Indonesia) = lima belas ribu, "2,5" = dua setengah. Teks
- * yang diketik ditampilkan apa adanya selama fokus; induk selalu menerima nilai kanonik. Teks yang bukan angka
- * ditandai tidak valid dan menahan submit form.
+ * yang sedang diketik ditampilkan apa adanya; selain itu angka tampil dengan pemisah ribuan. Induk selalu menerima
+ * nilai kanonik. Teks yang bukan angka ditandai tidak valid dan menahan submit form.
  */
 export function NumberInput({ value, onChange, onBlur, min, max, readOnly, disabled, ...rest }: Props) {
   const { l, locale } = useI18n();
   const ref = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const typed = useRef(false);
+  /** Awal seleksi sesaat sebelum isian berubah. */
+  const from = useRef(0);
+  /** Posisi kursor yang harus dipulihkan setelah pemisah ribuan dilepas. */
+  const caret = useRef<number | null>(null);
   const current = value === null || value === undefined || Number.isNaN(value) ? "" : String(value);
 
   // Nilai diganti dari luar (mis. tombol +/−, form dimuat ulang) saat mengetik: teks lama tidak berlaku lagi.
@@ -53,8 +57,18 @@ export function NumberInput({ value, onChange, onBlur, min, max, readOnly, disab
             : "";
   useEffect(() => ref.current?.setCustomValidity(problem), [problem]);
 
-  const shown =
-    draft ?? (locale === "id" && /^-?\d*\.\d+$/.test(current) ? current.replace(".", ",") : current);
+  useEffect(() => {
+    const el = ref.current!;
+    const before = () => (from.current = el.selectionStart ?? 0);
+    el.addEventListener("beforeinput", before);
+    return () => el.removeEventListener("beforeinput", before);
+  }, []);
+  useLayoutEffect(() => {
+    if (caret.current !== null) ref.current?.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  });
+
+  const shown = draft ?? groupDigits(current, locale);
   return (
     <input
       inputMode="decimal"
@@ -68,8 +82,14 @@ export function NumberInput({ value, onChange, onBlur, min, max, readOnly, disab
       value={shown}
       onChange={(e) => {
         typed.current = true;
-        setDraft(e.target.value);
-        const target = { value: parseNumberInput(e.target.value, locale), name: e.target.name };
+        let text = e.target.value;
+        if (draft === null) {
+          const edit = editGrouped(text, from.current, e.target.selectionStart ?? text.length, locale);
+          if (edit.text !== text) caret.current = edit.caret;
+          text = edit.text;
+        }
+        setDraft(text);
+        const target = { value: parseNumberInput(text, locale), name: e.target.name };
         onChange?.({ ...e, target, currentTarget: target } as unknown as ChangeEvent<HTMLInputElement>);
       }}
       onBlur={(e) => {

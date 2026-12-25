@@ -117,147 +117,151 @@ function ManpowerPlans() {
   };
 
   return (
-    <div className="stack-wide">
-      <section className="panel">
-        <header className="toolbar">
-          <h1>Man Power Planning</h1>
-          <select
-            value={year}
-            onChange={(e) => setYear(Number(e.target.value))}
-            aria-label={l("Tahun", "Year")}
-          >
-            {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() + 2 - i).map((y) => (
-              <option key={y}>{y}</option>
-            ))}
-          </select>
-          <Link href="/hr/manpower-budget" className="button">
-            {l("Anggaran Tenaga Kerja", "Manpower Budget")}
-          </Link>
-        </header>
-        <p className="muted">
-          {l(
-            "Tiap departemen menyusun rencana posisi setahun (posisi terisi, tambahan, pengganti). Setelah disetujui, rencana mengisi Anggaran Tenaga Kerja per jabatan × bulan dan Anggaran Akuntansi “Anggaran SDM” (beban gaji & BPJS), lalu posisi baru bisa dijadikan lowongan.",
-            "Each department plans its positions for the year (existing, new, replacement). Once approved, the plan fills the Manpower Budget per job × month and the accounting “HR Budget” (salary & BPJS expense); new positions can then become job openings.",
-          )}
-        </p>
-        {error && (
-          <p className="error" role="alert">
-            {error}
+    <>
+      <header className="toolbar">
+        <h1>Man Power Planning</h1>
+        <select
+          value={year}
+          onChange={(e) => setYear(Number(e.target.value))}
+          aria-label={l("Tahun", "Year")}
+        >
+          {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() + 2 - i).map((y) => (
+            <option key={y}>{y}</option>
+          ))}
+        </select>
+        <Link href="/hr/manpower-budget" className="button">
+          {l("Anggaran Tenaga Kerja", "Manpower Budget")}
+        </Link>
+      </header>
+      <div className="stack-wide">
+        <section className="panel">
+          <p className="muted">
+            {l(
+              "Tiap departemen menyusun rencana posisi setahun (posisi terisi, tambahan, pengganti). Setelah disetujui, rencana mengisi Anggaran Tenaga Kerja per jabatan × bulan dan Anggaran Akuntansi “Anggaran SDM” (beban gaji & BPJS), lalu posisi baru bisa dijadikan lowongan.",
+              "Each department plans its positions for the year (existing, new, replacement). Once approved, the plan fills the Manpower Budget per job × month and the accounting “HR Budget” (salary & BPJS expense); new positions can then become job openings.",
+            )}
           </p>
-        )}
-        {d && (
-          <ul className="grid">
-            {(
-              [
-                [l("MPP disetujui", "Approved plans"), `${d.totals.approved} / ${d.rows.length}`],
-                [l("Headcount akhir tahun", "Year-end headcount"), String(d.totals.endHeadcount)],
-                [l("Posisi tambahan", "New positions"), String(d.totals.additions)],
-                [l("Realisasi rekrutmen", "Hiring progress"), `${d.totals.filled} / ${d.totals.toFill}`],
-                ...(d.showCost && d.totals.annualCost !== null
-                  ? [[l("Biaya tahunan", "Annual cost"), money(d.totals.annualCost, locale)]]
-                  : []),
-              ] as [string, string][]
-            ).map(([label, value]) => (
-              <li key={label} className="card">
-                <span>{label}</span>
-                <strong>{value}</strong>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      {d && (
-        <section className="panel proj-panel">
-          <TableTools view={table} />
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <SortTh view={table} col="department">
-                    {l("Departemen", "Department")}
-                  </SortTh>
-                  <SortTh view={table} col="state">
-                    {l("Status", "Status")}
-                  </SortTh>
-                  <SortTh view={table} col="startHeadcount" className="num">
-                    {l("Awal", "Start")}
-                  </SortTh>
-                  <SortTh view={table} col="endHeadcount" className="num">
-                    {l("Akhir", "End")}
-                  </SortTh>
-                  <SortTh view={table} col="additions" className="num">
-                    {l("Tambahan", "New")}
-                  </SortTh>
-                  <SortTh view={table} col="replacements" className="num">
-                    {l("Pengganti", "Repl.")}
-                  </SortTh>
-                  <SortTh view={table} col="filled" className="num">
-                    {l("Realisasi", "Filled")}
-                  </SortTh>
-                  {d.showCost && (
-                    <SortTh view={table} col="annualCost" className="num">
-                      {l("Biaya tahunan", "Annual cost")}
-                    </SortTh>
-                  )}
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {table.rows.map((r) => (
-                  <tr key={r.departmentId}>
-                    <td>{r.department}</td>
-                    {r.plan ? (
-                      <>
-                        <td>
-                          <span className={`pill ${planStatePill(r.plan.state)}`}>
-                            {l(...PLAN_STATE_LABEL[r.plan.state])}
-                          </span>
-                        </td>
-                        <td className="num">{r.plan.startHeadcount}</td>
-                        <td className="num">{r.plan.endHeadcount}</td>
-                        <td className="num">{r.plan.additions || "—"}</td>
-                        <td className="num">{r.plan.replacements || "—"}</td>
-                        <td className="num">{r.plan.toFill ? `${r.plan.filled} / ${r.plan.toFill}` : "—"}</td>
-                        {d.showCost && <td className="num">{money(r.plan.annualCost ?? 0, locale)}</td>}
-                        <td>
-                          <Link href={`/hr/manpower-plans/${r.plan.id}`}>{l("Buka", "Open")}</Link>
-                        </td>
-                      </>
-                    ) : (
-                      <>
-                        <td className="muted" colSpan={d.showCost ? 7 : 6}>
-                          {l("Belum ada MPP", "No plan yet")}
-                        </td>
-                        <td>
-                          {r.canEdit && (
-                            <button
-                              type="button"
-                              disabled={busy !== null}
-                              onClick={() => create(r.departmentId)}
-                            >
-                              {l("Buat MPP", "Create plan")}
-                            </button>
-                          )}
-                        </td>
-                      </>
-                    )}
-                  </tr>
-                ))}
-                {!table.rows.length && (
-                  <tr>
-                    <td colSpan={9} className="muted">
-                      {d.rows.length
-                        ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
-                        : l("Belum ada departemen.", "No departments yet.")}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          <TablePager view={table} />
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {d && (
+            <ul className="grid">
+              {(
+                [
+                  [l("MPP disetujui", "Approved plans"), `${d.totals.approved} / ${d.rows.length}`],
+                  [l("Headcount akhir tahun", "Year-end headcount"), String(d.totals.endHeadcount)],
+                  [l("Posisi tambahan", "New positions"), String(d.totals.additions)],
+                  [l("Realisasi rekrutmen", "Hiring progress"), `${d.totals.filled} / ${d.totals.toFill}`],
+                  ...(d.showCost && d.totals.annualCost !== null
+                    ? [[l("Biaya tahunan", "Annual cost"), money(d.totals.annualCost, locale)]]
+                    : []),
+                ] as [string, string][]
+              ).map(([label, value]) => (
+                <li key={label} className="card">
+                  <span>{label}</span>
+                  <strong>{value}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
-      )}
-    </div>
+        {d && (
+          <section className="panel proj-panel">
+            <TableTools view={table} />
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <SortTh view={table} col="department">
+                      {l("Departemen", "Department")}
+                    </SortTh>
+                    <SortTh view={table} col="state">
+                      {l("Status", "Status")}
+                    </SortTh>
+                    <SortTh view={table} col="startHeadcount" className="num">
+                      {l("Awal", "Start")}
+                    </SortTh>
+                    <SortTh view={table} col="endHeadcount" className="num">
+                      {l("Akhir", "End")}
+                    </SortTh>
+                    <SortTh view={table} col="additions" className="num">
+                      {l("Tambahan", "New")}
+                    </SortTh>
+                    <SortTh view={table} col="replacements" className="num">
+                      {l("Pengganti", "Repl.")}
+                    </SortTh>
+                    <SortTh view={table} col="filled" className="num">
+                      {l("Realisasi", "Filled")}
+                    </SortTh>
+                    {d.showCost && (
+                      <SortTh view={table} col="annualCost" className="num">
+                        {l("Biaya tahunan", "Annual cost")}
+                      </SortTh>
+                    )}
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {table.rows.map((r) => (
+                    <tr key={r.departmentId}>
+                      <td>{r.department}</td>
+                      {r.plan ? (
+                        <>
+                          <td>
+                            <span className={`pill ${planStatePill(r.plan.state)}`}>
+                              {l(...PLAN_STATE_LABEL[r.plan.state])}
+                            </span>
+                          </td>
+                          <td className="num">{r.plan.startHeadcount}</td>
+                          <td className="num">{r.plan.endHeadcount}</td>
+                          <td className="num">{r.plan.additions || "—"}</td>
+                          <td className="num">{r.plan.replacements || "—"}</td>
+                          <td className="num">
+                            {r.plan.toFill ? `${r.plan.filled} / ${r.plan.toFill}` : "—"}
+                          </td>
+                          {d.showCost && <td className="num">{money(r.plan.annualCost ?? 0, locale)}</td>}
+                          <td>
+                            <Link href={`/hr/manpower-plans/${r.plan.id}`}>{l("Buka", "Open")}</Link>
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td className="muted" colSpan={d.showCost ? 7 : 6}>
+                            {l("Belum ada MPP", "No plan yet")}
+                          </td>
+                          <td>
+                            {r.canEdit && (
+                              <button
+                                type="button"
+                                disabled={busy !== null}
+                                onClick={() => create(r.departmentId)}
+                              >
+                                {l("Buat MPP", "Create plan")}
+                              </button>
+                            )}
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  ))}
+                  {!table.rows.length && (
+                    <tr>
+                      <td colSpan={9} className="muted">
+                        {d.rows.length
+                          ? l("Tidak ada data yang cocok dengan filter.", "No rows match the filters.")
+                          : l("Belum ada departemen.", "No departments yet.")}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <TablePager view={table} />
+          </section>
+        )}
+      </div>
+    </>
   );
 }
