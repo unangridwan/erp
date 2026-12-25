@@ -35,6 +35,9 @@ test("ponsel: halaman utama tidak meluap", async ({ page, tenant, problems }) =>
   ]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
+    // Tabel tarif baru muncul setelah pengaturan termuat.
+    if (path === "/payroll/settings")
+      await expect(page.getByText("Hari kerja", { exact: true })).toBeVisible();
     expect(await overflowX(page), `${path} meluap`).toBeLessThanOrEqual(1);
   }
   await expect(page.getByRole("heading", { name: "Pekerjaan Saya" })).toBeVisible();

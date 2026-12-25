@@ -410,7 +410,7 @@ button:disabled {
 .toolbar > h1 ~ .badge:not(:has(+ .badge)) {
   margin-right: auto;
 }
-.toolbar > .breadcrumb {
+.toolbar > .breadcrumb:has(h1) {
   margin-right: auto;
 }
 .toolbar h1 {
@@ -3123,6 +3123,7 @@ button.stat-button {
 }
 /* Tabel lebar di panel proyek bergulir di dalam panel, bukan melebarkan halaman. */
 .stack > .stack,
+.stack > .overtime-rate-tables,
 .stack > .cards,
 .stack > .grid,
 .stack > .grid-2,
@@ -6603,7 +6604,8 @@ mark.mention {
   font-weight: 600;
   padding-bottom: 0.25rem;
 }
-.overtime-rate-tables input.num {
+.overtime-rate-tables table.lines td input.num:not([type="checkbox"]) {
+  min-width: 0;
   width: 5rem;
 }
 input.num.inline {
