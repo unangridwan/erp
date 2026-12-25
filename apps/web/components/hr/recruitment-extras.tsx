@@ -10,6 +10,7 @@ import { useI18n } from "../../lib/i18n";
 import { useContractTypes } from "../../lib/use-contract-types";
 import { ContractTypeOptions } from "./contract-type-options";
 import { errorText } from "./hr-panels";
+import { NumberInput } from "../number-input";
 
 interface Reason {
   id: string;
@@ -278,7 +279,7 @@ export function OffersPanel({
                         </button>
                       </>
                     )}
-                    {(o.state === "draft" || o.state === "sent") && (
+                    {!closed && ["draft", "sent", "accepted"].includes(o.state) && (
                       <button
                         type="button"
                         className="link"
@@ -312,7 +313,7 @@ export function OffersPanel({
           </label>
           <label className="field">
             <span>{l("Gaji pokok", "Base wage")}</span>
-            <input
+            <NumberInput
               className="num"
               inputMode="decimal"
               value={form.wage}

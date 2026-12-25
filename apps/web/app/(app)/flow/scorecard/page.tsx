@@ -4,7 +4,7 @@ import { businessToday, type KpiBetter, type KpiUnit } from "@erp/shared";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { RAG_LABEL } from "../../../../components/hr/ess-panels";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { formatDate, money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 
@@ -113,7 +113,10 @@ export default function ScorecardPage() {
   const [depts, setDepts] = useState<DeptRow[] | null>(null);
 
   useEffect(() => {
-    api<{ items: DeptRow[] }>(`/scorecard/departments?from=${period.from}&to=${period.to}`).then(
+    latest(
+      "flow/scorecard",
+      api<{ items: DeptRow[] }>(`/scorecard/departments?from=${period.from}&to=${period.to}`),
+    ).then(
       (r) => {
         setDepts(r.items);
         setDepartment((d) => d || r.items[0]?.id || "");
@@ -126,9 +129,10 @@ export default function ScorecardPage() {
     setData(null);
     setError(null);
     const id = scope === "department" ? `&id=${department}` : "";
-    api<Scorecard>(`/scorecard?scope=${scope}${id}&from=${period.from}&to=${period.to}`).then(setData, (e) =>
-      setError(e instanceof ApiError ? e.message : String(e)),
-    );
+    latest(
+      "flow/scorecard:2",
+      api<Scorecard>(`/scorecard?scope=${scope}${id}&from=${period.from}&to=${period.to}`),
+    ).then(setData, (e) => setError(e instanceof ApiError ? e.message : String(e)));
   }, [scope, department, period.from, period.to]);
 
   const n = (v: number | null, digits = 0) =>

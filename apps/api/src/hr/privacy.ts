@@ -51,16 +51,55 @@ export function filledPersonalFields(e: {
 }
 
 /**
- * Anonimkan pelamar (UU PDP: hak penghapusan / masa retensi habis): identitas & catatan dihapus, berkas CV dan
- * dokumen pelamar dihapus; statistik rekrutmen (tahap, sumber, tanggal) tetap.
+ * Batalkan penawaran yang masih aktif (pelamar ditolak/dianonimkan) beserta permintaan persetujuannya yang belum
+ * diputuskan.
  */
-export async function anonymizeApplicants(tx: Db, ids: string[]) {
+export async function cancelActiveOffers(tx: Db, applicantIds: string[]) {
+  if (!applicantIds.length) return;
+  const JO = schema.jobOffers;
+  const rows = await tx
+    .update(JO)
+    .set({ state: "cancel", updatedAt: sql`now()` })
+    .where(and(inArray(JO.applicantId, applicantIds), inArray(JO.state, ["draft", "sent", "accepted"])))
+    .returning({ requestId: JO.approvalRequestId });
+  const requests = rows.map((r) => r.requestId).filter((x): x is string => !!x);
+  if (requests.length)
+    await tx
+      .update(schema.approvalRequests)
+      .set({ state: "cancel", updatedAt: sql`now()` })
+      .where(
+        and(
+          inArray(schema.approvalRequests.id, requests),
+          inArray(schema.approvalRequests.state, ["draft", "submitted"]),
+        ),
+      );
+}
+
+/**
+ * Anonimkan pelamar (UU PDP: hak penghapusan / masa retensi habis): identitas & catatan dihapus, berkas CV dan
+ * dokumen pelamar serta isi & nilai penawarannya dihapus; statistik rekrutmen (tahap, sumber, tanggal) tetap.
+ */
+export async function anonymizeApplicants(tx: Db, applicantIds: string[]) {
+  if (!applicantIds.length) return 0;
+  // Pelamar yang sudah menjadi karyawan dikelola di data karyawan: dokumen & penawarannya tidak disentuh.
+  const ids = (
+    await tx
+      .select({ id: AP.id })
+      .from(AP)
+      .where(and(inArray(AP.id, applicantIds), isNull(AP.employeeId)))
+      .for("update")
+  ).map((r) => r.id);
   if (!ids.length) return 0;
   await tx.delete(schema.hrDocuments).where(inArray(schema.hrDocuments.applicantId, ids));
   await tx
     .update(schema.applicantInterviews)
     .set({ result: null })
     .where(inArray(schema.applicantInterviews.applicantId, ids));
+  await cancelActiveOffers(tx, ids);
+  await tx
+    .update(schema.jobOffers)
+    .set({ body: "", wage: "0", benefits: null, responseNote: null, updatedAt: sql`now()` })
+    .where(inArray(schema.jobOffers.applicantId, ids));
   const rows = await tx
     .update(AP)
     .set({

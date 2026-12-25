@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { api } from "../../lib/api";
+import { api, latest } from "../../lib/api";
 import { formatDate, money } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { errorText, todayIso, type Project } from "./common";
+import { NumberInput } from "../number-input";
 
 interface Profit {
   revenue: number;
@@ -56,7 +57,7 @@ export function ProjectFinance({ project, canBill }: { project: Project; canBill
       if (project.billingType === "fixed" && percent) q.set("percent", percent);
       const [p, b, m] = await Promise.all([
         api<Profit>(`/projects/${project.id}/profitability`),
-        api<Billable>(`/projects/${project.id}/billable?${q}`),
+        latest("project/project-finance", api<Billable>(`/projects/${project.id}/billable?${q}`)),
         project.billingType === "milestone"
           ? api<Milestone[]>(`/projects/${project.id}/milestones`)
           : Promise.resolve([] as Milestone[]),
@@ -231,7 +232,7 @@ export function ProjectFinance({ project, canBill }: { project: Project; canBill
               </label>
               <label className="field">
                 <span>{l("Nilai (Rp)", "Amount")}</span>
-                <input
+                <NumberInput
                   required
                   className="num"
                   inputMode="decimal"
@@ -269,7 +270,7 @@ export function ProjectFinance({ project, canBill }: { project: Project; canBill
                   {l("Termin (%) dari nilai kontrak", "Installment (%) of contract value")}{" "}
                   {bill.fixedPrice != null && <small className="muted">{m(bill.fixedPrice)}</small>}
                 </span>
-                <input
+                <NumberInput
                   className="num"
                   inputMode="decimal"
                   value={percent}

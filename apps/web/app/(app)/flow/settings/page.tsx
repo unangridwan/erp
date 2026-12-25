@@ -4,8 +4,9 @@ import { FLOW_DEFS, FLOW_PROCESSES, type FlowProcess } from "@erp/shared";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "../../../../components/feedback";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Row {
   stage: string;
@@ -36,7 +37,9 @@ export default function FlowSettingsPage() {
   useEffect(() => {
     setRows(null);
     setError(null);
-    api<Row[]>(`/flow/${process}/settings`).then(setRows, (e: Error) => setError(e.message));
+    latest("flow/settings", api<Row[]>(`/flow/${process}/settings`)).then(setRows, (e: Error) =>
+      setError(e.message),
+    );
   }, [process]);
 
   async function save() {
@@ -127,7 +130,7 @@ export default function FlowSettingsPage() {
                     {r.final ? (
                       <span className="muted">{l("Tahap akhir", "Final stage")}</span>
                     ) : (
-                      <input
+                      <NumberInput
                         inputMode="numeric"
                         aria-label={`SLA ${l(...r.label)}`}
                         value={r.slaDays ?? ""}

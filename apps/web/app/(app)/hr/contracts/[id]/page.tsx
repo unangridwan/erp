@@ -9,7 +9,7 @@ import { ProbationPanel } from "../../../../../components/hr/probation-panel";
 import { ContractTypeOptions } from "../../../../../components/hr/contract-type-options";
 import { RESIGN_REASON_LABEL } from "../../../../../components/hr/offboarding-panel";
 import { RefSelect } from "../../../../../components/ref-select";
-import { api, ApiError } from "../../../../../lib/api";
+import { api, ApiError, latest } from "../../../../../lib/api";
 import { addDays } from "@erp/shared";
 import { formatDate, today } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
@@ -18,6 +18,7 @@ import { useMe } from "../../../../../components/me-context";
 import { GradeWageHint, useEffectiveGrade, useGradeAutofill } from "../../../../../components/hr/grade-wage";
 import { useContractTypes } from "../../../../../lib/use-contract-types";
 import { ask } from "../../../../../components/feedback";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Contract {
   id: string;
@@ -124,8 +125,11 @@ function Contract() {
     void (async () => {
       try {
         const e = await api<EmployeeDates>(`/employees/${form.employeeId}`);
-        const list = await api<{ items: { dateStart: string; dateEnd: string | null; state: string }[] }>(
-          `/contracts?employeeId=${form.employeeId}`,
+        const list = await latest(
+          "hr/contracts/id",
+          api<{ items: { dateStart: string; dateEnd: string | null; state: string }[] }>(
+            `/contracts?employeeId=${form.employeeId}`,
+          ),
         ).then(
           (r) => r.items,
           () => [],
@@ -590,7 +594,7 @@ function Contract() {
                   ? l("Upah per satuan *", "Rate per unit *")
                   : l("Gaji pokok / bulan *", "Base wage / month *")}
             </span>
-            <input
+            <NumberInput
               className={wageLocked ? "num locked" : "num"}
               inputMode="decimal"
               required

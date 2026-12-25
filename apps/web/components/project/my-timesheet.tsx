@@ -2,11 +2,12 @@
 
 import { TIMESHEET_STATE_LABEL } from "@erp/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api } from "../../lib/api";
+import { api, latest } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { STATE_CLASS, addDays, errorText, mondayOf, todayIso } from "./common";
 import type { TimesheetRow } from "./project-panels";
+import { NumberInput } from "../number-input";
 
 interface MyProject {
   id: string;
@@ -37,7 +38,10 @@ export function MyTimesheet() {
     try {
       const [p, e] = await Promise.all([
         api<MyProject[]>("/me/timesheet-projects"),
-        api<TimesheetRow[]>(`/me/timesheets?from=${week}&to=${addDays(week, 6)}`),
+        latest(
+          "project/my-timesheet",
+          api<TimesheetRow[]>(`/me/timesheets?from=${week}&to=${addDays(week, 6)}`),
+        ),
       ]);
       setProjects(p);
       setEntries(e);
@@ -216,7 +220,7 @@ export function MyTimesheet() {
                   </td>
                   {days.map((d, k) => (
                     <td key={d} className={k >= 5 ? "weekend" : undefined}>
-                      <input
+                      <NumberInput
                         className="num"
                         inputMode="decimal"
                         aria-label={`${proj?.code ?? ""} ${d}`}

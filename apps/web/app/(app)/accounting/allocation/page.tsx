@@ -6,10 +6,11 @@ import { useCallback, useEffect, useState } from "react";
 import { useOptions, type AccountOption } from "../../../../components/accounting/use-options";
 import { ask, toast } from "../../../../components/feedback";
 import { useMe } from "../../../../components/me-context";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
+import { NumberInput } from "../../../../components/number-input";
 
 type Tab = "run" | "cycles" | "keys";
 interface Center {
@@ -162,7 +163,7 @@ function RunTab({ post, cyclesCount }: { post: boolean; cyclesCount: number }) {
     api<{ cycles: Plan[] }>("/allocation-runs/preview", { method: "POST", body: { period } })
       .then((r) => setPreview(r.cycles))
       .catch((e: Error) => toast.error(e.message));
-    api<Run[]>(`/allocation-runs?period=${period}`)
+    latest("accounting/allocation", api<Run[]>(`/allocation-runs?period=${period}`))
       .then(setRuns)
       .catch(() => setRuns([]));
   }, [period]);
@@ -518,7 +519,7 @@ function CyclesTab(props: {
                     </td>
                     {edit.method === "percent" && (
                       <td>
-                        <input
+                        <NumberInput
                           className="num short"
                           inputMode="decimal"
                           aria-label={l("Persen", "Percent")}
@@ -668,7 +669,10 @@ function KeysTab({ keys, manage, reload }: { keys: Key[]; manage: boolean; reloa
   }, [keys, keyId]);
   useEffect(() => {
     if (!keyId) return;
-    api<{ rows: typeof rows }>(`/statistical-keys/${keyId}/values?period=${period}`)
+    latest(
+      "accounting/allocation:2",
+      api<{ rows: typeof rows }>(`/statistical-keys/${keyId}/values?period=${period}`),
+    )
       .then((r) => {
         setRows(r.rows);
         setDraft(
@@ -757,7 +761,7 @@ function KeysTab({ keys, manage, reload }: { keys: Key[]; manage: boolean; reloa
                     </td>
                     <td className="num">
                       {key.kind === "manual" && manage ? (
-                        <input
+                        <NumberInput
                           className="num short"
                           inputMode="decimal"
                           aria-label={`${r.code} ${r.name}`}

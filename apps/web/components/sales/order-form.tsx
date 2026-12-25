@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api, ApiError } from "../../lib/api";
-import { formatDate, money, parseNumberInput, today } from "../../lib/format";
+import { formatDate, money, today } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import {
   can,
@@ -28,6 +28,7 @@ import { useMe } from "../me-context";
 import { RefSelect } from "../ref-select";
 import { ask, toast } from "../feedback";
 import { useFormSnapshot } from "../../lib/use-form-guard";
+import { NumberInput } from "../number-input";
 
 interface OrderLine {
   id: string;
@@ -253,9 +254,9 @@ export function OrderForm(props: { id: string; leadId?: string; partnerId?: stri
         .map((x) => ({
           productId: orNull(x.productId),
           name: x.name || undefined,
-          quantity: parseNumberInput(x.quantity, locale) || "0",
-          priceUnit: x.priceUnit === "" ? null : parseNumberInput(x.priceUnit, locale),
-          discount: parseNumberInput(x.discount, locale) || "0",
+          quantity: x.quantity || "0",
+          priceUnit: x.priceUnit === "" ? null : x.priceUnit,
+          discount: x.discount || "0",
           taxIds: x.taxIds ?? undefined,
           uomId: orNull(x.uomId),
           dropship: x.dropship ?? undefined,
@@ -539,7 +540,7 @@ export function OrderForm(props: { id: string; leadId?: string; partnerId?: stri
               {invoiceForm.method !== "regular" && (
                 <label className="field">
                   <span>{invoiceForm.method === "percentage" ? "%" : l("Jumlah", "Amount")}</span>
-                  <input
+                  <NumberInput
                     className="num short"
                     inputMode="decimal"
                     required
@@ -816,7 +817,7 @@ export function OrderForm(props: { id: string; leadId?: string; partnerId?: stri
                         {err(`lines.${i}.name`)}
                       </td>
                       <td>
-                        <input
+                        <NumberInput
                           aria-label={l("Kuantitas", "Quantity")}
                           disabled={!editable}
                           className="num short"
@@ -856,7 +857,7 @@ export function OrderForm(props: { id: string; leadId?: string; partnerId?: stri
                       </td>
                       {confirmed && <td className="num">{saved ? num(saved.qtyInvoiced) : ""}</td>}
                       <td>
-                        <input
+                        <NumberInput
                           aria-label={l("Harga satuan", "Unit price")}
                           disabled={!editable}
                           className="num"
@@ -868,7 +869,7 @@ export function OrderForm(props: { id: string; leadId?: string; partnerId?: stri
                         {err(`lines.${i}.priceUnit`)}
                       </td>
                       <td>
-                        <input
+                        <NumberInput
                           aria-label={l("Diskon %", "Discount %")}
                           disabled={!editable}
                           className="num short"

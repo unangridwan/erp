@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useI18n } from "../../../lib/i18n";
 import { portalApi, portalSession } from "../../../lib/portal-api";
+import { latest } from "../../../lib/api";
 import { PortalHeader } from "../portal-header";
 
 interface Article {
@@ -26,7 +27,10 @@ export default function PortalHelpPage() {
   useEffect(() => {
     if (!portalSession.token()) return router.replace("/portal/login");
     const handle = setTimeout(() => {
-      portalApi<Article[]>(`/portal/articles${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`)
+      latest(
+        "portal/help",
+        portalApi<Article[]>(`/portal/articles${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`),
+      )
         .then(setItems)
         .catch((e: Error) => setError(e.message));
     }, 250);

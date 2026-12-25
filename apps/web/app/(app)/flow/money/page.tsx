@@ -4,7 +4,7 @@ import { businessToday, FORECAST_SOURCES, type ForecastSource } from "@erp/share
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CashSankey, PairBars } from "../../../../components/flow/money-charts";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { formatDate, money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 
@@ -105,12 +105,17 @@ export default function MoneyFlowPage() {
     setCash(null);
     setError(null);
     const qs = `from=${period.from}&to=${period.to}`;
-    api<Cash>(`/flow/money/cash?${qs}`).then(setCash, (e) =>
+    latest("flow/money", api<Cash>(`/flow/money/cash?${qs}`)).then(setCash, (e) =>
       setError(e instanceof ApiError ? e.message : String(e)),
     );
-    api<Cycle>(`/flow/money/cycle?to=${period.to}`).then(setCycle, () => setCycle(null));
-    api<Budget>(
-      `/flow/money/budget?from=${period.from.slice(0, 4)}-01-01&to=${period.from.slice(0, 4)}-12-31`,
+    latest("flow/money:2", api<Cycle>(`/flow/money/cycle?to=${period.to}`)).then(setCycle, () =>
+      setCycle(null),
+    );
+    latest(
+      "flow/money:3",
+      api<Budget>(
+        `/flow/money/budget?from=${period.from.slice(0, 4)}-01-01&to=${period.from.slice(0, 4)}-12-31`,
+      ),
     ).then(setBudget, () => setBudget(null));
   }, [period.from, period.to]);
   useEffect(() => {

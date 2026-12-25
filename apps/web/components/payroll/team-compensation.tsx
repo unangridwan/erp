@@ -5,6 +5,7 @@ import type { CompensationState } from "@erp/shared";
 import { api } from "../../lib/api";
 import { formatDate, money } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
+import { NumberInput } from "../number-input";
 
 export const cycleStatePill = (s: CompensationState) =>
   s === "applied" || s === "approved" ? "ok" : s === "in_approval" ? "warn" : s === "cancel" ? "bad" : "";
@@ -107,7 +108,7 @@ export function TeamCompensation() {
                       <td className="num">{money(p.currentWage, locale)}</td>
                       <td className="num">{Number(p.suggestedPercent)}%</td>
                       <td className="num">
-                        <input
+                        <NumberInput
                           className="num"
                           inputMode="decimal"
                           size={5}

@@ -5,6 +5,7 @@ import { api } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
 import { useOptions, type AccountOption } from "../../../../components/accounting/use-options";
 import { ask } from "../../../../components/feedback";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Settings {
   lockDate: string | null;
@@ -142,7 +143,7 @@ export default function AccountingSettingsPage() {
           </p>
           <label className="field">
             <span>{l("Batas persetujuan PO", "Purchase approval limit")}</span>
-            <input
+            <NumberInput
               className="num"
               inputMode="decimal"
               value={approval}
@@ -244,8 +245,7 @@ export default function AccountingSettingsPage() {
           </p>
           <label className="field">
             <span>{l("Tahun fiskal (tahun berakhirnya)", "Fiscal year (ending year)")}</span>
-            <input
-              type="number"
+            <NumberInput
               min={2000}
               max={2100}
               value={fiscalYear}

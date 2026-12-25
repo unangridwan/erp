@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { api, ApiError } from "../../lib/api";
+import { api, ApiError, latest } from "../../lib/api";
 import { formatDate, today } from "../../lib/format";
 import { L, useI18n, type Text } from "../../lib/i18n";
 import { LEAVE_STATE_LABEL } from "../../lib/resources";
@@ -76,7 +76,10 @@ export function MyAttendance() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api<typeof summary>(`/me/attendance-summary?month=${month}`).then(setSummary, () => setSummary(null));
+    latest("hr/attendance-extras", api<typeof summary>(`/me/attendance-summary?month=${month}`)).then(
+      setSummary,
+      () => setSummary(null),
+    );
   }, [month, version]);
   useEffect(() => {
     api<typeof requests>("/attendance-requests?mine=1").then(setRequests, () => setRequests([]));

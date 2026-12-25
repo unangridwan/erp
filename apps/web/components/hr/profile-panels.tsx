@@ -12,6 +12,7 @@ import { useMe } from "../me-context";
 import { RefSelect } from "../ref-select";
 import { errorText } from "./hr-panels";
 import { ask } from "../feedback";
+import { NumberInput } from "../number-input";
 
 const readFile = (file: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -327,10 +328,15 @@ function RowsPanel({
                       </option>
                     ))}
                   </select>
+                ) : c.type === "number" ? (
+                  <NumberInput
+                    required={c.required}
+                    value={String(v ?? "")}
+                    onChange={(e) => set(e.target.value)}
+                  />
                 ) : (
                   <input
                     type={c.type}
-                    step={c.type === "number" ? "any" : undefined}
                     required={c.required}
                     value={String(v ?? "")}
                     onChange={(e) => set(e.target.value)}
@@ -974,7 +980,7 @@ export function MovementsPanel({ employeeId }: { employeeId?: string }) {
                 ? l("Upah pokok baru *", "New base wage *")
                 : l("Upah pokok baru (kosong = tetap)", "New base wage (empty = unchanged)")}
             </span>
-            <input
+            <NumberInput
               className="num"
               inputMode="decimal"
               required={form.kind === "wage_adjustment"}

@@ -15,7 +15,7 @@ import { toast } from "../../../../components/feedback";
 import { errorText } from "../../../../components/project/common";
 import { CalendarView } from "../../../../components/project/views/calendar-view";
 import { TimerButton } from "../../../../components/project/timer";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { formatDate } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 
@@ -89,7 +89,7 @@ export default function MyTasksPage() {
 
   const load = useCallback(
     () =>
-      api<Data>(`/me/tasks${showDone ? "?done=1" : ""}`).then(
+      latest("me/tasks", api<Data>(`/me/tasks${showDone ? "?done=1" : ""}`)).then(
         (d) => {
           setData(d);
           setError(null);

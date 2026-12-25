@@ -9,6 +9,7 @@ import { can } from "../../../../lib/resources";
 import { useI18n } from "../../../../lib/i18n";
 import { SortTh, TablePager, TableTools, type ViewColumn } from "../../../../components/data-table";
 import { useTableView } from "../../../../lib/use-table-view";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Pending {
   model:
@@ -254,11 +255,11 @@ export default function ApprovalsPage() {
                               <> ({l("dari absensi", "from attendance")})</>
                             )}
                           </span>
-                          <input
+                          <NumberInput
                             className="num"
-                            type="number"
+
                             min="0.5"
-                            step="0.5"
+
                             max={Number(r.overtime.maxHours)}
                             value={hours[r.id] ?? String(Number(r.overtime.hours))}
                             onChange={(e) => setHours((h) => ({ ...h, [r.id]: e.target.value }))}

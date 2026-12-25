@@ -12,6 +12,7 @@ import { useI18n } from "../../../../../lib/i18n";
 import { can } from "../../../../../lib/resources";
 import { ask } from "../../../../../components/feedback";
 import { wageRange } from "../../../../../components/hr/grade-wage";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Proposal {
   id: string;
@@ -272,7 +273,7 @@ export default function CompensationCyclePage() {
                     <td className="num">{Number(p.suggestedPercent)}%</td>
                     <td className="num">
                       {editable ? (
-                        <input
+                        <NumberInput
                           className="num"
                           inputMode="decimal"
                           size={5}

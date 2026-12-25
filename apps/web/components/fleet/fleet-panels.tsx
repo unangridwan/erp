@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { api } from "../../lib/api";
+import { api, latest } from "../../lib/api";
 import { formatDate, money, today } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { can } from "../../lib/resources";
@@ -11,6 +11,7 @@ import { useMe } from "../me-context";
 import { RefSelect } from "../ref-select";
 import { ask } from "../feedback";
 import { DatasetDrillPanel, type DatasetDrillRequest } from "../drilldown-panel";
+import { NumberInput } from "../number-input";
 
 interface Overview {
   vehicle: {
@@ -213,8 +214,7 @@ export function VehicleExtras({ id }: { id: string }) {
               <span>
                 {l("Pembacaan", "Reading")} ({unit})
               </span>
-              <input
-                type="number"
+              <NumberInput
                 min={0}
                 value={reading.value}
                 onChange={(e) => setReading({ ...reading, value: e.target.value })}
@@ -574,8 +574,7 @@ export function MyVehiclesPanel() {
               <span>
                 {l("Odometer hari ini", "Today's odometer")} ({v.odometerUnit})
               </span>
-              <input
-                type="number"
+              <NumberInput
                 min={0}
                 value={values[v.id] ?? ""}
                 onChange={(e) => setValues({ ...values, [v.id]: e.target.value })}
@@ -628,10 +627,13 @@ export function FleetReports() {
   useEffect(() => {
     setError(null);
     const q = `from=${from}&to=${to}`;
-    api<NonNullable<typeof costs>>(`/fleet/reports/costs?${q}&groupBy=${groupBy}`).then(setCosts, (e) =>
-      setError(errorText(e)),
+    latest(
+      "fleet/fleet-panels",
+      api<NonNullable<typeof costs>>(`/fleet/reports/costs?${q}&groupBy=${groupBy}`),
+    ).then(setCosts, (e) => setError(errorText(e)));
+    latest("fleet/fleet-panels:2", api<typeof odo>(`/fleet/reports/odometer?${q}`)).then(setOdo, () =>
+      setOdo([]),
     );
-    api<typeof odo>(`/fleet/reports/odometer?${q}`).then(setOdo, () => setOdo([]));
   }, [from, to, groupBy]);
   const CATEGORY: Record<string, [string, string]> = {
     car: ["Mobil", "Car"],
@@ -805,8 +807,9 @@ export function FleetReminders() {
   >([]);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    api<typeof rows>(`/fleet/reminders${days ? `?days=${days}` : ""}`).then(setRows, (e) =>
-      setError(errorText(e)),
+    latest("fleet/fleet-panels:3", api<typeof rows>(`/fleet/reminders${days ? `?days=${days}` : ""}`)).then(
+      setRows,
+      (e) => setError(errorText(e)),
     );
   }, [days]);
   const KIND: Record<string, [string, string]> = {
@@ -821,8 +824,7 @@ export function FleetReminders() {
       <div className="inline-panel">
         <label className="field">
           <span>{l("Dalam (hari)", "Within (days)")}</span>
-          <input
-            type="number"
+          <NumberInput
             min={1}
             max={365}
             placeholder={l("bawaan", "default")}

@@ -12,6 +12,7 @@ import { useI18n } from "../../../../../lib/i18n";
 import { can } from "../../../../../lib/resources";
 import { RelatedDocuments } from "../../../../../components/related-documents";
 import { LoadFailed, useLoadError } from "../../../../../components/load-failed";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Result {
   label: string;
@@ -294,7 +295,7 @@ export default function QualityCheckPage() {
                         <option value="fail">{l("Gagal", "Fail")}</option>
                       </select>
                     ) : (
-                      <input
+                      <NumberInput
                         aria-label={r.label}
                         inputMode="decimal"
                         className="num short"

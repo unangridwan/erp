@@ -15,6 +15,7 @@ import { api, ApiError } from "../../../../../lib/api";
 import { money } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
 import { can } from "../../../../../lib/resources";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Line {
   productId: string;
@@ -192,7 +193,7 @@ function BomForm() {
           </label>
           <label className="field">
             <span>{l("Jumlah hasil per BOM *", "Quantity produced per BOM *")}</span>
-            <input
+            <NumberInput
               inputMode="decimal"
               value={form.quantity}
               onChange={(e) => setForm({ ...form, quantity: e.target.value })}
@@ -214,7 +215,7 @@ function BomForm() {
           </label>
           <label className="field">
             <span>{l("Lead time produksi (hari)", "Manufacturing lead time (days)")}</span>
-            <input
+            <NumberInput
               inputMode="numeric"
               value={form.leadDays}
               onChange={(e) => setForm({ ...form, leadDays: e.target.value })}
@@ -276,7 +277,7 @@ function BomForm() {
                       {err(`lines.${i}.productId`)}
                     </td>
                     <td className="num">
-                      <input
+                      <NumberInput
                         className="num short"
                         inputMode="decimal"
                         disabled={!manage}
@@ -380,7 +381,7 @@ function BomForm() {
                     {err(`operations.${i}.workCenterId`)}
                   </td>
                   <td className="num">
-                    <input
+                    <NumberInput
                       className="num short"
                       inputMode="decimal"
                       disabled={!manage}

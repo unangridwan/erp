@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "../../lib/api";
+import { api, latest } from "../../lib/api";
 import { download } from "../../lib/download";
 import { money } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
@@ -28,7 +28,7 @@ export function TotalRewardsPanel({ employeeId, mine = false }: { employeeId?: s
   const base = mine ? "/me/total-rewards" : `/employees/${employeeId}/total-rewards`;
 
   useEffect(() => {
-    api<TotalRewards>(`${base}?year=${year}`)
+    latest("payroll/total-rewards", api<TotalRewards>(`${base}?year=${year}`))
       .then(setData)
       .catch((e: Error) => setError(e.message));
   }, [base, year]);

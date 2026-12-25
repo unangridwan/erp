@@ -10,7 +10,7 @@ import {
   type ApprovalCategory,
 } from "../../../../components/hr/approval-request-form";
 import { useMe } from "../../../../components/me-context";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { formatDate, money, localDay } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
@@ -61,7 +61,9 @@ function Requests() {
     if (tab === "mine") q.set("mine", "1");
     if (tab === "review") q.set("review", "1");
     setRows(null);
-    api<Row[]>(`/approval-requests?${q}`).then(setRows, (e: Error) => setError(e.message));
+    latest("hr/approval-requests", api<Row[]>(`/approval-requests?${q}`)).then(setRows, (e: Error) =>
+      setError(e.message),
+    );
   }, [tab]);
 
   const columns = useMemo<ViewColumn<Row>[]>(

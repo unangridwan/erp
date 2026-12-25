@@ -14,6 +14,7 @@ import {
   type ContractType,
 } from "../../../../lib/use-contract-types";
 import { ask } from "../../../../components/feedback";
+import { NumberInput } from "../../../../components/number-input";
 
 type Row = ContractType & { usage: number };
 interface Draft {
@@ -371,8 +372,7 @@ export default function ContractTypesPage() {
             </label>
             <label className="field">
               <span>{l("Batas masa kontrak (bulan)", "Maximum length (months)")}</span>
-              <input
-                type="number"
+              <NumberInput
                 min={1}
                 max={600}
                 value={draft.maxMonths}
@@ -383,8 +383,7 @@ export default function ContractTypesPage() {
             </label>
             <label className="field">
               <span>{l("Urutan", "Sequence")}</span>
-              <input
-                type="number"
+              <NumberInput
                 min={0}
                 max={9999}
                 value={draft.sequence}

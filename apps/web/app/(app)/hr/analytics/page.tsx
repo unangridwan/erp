@@ -7,7 +7,7 @@ import { HrCostActivity } from "../../../../components/hr/hr-cost-activity";
 import { GroupAnalytics } from "../../../../components/hr/group-analytics";
 import { errorText } from "../../../../components/hr/hr-panels";
 import { RefSelect } from "../../../../components/ref-select";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { download } from "../../../../lib/download";
 import { money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
@@ -126,7 +126,9 @@ function HrAnalytics() {
   const query = `year=${year}${departmentId ? `&departmentId=${departmentId}` : ""}`;
   useEffect(() => {
     setError(null);
-    api<Analytics>(`/hr/analytics?${query}`).then(setD, (e) => setError(errorText(e)));
+    latest("hr/analytics", api<Analytics>(`/hr/analytics?${query}`)).then(setD, (e) =>
+      setError(errorText(e)),
+    );
   }, [query]);
   const nf = (v: number) => v.toLocaleString(locale === "id" ? "id-ID" : "en-US");
   const pct = (v: number | null) => (v === null ? "—" : `${nf(v)}%`);

@@ -9,7 +9,7 @@ import { SpaceDialog } from "../../../components/project/space-dialog";
 import { useProjectTree } from "../../../components/project/spaces-api";
 import { useMe } from "../../../components/me-context";
 import { TemplateDialog } from "../../../components/project/template-dialog";
-import { api } from "../../../lib/api";
+import { api, latest } from "../../../lib/api";
 import { formatDate } from "../../../lib/format";
 import { useI18n } from "../../../lib/i18n";
 import { can } from "../../../lib/resources";
@@ -33,7 +33,7 @@ export default function ProjectsPage() {
     const p = new URLSearchParams(state === "template" ? { templates: "1" } : { state });
     if (q.trim()) p.set("q", q.trim());
     if (spaceId) p.set("spaceId", spaceId);
-    api<Row[]>(`/projects?${p}`).then(setRows, (e) => setError(errorText(e)));
+    latest("projects", api<Row[]>(`/projects?${p}`)).then(setRows, (e) => setError(errorText(e)));
   }, [state, q, spaceId]);
   const nf = (v: number) =>
     v.toLocaleString(locale === "id" ? "id-ID" : "en-US", { maximumFractionDigits: 2 });

@@ -18,6 +18,7 @@ import { api, ApiError } from "../../../../../lib/api";
 import { formatDate, money, today } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
 import { can, PURCHASE_STATE_LABEL } from "../../../../../lib/resources";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Line {
   productId: string;
@@ -380,7 +381,7 @@ function ContractForm() {
                       {money(x.remaining, locale, 4)} {x.uomName ?? ""}
                     </td>
                     <td className="num">
-                      <input
+                      <NumberInput
                         className="num short"
                         inputMode="decimal"
                         aria-label={x.name}
@@ -477,7 +478,7 @@ function ContractForm() {
           </label>
           <label className="field">
             <span>{l("Plafon nilai (sebelum pajak)", "Value cap (before tax)")}</span>
-            <input
+            <NumberInput
               inputMode="decimal"
               placeholder={l("tanpa plafon", "no cap")}
               value={form.valueLimit}
@@ -550,7 +551,7 @@ function ContractForm() {
                     <td className="num">
                       {editable ? (
                         <>
-                          <input
+                          <NumberInput
                             className="num short"
                             inputMode="decimal"
                             aria-label={l("Komitmen", "Committed")}
@@ -583,7 +584,7 @@ function ContractForm() {
                     </td>
                     <td className="num">
                       {editable ? (
-                        <input
+                        <NumberInput
                           className="num"
                           inputMode="decimal"
                           aria-label={l("Harga", "Price")}
@@ -597,7 +598,7 @@ function ContractForm() {
                     </td>
                     <td className="num">
                       {editable ? (
-                        <input
+                        <NumberInput
                           className="num short"
                           inputMode="decimal"
                           aria-label={l("Diskon %", "Disc. %")}
@@ -634,7 +635,7 @@ function ContractForm() {
                     </td>
                     <td className="num">
                       {editable ? (
-                        <input
+                        <NumberInput
                           className="num short"
                           inputMode="decimal"
                           aria-label={l("Min. pesan", "Min. order")}

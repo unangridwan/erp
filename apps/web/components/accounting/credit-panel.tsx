@@ -9,6 +9,7 @@ import { can } from "../../lib/resources";
 import { toast } from "../feedback";
 import { openPdf } from "../hr/contract-document";
 import { useMe } from "../me-context";
+import { NumberInput } from "../number-input";
 
 export interface CreditStatus {
   creditLimit: string | null;
@@ -179,7 +180,7 @@ export function CreditPanel({ id }: { id: string }) {
           <span>
             {l("Batas kredit", "Credit limit")} ({cur})
           </span>
-          <input
+          <NumberInput
             inputMode="decimal"
             value={form.creditLimit}
             disabled={!writable}
@@ -191,8 +192,7 @@ export function CreditPanel({ id }: { id: string }) {
         </label>
         <label className="field">
           <span>{l("Peringatan tunggakan lebih dari (hari)", "Warn when overdue more than (days)")}</span>
-          <input
-            type="number"
+          <NumberInput
             min={0}
             value={form.overdueWarnDays}
             disabled={!writable}

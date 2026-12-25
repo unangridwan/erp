@@ -11,12 +11,13 @@ import {
 } from "../../../../components/hr/hiring";
 import { ContractTypeOptions } from "../../../../components/hr/contract-type-options";
 import { RefSelect } from "../../../../components/ref-select";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { formatDate } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { SortTh, TablePager, TableTools, type ViewColumn } from "../../../../components/data-table";
 import { useContractTypes } from "../../../../lib/use-contract-types";
 import { useTableView } from "../../../../lib/use-table-view";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Row {
   id: string;
@@ -73,8 +74,9 @@ function HiringRequests() {
   useEffect(() => {
     const q = new URLSearchParams();
     if (lineId) q.set("lineId", lineId);
-    api<{ canManage: boolean; items: Row[] }>(`/hiring-requests?${q}`).then(setD, (e) =>
-      setError(errorText(e)),
+    latest("hr/hiring-requests", api<{ canManage: boolean; items: Row[] }>(`/hiring-requests?${q}`)).then(
+      setD,
+      (e) => setError(errorText(e)),
     );
   }, [lineId]);
   const columns = useMemo<ViewColumn<Row>[]>(
@@ -251,9 +253,9 @@ function HiringRequests() {
             )}
             <label className="field">
               <span>{l("Jumlah orang", "Headcount")}</span>
-              <input
+              <NumberInput
                 className="num"
-                type="number"
+
                 min="1"
                 required
                 value={form.quantity}
@@ -270,7 +272,7 @@ function HiringRequests() {
             </label>
             <label className="field">
               <span>{l("Gaji min.", "Min. wage")}</span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="decimal"
                 value={form.wageMin}
@@ -279,7 +281,7 @@ function HiringRequests() {
             </label>
             <label className="field">
               <span>{l("Gaji maks.", "Max. wage")}</span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="decimal"
                 value={form.wageMax}

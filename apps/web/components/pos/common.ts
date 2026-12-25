@@ -108,7 +108,10 @@ export const newClientUid = () =>
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
-/** Koneksi putus / API tak terjangkau (bukan penolakan server). */
+/**
+ * Koneksi putus / API tak terjangkau, termasuk 502–504 dari proxy (bukan penolakan server): transaksinya mungkin sudah
+ * tersimpan, jadi dikirim ulang dengan `clientUid` yang sama.
+ */
 export const isNetworkError = (e: unknown) =>
-  (e instanceof ApiError && e.status === 0) ||
+  (e instanceof ApiError && [0, 502, 503, 504].includes(e.status)) ||
   (typeof navigator !== "undefined" && navigator.onLine === false);

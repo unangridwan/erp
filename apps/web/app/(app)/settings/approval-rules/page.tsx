@@ -13,10 +13,11 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { ApprovalCategories } from "../../../../components/settings/approval-categories";
 import { docLabel } from "../../../../components/settings/approval-panels";
 import { useMe } from "../../../../components/me-context";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Option {
   id: string;
@@ -121,15 +122,18 @@ function ApprovalRules() {
         );
       } else setSteps([]);
       if (hasLimits(doc)) {
-        const rows = await api<
-          {
-            userId: string | null;
-            roleId: string | null;
-            categoryId: string | null;
-            maxAmount: string | null;
-            note: string | null;
-          }[]
-        >(`/approval-limits?docType=${doc}`);
+        const rows = await latest(
+          "settings/approval-rules",
+          api<
+            {
+              userId: string | null;
+              roleId: string | null;
+              categoryId: string | null;
+              maxAmount: string | null;
+              note: string | null;
+            }[]
+          >(`/approval-limits?docType=${doc}`),
+        );
         setLimits(
           rows.map((r) => ({
             who: r.userId ? `u:${r.userId}` : r.roleId ? `r:${r.roleId}` : "",
@@ -370,8 +374,7 @@ function ApprovalRules() {
                         </td>
                         {unit && (
                           <td>
-                            <input
-                              type="number"
+                            <NumberInput
                               min="0"
                               aria-label={l("Batas minimal", "Minimum value")}
                               placeholder={l("selalu", "always")}
@@ -525,8 +528,7 @@ function ApprovalRules() {
                           </td>
                         )}
                         <td>
-                          <input
-                            type="number"
+                          <NumberInput
                             min="0"
                             aria-label={l("Nominal maksimum", "Maximum amount")}
                             placeholder={l("tanpa batas", "unlimited")}
@@ -609,8 +611,7 @@ function ApprovalRules() {
               {unit && (
                 <label className="field">
                   <span>{l(...unit)}</span>
-                  <input
-                    type="number"
+                  <NumberInput
                     min="0"
                     value={sim.value}
                     onChange={(e) => setSim({ ...sim, value: e.target.value })}

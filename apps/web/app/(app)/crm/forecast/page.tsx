@@ -4,9 +4,10 @@ import { periodOf } from "@erp/shared";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "../../../../components/feedback";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Row {
   userId: string | null;
@@ -57,7 +58,7 @@ export default function ForecastPage() {
 
   useEffect(() => {
     setError(null);
-    api<Forecast>(`/crm/forecast?period=${period}`)
+    latest("crm/forecast", api<Forecast>(`/crm/forecast?period=${period}`))
       .then(setData)
       .catch((e: Error) => setError(e.message));
   }, [period, version]);
@@ -221,7 +222,7 @@ export default function ForecastPage() {
                       <td className="num">
                         {edit?.userId === r.userId && r.userId ? (
                           <span className="filters">
-                            <input
+                            <NumberInput
                               className="num"
                               inputMode="decimal"
                               style={{ width: 130 }}

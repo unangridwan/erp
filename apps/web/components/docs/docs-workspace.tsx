@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError } from "../../lib/api";
+import { api, ApiError, latest } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { Chatter } from "../chatter";
 import { ask, Modal, toast } from "../feedback";
@@ -108,7 +108,7 @@ export function DocsWorkspace({
     else if (space) q.set("spaceId", space);
     if (archived) q.set("archived", "1");
     try {
-      setTree(await api<TreePage[]>(`/docs/pages?${q}`));
+      setTree(await latest("docs/docs-workspace", api<TreePage[]>(`/docs/pages?${q}`)));
     } catch (e) {
       toast.error(errorText(e));
       setTree([]);
@@ -318,10 +318,10 @@ function DocsHome({ onOpen, onCreate }: { onOpen: (id: string) => void; onCreate
       return;
     }
     const t = setTimeout(() => {
-      void api<(Row & { snippet: string })[]>(`/docs/search?q=${encodeURIComponent(term)}`).then(
-        setHits,
-        () => setHits([]),
-      );
+      void latest(
+        "docs/docs-workspace:2",
+        api<(Row & { snippet: string })[]>(`/docs/search?q=${encodeURIComponent(term)}`),
+      ).then(setHits, () => setHits([]));
     }, 250);
     return () => clearTimeout(t);
   }, [q]);
@@ -973,7 +973,10 @@ function VersionsModal({
   useEffect(() => {
     setPreview(null);
     if (sel)
-      void api<{ id: string; title: string; content: DocNode }>(`/docs/versions/${sel}`).then(setPreview);
+      void latest(
+        "docs/docs-workspace:3",
+        api<{ id: string; title: string; content: DocNode }>(`/docs/versions/${sel}`),
+      ).then(setPreview);
   }, [sel]);
   return (
     <Modal

@@ -4,10 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useOptions } from "../../../../components/accounting/use-options";
 import { toast } from "../../../../components/feedback";
 import { useMe } from "../../../../components/me-context";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Quota {
   userId: string | null;
@@ -55,7 +56,7 @@ export default function QuotasPage() {
 
   useEffect(() => {
     setError(null);
-    api<{ quotas: Quota[] }>(`/crm/quotas?year=${year}`)
+    latest("crm/quotas", api<{ quotas: Quota[] }>(`/crm/quotas?year=${year}`))
       .then((d) => {
         const map = Object.fromEntries(
           d.quotas.map((q) => [
@@ -67,7 +68,7 @@ export default function QuotasPage() {
         setSaved(map);
       })
       .catch((e: Error) => setError(e.message));
-    api<Attainment>(`/crm/forecast/attainment?year=${year}`)
+    latest("crm/quotas:2", api<Attainment>(`/crm/forecast/attainment?year=${year}`))
       .then(setAttainment)
       .catch(() => setAttainment(null));
   }, [year, version]);
@@ -125,7 +126,7 @@ export default function QuotasPage() {
                   <td>{o.name}</td>
                   {months.map((mo, i) => (
                     <td key={mo} className="num">
-                      <input
+                      <NumberInput
                         className="num"
                         inputMode="decimal"
                         style={{ width: 110 }}

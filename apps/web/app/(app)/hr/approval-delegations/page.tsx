@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useMe } from "../../../../components/me-context";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { formatDate, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
@@ -43,8 +43,9 @@ export default function ApprovalDelegationsPage() {
     api<{ id: string; name: string }[]>("/users/options").then(setUsers, () => setUsers([]));
   }, []);
   useEffect(() => {
-    api<Delegation[]>(`/approval-delegations${all ? "?all=1" : ""}`).then(setRows, (e: Error) =>
-      setError(e.message),
+    latest("hr/approval-delegations", api<Delegation[]>(`/approval-delegations${all ? "?all=1" : ""}`)).then(
+      setRows,
+      (e: Error) => setError(e.message),
     );
   }, [all, version]);
   const columns = useMemo<ViewColumn<Delegation>[]>(

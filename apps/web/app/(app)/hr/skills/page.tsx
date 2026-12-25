@@ -11,7 +11,7 @@ import {
 } from "../../../../components/hr/skills-panel";
 import { useMe } from "../../../../components/me-context";
 import { RefSelect } from "../../../../components/ref-select";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
 
@@ -122,7 +122,7 @@ function MatrixTab() {
     const q = new URLSearchParams();
     if (departmentId) q.set("departmentId", departmentId);
     if (jobId) q.set("jobId", jobId);
-    api<Matrix>(`/skills/matrix?${q}`).then(
+    latest("hr/skills", api<Matrix>(`/skills/matrix?${q}`)).then(
       (d) => {
         setData(d);
         setError(null);

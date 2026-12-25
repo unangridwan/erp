@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Modal, toast } from "../../../../components/feedback";
 import { addDays, errorText } from "../../../../components/project/common";
 import { useProjectTree } from "../../../../components/project/spaces-api";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { formatDate } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 
@@ -67,7 +67,7 @@ export default function WorkloadPage() {
     if (spaceId) q.set("spaceId", spaceId);
     if (from) q.set("from", from);
     try {
-      setData(await api<Workload>(`/projects/workload?${q}`));
+      setData(await latest("projects/workload", api<Workload>(`/projects/workload?${q}`)));
       setError(null);
     } catch (e) {
       setError(errorText(e));

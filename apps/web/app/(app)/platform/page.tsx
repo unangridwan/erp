@@ -9,6 +9,7 @@ import { SUBSCRIPTION_STATUS_LABEL } from "../../../lib/resources";
 import { SortTh, TablePager, TableTools, type ViewColumn } from "../../../components/data-table";
 import { useTableView } from "../../../lib/use-table-view";
 import { ask } from "../../../components/feedback";
+import { NumberInput } from "../../../components/number-input";
 
 interface Tenant {
   id: string;
@@ -628,8 +629,7 @@ export default function PlatformPage() {
                 </label>
                 <label className="field">
                   <span>{l("Harga bulanan (Rp)", "Monthly price (IDR)")}</span>
-                  <input
-                    type="number"
+                  <NumberInput
                     min="0"
                     value={planForm.priceMonthly}
                     onChange={(e) => setPlanForm({ ...planForm, priceMonthly: e.target.value })}
@@ -638,8 +638,7 @@ export default function PlatformPage() {
                 </label>
                 <label className="field">
                   <span>{l("Harga tahunan (Rp)", "Yearly price (IDR)")}</span>
-                  <input
-                    type="number"
+                  <NumberInput
                     min="0"
                     value={planForm.priceYearly}
                     onChange={(e) => setPlanForm({ ...planForm, priceYearly: e.target.value })}
@@ -650,8 +649,7 @@ export default function PlatformPage() {
                   <span>
                     {l("Maks. pengguna aktif (kosong = tanpa batas)", "Max active users (empty = unlimited)")}
                   </span>
-                  <input
-                    type="number"
+                  <NumberInput
                     min="1"
                     value={planForm.maxUsers}
                     onChange={(e) => setPlanForm({ ...planForm, maxUsers: e.target.value })}
@@ -661,8 +659,7 @@ export default function PlatformPage() {
                   <span>
                     {l("Maks. perusahaan (kosong = tanpa batas)", "Max companies (empty = unlimited)")}
                   </span>
-                  <input
-                    type="number"
+                  <NumberInput
                     min="1"
                     value={planForm.maxCompanies}
                     onChange={(e) => setPlanForm({ ...planForm, maxCompanies: e.target.value })}
@@ -670,8 +667,7 @@ export default function PlatformPage() {
                 </label>
                 <label className="field">
                   <span>{l("Urutan tampil", "Display order")}</span>
-                  <input
-                    type="number"
+                  <NumberInput
                     value={planForm.sort}
                     onChange={(e) => setPlanForm({ ...planForm, sort: e.target.value })}
                   />

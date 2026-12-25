@@ -6,7 +6,7 @@ import { BENEFIT_KIND_LABEL, BENEFIT_KINDS, type BenefitKind } from "@erp/shared
 import { useMe } from "../../../../components/me-context";
 import { planValue, type BenefitPlan } from "../../../../components/payroll/benefits-panel";
 import { RefSelect } from "../../../../components/ref-select";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { download } from "../../../../lib/download";
 import { money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
@@ -14,6 +14,7 @@ import { can } from "../../../../lib/resources";
 import { SortTh, TablePager, TableTools, type ViewColumn } from "../../../../components/data-table";
 import { useTableView } from "../../../../lib/use-table-view";
 import { ask } from "../../../../components/feedback";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Report {
   summary: {
@@ -111,7 +112,7 @@ export default function BenefitPlansPage() {
       .catch((e: Error) => setError(e.message));
   }, [version]);
   useEffect(() => {
-    api<Report>(`/payroll/reports/benefits?from=${range.from}&to=${range.to}`)
+    latest("payroll/benefits", api<Report>(`/payroll/reports/benefits?from=${range.from}&to=${range.to}`))
       .then(setReport)
       .catch(() => setReport(null));
   }, [range, version]);
@@ -261,7 +262,7 @@ export default function BenefitPlansPage() {
                 <span>
                   {l("Porsi perusahaan", "Employer portion")} ({unit})
                 </span>
-                <input
+                <NumberInput
                   className="num"
                   inputMode="decimal"
                   value={form.employerAmount}
@@ -273,7 +274,7 @@ export default function BenefitPlansPage() {
                 <span>
                   {l("Porsi karyawan", "Employee portion")} ({unit})
                 </span>
-                <input
+                <NumberInput
                   className="num"
                   inputMode="decimal"
                   value={form.employeeAmount}
@@ -284,7 +285,7 @@ export default function BenefitPlansPage() {
               {form.calc === "percent_wage" && (
                 <label className="field">
                   <span>{l("Batas upah (opsional)", "Wage cap (optional)")}</span>
-                  <input
+                  <NumberInput
                     className="num"
                     inputMode="decimal"
                     value={form.wageCap}
@@ -295,7 +296,7 @@ export default function BenefitPlansPage() {
               )}
               <label className="field">
                 <span>{l("Premi per tanggungan / bulan", "Premium per dependent / month")}</span>
-                <input
+                <NumberInput
                   className="num"
                   inputMode="decimal"
                   value={form.dependentAmount}

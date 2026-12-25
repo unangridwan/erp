@@ -32,6 +32,7 @@ import { useMe } from "./me-context";
 import { ask } from "./feedback";
 import { RecordDocuments } from "./dms/record-documents";
 import { RelatedDocuments } from "./related-documents";
+import { NumberInput } from "./number-input";
 
 interface Attribute {
   id: string;
@@ -440,7 +441,7 @@ export function SeverancePanel({ id }: { id: string }) {
         </label>
         <label className="field">
           <span>{l("Sisa cuti (kosong = dari saldo)", "Unused leave (empty = balance)")}</span>
-          <input
+          <NumberInput
             className="num"
             inputMode="decimal"
             value={form.unusedLeaveDays}
@@ -449,11 +450,16 @@ export function SeverancePanel({ id }: { id: string }) {
         </label>
         <label className="field">
           <span>{l("Hak lain (ongkos pulang, dll.)", "Other rights (travel home, etc.)")}</span>
-          <input className="num" inputMode="decimal" value={form.otherRights} onChange={set("otherRights")} />
+          <NumberInput
+            className="num"
+            inputMode="decimal"
+            value={form.otherRights}
+            onChange={set("otherRights")}
+          />
         </label>
         <label className="field">
           <span>{l("Uang pisah (PK/PP/PKB)", "Separation pay (agreement)")}</span>
-          <input
+          <NumberInput
             className="num"
             inputMode="decimal"
             value={form.separationPay}
@@ -602,7 +608,7 @@ function ExpenseLimitsPanel({ id }: { id: string }) {
                 </td>
                 <td className="num">
                   {writable ? (
-                    <input
+                    <NumberInput
                       className="num"
                       inputMode="decimal"
                       aria-label={`${l("Plafon", "Limit")} ${g.name}`}

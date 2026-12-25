@@ -10,6 +10,7 @@ import { can } from "../../lib/resources";
 import { useMe } from "../me-context";
 import { RefSelect } from "../ref-select";
 import { ask } from "../feedback";
+import { NumberInput } from "../number-input";
 
 export interface BenefitPlan {
   id: string;
@@ -263,7 +264,7 @@ export function BenefitEnrollments({
           </label>
           <label className="field">
             <span>{l("Porsi perusahaan khusus", "Employer override")}</span>
-            <input
+            <NumberInput
               className="num"
               inputMode="decimal"
               placeholder={l("ikut paket", "plan default")}
@@ -274,7 +275,7 @@ export function BenefitEnrollments({
           </label>
           <label className="field">
             <span>{l("Porsi karyawan khusus", "Employee override")}</span>
-            <input
+            <NumberInput
               className="num"
               inputMode="decimal"
               placeholder={l("ikut paket", "plan default")}

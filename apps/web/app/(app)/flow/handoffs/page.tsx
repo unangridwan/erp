@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, toast } from "../../../../components/feedback";
 import { LoadFailed, useLoadError } from "../../../../components/load-failed";
 import { useMe } from "../../../../components/me-context";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { formatDate, money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
@@ -93,7 +93,7 @@ export default function HandoffBoardPage() {
 
   useEffect(() => {
     setBoard(null);
-    api<Board>(`/flow/handoffs?${qs}`)
+    latest("flow/handoffs", api<Board>(`/flow/handoffs?${qs}`))
       .then((b) => {
         // Pertama kali dibuka: langsung ke antrean departemen sendiri.
         if (!defaulted.current) {

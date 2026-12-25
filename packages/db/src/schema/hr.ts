@@ -1082,7 +1082,10 @@ export const jobOpenings = pgTable("job_openings", {
     .notNull()
     .default("open"),
   dateOpen: date("date_open").notNull().defaultNow(),
+  /** Diisi/dikosongkan trigger DB mengikuti status. */
   dateClose: date("date_close"),
+  /** Tertutup otomatis karena kuota terpenuhi (bukan ditutup manual). */
+  autoClosed: boolean("auto_closed").notNull().default(false),
   /** FPK (permintaan karyawan yang disetujui) asal lowongan. */
   approvalRequestId: uuid("approval_request_id"),
   targetDate: date("target_date"),

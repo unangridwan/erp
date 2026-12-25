@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { errorText } from "../../../../components/hr/hr-panels";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { formatDate } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { useMe } from "../../../../components/me-context";
@@ -54,10 +54,10 @@ export default function HolidaysPage() {
 
   const load = useCallback(() => {
     setError(null);
-    api<List>(`/work-calendar/holidays?year=${year}${companyId ? `&companyId=${companyId}` : ""}`).then(
-      setD,
-      (e) => setError(errorText(e)),
-    );
+    latest(
+      "hr/holidays",
+      api<List>(`/work-calendar/holidays?year=${year}${companyId ? `&companyId=${companyId}` : ""}`),
+    ).then(setD, (e) => setError(errorText(e)));
   }, [year, companyId]);
   useEffect(load, [load]);
   useEffect(() => {

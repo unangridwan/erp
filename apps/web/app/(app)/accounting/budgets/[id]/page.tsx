@@ -16,6 +16,7 @@ import { api, ApiError } from "../../../../../lib/api";
 import { money } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
 import { can } from "../../../../../lib/resources";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface BudgetLine {
   accountId: string;
@@ -230,7 +231,7 @@ export default function BudgetPage() {
                     </td>
                   )}
                   <td>
-                    <input
+                    <NumberInput
                       disabled={!editable}
                       className="num"
                       inputMode="decimal"

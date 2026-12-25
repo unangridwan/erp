@@ -8,6 +8,7 @@ import { can } from "../../lib/resources";
 import { useOptions, type CurrencyOption, type ProductOption } from "../accounting/use-options";
 import { useMe } from "../me-context";
 import { ask } from "../feedback";
+import { NumberInput } from "../number-input";
 
 interface Item {
   productId: string;
@@ -235,7 +236,7 @@ export function PricelistForm({ id }: { id: string }) {
                   </select>
                 </td>
                 <td>
-                  <input
+                  <NumberInput
                     disabled={!editable}
                     className="num short"
                     inputMode="decimal"
@@ -256,7 +257,7 @@ export function PricelistForm({ id }: { id: string }) {
                   </select>
                 </td>
                 <td>
-                  <input
+                  <NumberInput
                     disabled={!editable}
                     className="num"
                     inputMode="decimal"

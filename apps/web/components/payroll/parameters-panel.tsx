@@ -6,6 +6,7 @@ import { api, ApiError } from "../../lib/api";
 import { formatDate, money } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { ask, toast } from "../feedback";
+import { NumberInput } from "../number-input";
 
 interface Parameter {
   id: string;
@@ -158,7 +159,7 @@ export function PayrollParametersPanel({ onChange }: { onChange: () => void }) {
         </label>
         <label className="field">
           <span>{l("Batas upah BPJS Kesehatan *", "BPJS Health wage cap *")}</span>
-          <input
+          <NumberInput
             className="num"
             inputMode="decimal"
             value={form.kesWageCap}
@@ -168,7 +169,7 @@ export function PayrollParametersPanel({ onChange }: { onChange: () => void }) {
         </label>
         <label className="field">
           <span>{l("Batas upah Jaminan Pensiun *", "Pension (JP) wage cap *")}</span>
-          <input
+          <NumberInput
             className="num"
             inputMode="decimal"
             value={form.jpWageCap}

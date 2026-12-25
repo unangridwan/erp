@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { formatDate, money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { SortTh, TablePager, TableTools, type ViewColumn } from "../../../../components/data-table";
@@ -28,7 +28,7 @@ export default function LatenessPage() {
 
   useEffect(() => {
     const params = new URLSearchParams({ from, to });
-    api<Row[]>(`/attendance/lateness?${params}`)
+    latest("hr/lateness", api<Row[]>(`/attendance/lateness?${params}`))
       .then(setRows)
       .catch((e: Error) => setError(e.message));
   }, [from, to]);

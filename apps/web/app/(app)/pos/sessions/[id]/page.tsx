@@ -10,6 +10,7 @@ import { api } from "../../../../../lib/api";
 import { queued } from "../../../../../lib/pos-store";
 import { money } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
+import { NumberInput } from "../../../../../components/number-input";
 
 /** Sesi kasir: ringkasan per metode bayar, kas masuk/keluar, tutup kasir (kas dihitung → selisih). */
 export default function SessionPage() {
@@ -169,7 +170,7 @@ export default function SessionPage() {
               </label>
               <label className="field">
                 <span>{l("Nominal", "Amount")}</span>
-                <input
+                <NumberInput
                   className="num"
                   inputMode="decimal"
                   required
@@ -200,7 +201,7 @@ export default function SessionPage() {
             {hasCash && (
               <label className="field">
                 <span>{l("Kas dihitung di laci", "Cash counted in the drawer")}</span>
-                <input
+                <NumberInput
                   className="num"
                   inputMode="decimal"
                   required

@@ -30,6 +30,7 @@ import { DATE_LEVEL_ORDER, isDateColumn, isMonthColumn, type BiDatasetInfo } fro
 import { DATASET_APPS } from "../../lib/bi";
 import { useI18n } from "../../lib/i18n";
 import { ask } from "../feedback";
+import { NumberInput } from "../number-input";
 
 /** Jenis visual yang tersedia di editor (sisanya menyusul). */
 export const EDITOR_VISUALS: VisualType[] = [
@@ -808,7 +809,7 @@ export function VisualPane({
                     }[k]
                   }
                 </span>
-                <input
+                <NumberInput
                   inputMode="decimal"
                   value={visual.options[k] ?? ""}
                   placeholder={l("Otomatis", "Auto")}
@@ -903,7 +904,7 @@ export function VisualPane({
                   )}
                   <label className="field">
                     <span>{l("Tampilkan N teratas", "Show top N")}</span>
-                    <input
+                    <NumberInput
                       inputMode="numeric"
                       value={visual.topN ?? ""}
                       placeholder={l("Semua", "All")}
@@ -934,7 +935,7 @@ export function VisualPane({
                   </label>
                   <label className="field">
                     <span>{l("Target", "Target")}</span>
-                    <input
+                    <NumberInput
                       inputMode="decimal"
                       value={visual.options.target ?? ""}
                       onChange={(e) => {

@@ -267,12 +267,14 @@ export class JobOfferService {
 
   /** Ajukan penawaran draft ke persetujuan sebelum dikirim ke pelamar (bila diwajibkan). */
   async submitApproval(tx: Db, id: string) {
+    const { applicantId } = await this.find(tx, id);
+    const a = await this.applicant(tx, applicantId, true);
+    await this.expire(tx, applicantId);
     const offer = await this.find(tx, id);
     if (offer.state !== "draft") throw new BadRequestException("Hanya penawaran draft yang bisa diajukan");
     const state = await this.gate.state(tx, offer.approvalRequestId);
     if (state === "pending" || state === "approved")
       throw new BadRequestException("Penawaran sudah diajukan untuk persetujuan");
-    const a = await this.applicant(tx, offer.applicantId);
     const requestId = await this.gate.submit(tx, offer.companyId, "offer", {
       subject: `Penawaran kerja ${a.name}`,
       reference: offer.number ?? a.name,
@@ -370,18 +372,24 @@ export class JobOfferService {
     action: "send" | "accept" | "decline" | "cancel",
     note: string | null = null,
   ) {
-    await this.expire(tx);
+    const { applicantId } = await this.find(tx, id);
+    // Kunci pelamar: terima, tolak, dan perubahan tahap yang bersamaan diproses bergantian.
+    const applicant = await this.applicant(tx, applicantId, true);
+    await this.expire(tx, applicantId);
     const offer = await this.find(tx, id);
     const allowed: Record<typeof action, string[]> = {
       send: ["draft"],
       accept: ["sent"],
       decline: ["sent"],
-      cancel: ["draft", "sent"],
+      // Penawaran yang sudah diterima boleh dibatalkan selama pelamar belum diproses menjadi karyawan.
+      cancel: ["draft", "sent", "accepted"],
     };
     if (!allowed[action].includes(offer.state))
       throw new BadRequestException(
         offer.state === "expired" ? "Penawaran sudah kedaluwarsa" : "Status penawaran tidak sesuai",
       );
+    if (applicant.stage === "hired" || (applicant.stage === "refused" && action !== "cancel"))
+      throw new BadRequestException("Pelamar sudah diterima/ditolak");
     if (action === "send")
       await this.gate.assertApproved(
         tx,
@@ -403,6 +411,8 @@ export class JobOfferService {
       })
       .where(eq(JO.id, id))
       .returning();
+    if (action === "cancel" && (await this.gate.state(tx, offer.approvalRequestId)) === "pending")
+      await this.gate.withdraw(tx, offer.approvalRequestId);
     if (action === "decline") {
       // Pelamar menolak penawaran → ditolak dengan alasan bawaan "Menolak penawaran" (bila ada).
       const [reason] = await tx
@@ -556,7 +566,9 @@ class RecruitmentPipelineController {
       if (hiring)
         return openingFromHiring(tx, {
           ...hiring,
-          state: req.request.state === "approved" ? "approved" : hiring.state,
+          // Persetujuan yang baru keluar belum tentu tersinkron; FPK yang dibatalkan tetap batal.
+          state:
+            hiring.state === "in_approval" && req.request.state === "approved" ? "approved" : hiring.state,
         });
       if (req.request.state !== "approved") throw new BadRequestException("FPK belum disetujui");
       const [existing] = await tx.select({ id: OP.id }).from(OP).where(eq(OP.approvalRequestId, id));

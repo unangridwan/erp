@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
 
 interface Request {
@@ -35,9 +35,10 @@ export default function ChangeRequestsPage() {
   const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    api<Request[]>(`/employee-change-requests${state ? `?state=${state}` : ""}`).then(setRows, (e: Error) =>
-      setError(e.message),
-    );
+    latest(
+      "hr/change-requests",
+      api<Request[]>(`/employee-change-requests${state ? `?state=${state}` : ""}`),
+    ).then(setRows, (e: Error) => setError(e.message));
   }, [state, version]);
   const decide = (id: string, decision: "approve" | "refuse") =>
     api(`/employee-change-requests/${id}/${decision}`, {

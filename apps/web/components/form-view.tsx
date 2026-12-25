@@ -13,6 +13,7 @@ import { useMe } from "./me-context";
 import { RefSelect } from "./ref-select";
 import { ask, Skeleton, toast } from "./feedback";
 import { focusFirstError, useDirtyGuard, useSaveShortcut } from "../lib/use-form-guard";
+import { NumberInput } from "./number-input";
 import { rememberRecent } from "../lib/recent";
 import { CustomFieldsSection, customPayload, useCustomFields, type CustomValues } from "./custom-fields";
 
@@ -345,12 +346,22 @@ export function FieldInput({
           onChange={onChange}
         />
       );
+    case "number":
+      return (
+        <NumberInput
+          name={field.name}
+          value={str}
+          required={field.required}
+          placeholder={placeholder}
+          {...aria}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      );
     default:
       return (
         <input
           name={field.name}
           type={field.type}
-          step={field.type === "number" ? "any" : undefined}
           value={str}
           required={field.required}
           placeholder={placeholder}

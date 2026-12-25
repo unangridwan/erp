@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api } from "../../lib/api";
+import { api, latest } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 
 export type PlanState = "draft" | "in_approval" | "approved" | "cancel";
@@ -41,7 +41,9 @@ export function MyManpowerPlans() {
   const [data, setData] = useState<{ year: number; rows: Row[] }[] | null>(null);
   useEffect(() => {
     Promise.all(
-      [year, year + 1].map((y) => api<{ year: number; rows: Row[] }>(`/manpower-plans?year=${y}`)),
+      [year, year + 1].map((y) =>
+        latest("hr/manpower-plan", api<{ year: number; rows: Row[] }>(`/manpower-plans?year=${y}`)),
+      ),
     ).then(setData, () => setData(null));
   }, [year]);
   const rows =

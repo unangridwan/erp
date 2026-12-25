@@ -2,7 +2,7 @@
 
 import { businessToday, TICKET_CHANNEL_LABEL, TICKET_PRIORITY_LABEL, TICKET_STATUS_LABEL } from "@erp/shared";
 import { useEffect, useState } from "react";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
 
 interface Stats {
@@ -44,7 +44,7 @@ export default function SupportReportsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api<Report>(`/support/reports?from=${from}&to=${to}`)
+    latest("support/reports", api<Report>(`/support/reports?from=${from}&to=${to}`))
       .then(setData)
       .catch((e: Error) => setError(e.message));
   }, [from, to]);

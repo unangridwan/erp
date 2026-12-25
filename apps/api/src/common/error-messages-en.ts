@@ -801,6 +801,13 @@ export const MESSAGES_EN: Record<string, string> = {
   "Penawaran tidak ditemukan": "Job offer not found",
   "Penawaran sudah kedaluwarsa": "The job offer has expired",
   "Status penawaran tidak sesuai": "Invalid job offer status for this action",
+  "Aturan ini sedang dijalankan; coba lagi sebentar lagi": "This rule is already running; try again shortly",
+  "Kuota tidak boleh di bawah jumlah yang sudah diterima ({} orang)":
+    "The quota cannot be below the number already hired ({0})",
+  "Pelamar yang sudah diterima tidak bisa dipindah ke lowongan lain":
+    "A hired applicant cannot be moved to another opening",
+  "Lowongan sudah ditutup; buka lagi lowongannya sebelum menerima pelamar":
+    "The opening is closed; reopen it before hiring an applicant",
   "Permintaan tidak ditemukan": "Request not found",
   "Hanya Formulir Permintaan Karyawan (FPK)": "Only manpower requisitions (FPK)",
   "FPK belum disetujui": "The manpower requisition is not approved yet",

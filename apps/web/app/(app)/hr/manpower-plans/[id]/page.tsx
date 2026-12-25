@@ -15,9 +15,10 @@ import {
 } from "../../../../../components/hr/manpower-plan";
 import { api } from "../../../../../lib/api";
 import { download } from "../../../../../lib/download";
-import { money, parseNumberInput } from "../../../../../lib/format";
+import { money } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
 import { ask } from "../../../../../components/feedback";
+import { NumberInput } from "../../../../../components/number-input";
 
 type Kind = "existing" | "new" | "replacement";
 interface Line {
@@ -168,8 +169,8 @@ export default function ManpowerPlanPage() {
         endMonth: x.endMonth ? Number(x.endMonth) : null,
         ...(d?.showCost
           ? {
-              monthlyWage: parseNumberInput(x.monthlyWage, locale) || 0,
-              monthlyAllowance: parseNumberInput(x.monthlyAllowance, locale) || 0,
+              monthlyWage: x.monthlyWage || 0,
+              monthlyAllowance: x.monthlyAllowance || 0,
             }
           : {}),
         reason: x.reason || null,
@@ -465,7 +466,7 @@ export default function ManpowerPlanPage() {
                         </select>
                       </td>
                       <td>
-                        <input
+                        <NumberInput
                           aria-label={l("Jumlah", "Qty")}
                           inputMode="numeric"
                           className="num-input"
@@ -502,7 +503,7 @@ export default function ManpowerPlanPage() {
                       </td>
                       {d.showCost && (
                         <td>
-                          <input
+                          <NumberInput
                             aria-label={l("Upah/bulan", "Wage/mo")}
                             inputMode="decimal"
                             className="num-input"
@@ -515,7 +516,7 @@ export default function ManpowerPlanPage() {
                       )}
                       {d.showCost && (
                         <td>
-                          <input
+                          <NumberInput
                             aria-label={l("Tunjangan", "Allowance")}
                             inputMode="decimal"
                             className="num-input"

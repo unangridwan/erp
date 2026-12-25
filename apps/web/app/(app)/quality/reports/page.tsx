@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DataTable } from "../../../../components/data-table";
 import { DatasetDrillPanel, type DatasetDrillRequest } from "../../../../components/drilldown-panel";
 import { toast } from "../../../../components/feedback";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 
@@ -32,7 +32,10 @@ export default function QualityReportsPage() {
   const [to, setTo] = useState(today());
   const [data, setData] = useState<Report | null>(null);
   const load = useCallback(() => {
-    api<Report>(`/quality/reports?from=${from}&to=${to}`).then(setData, (e: Error) => toast.error(e.message));
+    latest("quality/reports", api<Report>(`/quality/reports?from=${from}&to=${to}`)).then(
+      setData,
+      (e: Error) => toast.error(e.message),
+    );
   }, [from, to]);
   useEffect(load, [load]);
   const [drill, setDrill] = useState<DatasetDrillRequest | null>(null);

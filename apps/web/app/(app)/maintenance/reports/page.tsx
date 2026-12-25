@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DataTable } from "../../../../components/data-table";
 import { toast } from "../../../../components/feedback";
 import { StateBadge } from "../../../../components/maintenance/maintenance-panels";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { DatasetDrillPanel, type DatasetDrillRequest } from "../../../../components/drilldown-panel";
@@ -51,7 +51,7 @@ export default function MaintenanceReportsPage() {
   const [to, setTo] = useState(today());
   const [data, setData] = useState<Report | null>(null);
   const load = useCallback(() => {
-    api<Report>(`/maintenance/reports?from=${from}&to=${to}`)
+    latest("maintenance/reports", api<Report>(`/maintenance/reports?from=${from}&to=${to}`))
       .then(setData)
       .catch((e: Error) => toast.error(e.message));
   }, [from, to]);

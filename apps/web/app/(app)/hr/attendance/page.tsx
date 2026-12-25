@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useOptions } from "../../../../components/accounting/use-options";
 import { AuthImage } from "../../../../components/auth-image";
 import { useMe } from "../../../../components/me-context";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { today } from "../../../../lib/format";
 import { L, useI18n, type Text } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
@@ -126,7 +126,7 @@ export default function AttendancePage() {
     if (tab !== "list") return;
     const params = new URLSearchParams({ from, to });
     if (employeeId) params.set("employeeId", employeeId);
-    api<Row[]>(`/attendance?${params}`)
+    latest("hr/attendance", api<Row[]>(`/attendance?${params}`))
       .then((r) => {
         setRows(r);
         setSelected(new Set());
@@ -137,7 +137,9 @@ export default function AttendancePage() {
     if (tab !== "month") return;
     const params = new URLSearchParams({ month });
     if (employeeId) params.set("employeeId", employeeId);
-    api<Summary>(`/attendance/summary?${params}`).then(setSummary, (e: Error) => setError(e.message));
+    latest("hr/attendance:2", api<Summary>(`/attendance/summary?${params}`)).then(setSummary, (e: Error) =>
+      setError(e.message),
+    );
   }, [tab, month, employeeId]);
   useEffect(() => {
     if (tab !== "today") return;

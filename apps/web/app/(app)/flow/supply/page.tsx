@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PairBars } from "../../../../components/flow/money-charts";
 import { useMe } from "../../../../components/me-context";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { formatDate, money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
@@ -97,12 +97,14 @@ export default function SupplyFlowPage() {
   useEffect(() => {
     setError(null);
     if (canInventory)
-      api<Deliveries>(`/flow/supply/deliveries?tolerance=${tolerance}`).then(setDeliveries, (e) =>
-        setError(e instanceof ApiError ? e.message : String(e)),
+      latest("flow/supply", api<Deliveries>(`/flow/supply/deliveries?tolerance=${tolerance}`)).then(
+        setDeliveries,
+        (e) => setError(e instanceof ApiError ? e.message : String(e)),
       );
     if (canPurchase)
-      api<Suppliers>(`/flow/supply/suppliers?tolerance=${tolerance}`).then(setSuppliers, () =>
-        setSuppliers(null),
+      latest("flow/supply:2", api<Suppliers>(`/flow/supply/suppliers?tolerance=${tolerance}`)).then(
+        setSuppliers,
+        () => setSuppliers(null),
       );
   }, [tolerance, canInventory, canPurchase]);
   useEffect(() => {

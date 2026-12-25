@@ -14,6 +14,7 @@ import { can } from "../../../../../lib/resources";
 import { RUN_STATE } from "../../../../../components/accounting/payment-run-state";
 import { RelatedDocuments } from "../../../../../components/related-documents";
 import { LoadFailed, useLoadError } from "../../../../../components/load-failed";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Bank {
   id: string;
@@ -368,7 +369,7 @@ export default function PaymentRunPage() {
                       <td className="num">{m(x.residual)}</td>
                       <td className="num">
                         {editable ? (
-                          <input
+                          <NumberInput
                             className="num"
                             inputMode="decimal"
                             aria-label={l("Jumlah dibayar", "Pay amount")}

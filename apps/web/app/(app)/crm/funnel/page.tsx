@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { LEAD_SOURCES } from "../../../../lib/resources";
@@ -50,8 +50,8 @@ export default function FunnelPage() {
   useEffect(() => {
     setError(null);
     Promise.all([
-      api<Funnel>(`/leads/reports/funnel?from=${from}&to=${to}`),
-      api<Velocity>(`/leads/reports/velocity?from=${from}&to=${to}`),
+      latest("crm/funnel", api<Funnel>(`/leads/reports/funnel?from=${from}&to=${to}`)),
+      latest("crm/funnel:2", api<Velocity>(`/leads/reports/velocity?from=${from}&to=${to}`)),
     ])
       .then(([f, v]) => {
         setFunnel(f);

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMe } from "../../../../components/me-context";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { download, taxStateClass } from "../../../../lib/download";
 import { formatDate, money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
@@ -50,7 +50,7 @@ export default function TaxReturnsPage() {
   const canWrite = can(me.permissions, "tax.write");
 
   const load = useCallback(() => {
-    api<TaxReturn[]>(`/tax-returns?year=${year}&month=${month}`)
+    latest("tax/returns", api<TaxReturn[]>(`/tax-returns?year=${year}&month=${month}`))
       .then((r) => {
         setRows(r);
         setSelected(new Set());

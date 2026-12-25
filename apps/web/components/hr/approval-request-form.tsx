@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../../lib/api";
 import { L, useI18n, type Text } from "../../lib/i18n";
+import { NumberInput } from "../number-input";
 
 export type FieldMode = "required" | "optional" | "none";
 export type FieldKey =
@@ -203,10 +204,9 @@ export function ApprovalRequestForm(props: {
         {mode("quantity") !== "none" && (
           <label className="field">
             {label("quantity")}
-            <input
-              type="number"
+            <NumberInput
               min="0"
-              step="0.01"
+
               value={form.quantity}
               onChange={(e) => set({ quantity: e.target.value })}
             />
@@ -216,10 +216,9 @@ export function ApprovalRequestForm(props: {
         {mode("amount") !== "none" && (
           <label className="field">
             {label("amount")}
-            <input
-              type="number"
+            <NumberInput
               min="0"
-              step="0.01"
+
               value={form.amount}
               onChange={(e) => set({ amount: e.target.value })}
             />

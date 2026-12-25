@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DOCUMENT_KIND_LABEL, errorText } from "../../../../components/hr/hr-panels";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { formatDate } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 
@@ -33,7 +33,9 @@ export default function RemindersPage() {
   const [r, setR] = useState<Reminders | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    api<Reminders>(`/hr/reminders?days=${days}`).then(setR, (e) => setError(errorText(e)));
+    latest("hr/reminders", api<Reminders>(`/hr/reminders?days=${days}`)).then(setR, (e) =>
+      setError(errorText(e)),
+    );
   }, [days]);
   const left = (e: Expiry) =>
     !e

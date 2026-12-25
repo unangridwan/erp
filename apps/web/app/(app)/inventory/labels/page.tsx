@@ -5,6 +5,7 @@ import { useOptions, type ProductOption } from "../../../../components/accountin
 import { toast } from "../../../../components/feedback";
 import { openPdf } from "../../../../components/hr/contract-document";
 import { useI18n } from "../../../../lib/i18n";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Lot {
   id: string;
@@ -52,7 +53,7 @@ export default function BarcodeLabelsPage() {
         <h1>{l("Label Barcode", "Barcode Labels")}</h1>
         <label className="field inline">
           <span>{l("Salinan", "Copies")}</span>
-          <input
+          <NumberInput
             className="num short"
             inputMode="numeric"
             value={copies}

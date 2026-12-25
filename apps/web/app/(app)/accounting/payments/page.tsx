@@ -11,6 +11,7 @@ import { formatDate, money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
 import { useListData } from "../../../../lib/use-list-data";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Payment {
   id: string;
@@ -40,6 +41,7 @@ export default function PaymentsPage() {
     date: today(),
     memo: "",
   });
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const columns = useMemo<DataColumn<Payment>[]>(
@@ -81,6 +83,8 @@ export default function PaymentsPage() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
     setError(null);
     try {
       await api("/payments", {
@@ -91,6 +95,8 @@ export default function PaymentsPage() {
       list.reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -159,7 +165,7 @@ export default function PaymentsPage() {
             </label>
             <label className="field">
               <span>{l("Jumlah *", "Amount *")}</span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="decimal"
                 required
@@ -181,7 +187,9 @@ export default function PaymentsPage() {
               <input value={form.memo} onChange={(e) => setForm((f) => ({ ...f, memo: e.target.value }))} />
             </label>
           </div>
-          <button className="primary">{l("Catat pembayaran", "Create payment")}</button>
+          <button className="primary" disabled={busy}>
+            {l("Catat pembayaran", "Create payment")}
+          </button>
           {error && (
             <p className="error" role="alert">
               {error}

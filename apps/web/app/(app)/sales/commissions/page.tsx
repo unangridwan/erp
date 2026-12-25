@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { download } from "../../../../lib/download";
 import { formatDate, money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
@@ -53,7 +53,7 @@ export default function CommissionsPage() {
 
   useEffect(() => {
     setError(null);
-    api<Report>(`/sales/commissions?${query}`)
+    latest("sales/commissions", api<Report>(`/sales/commissions?${query}`))
       .then(setReport)
       .catch((e: Error) => setError(e.message));
   }, [query]);

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useMe } from "../../../../../components/me-context";
-import { api } from "../../../../../lib/api";
+import { api, latest } from "../../../../../lib/api";
 import { download } from "../../../../../lib/download";
 import { formatDate, money } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
@@ -15,6 +15,7 @@ import {
   DrilldownPanel,
   type DrilldownRequest,
 } from "../../../../../components/drilldown-panel";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Entity {
   companyId: string;
@@ -209,7 +210,7 @@ export default function ConsolidationRunPage() {
   }, [tab, ic, id]);
   useEffect(() => {
     if (tab === "segments" && segments?.by !== segmentBy)
-      api<Segments>(`/consolidation/runs/${id}/segments?by=${segmentBy}`)
+      latest("consolidation/runs/id", api<Segments>(`/consolidation/runs/${id}/segments?by=${segmentBy}`))
         .then(setSegments)
         .catch((e: Error) => setError(e.message));
   }, [tab, segments, segmentBy, id]);
@@ -1171,7 +1172,7 @@ function ManualEntry({
                   </select>
                 </td>
                 <td>
-                  <input
+                  <NumberInput
                     className="num"
                     inputMode="decimal"
                     value={x.debit}
@@ -1179,7 +1180,7 @@ function ManualEntry({
                   />
                 </td>
                 <td>
-                  <input
+                  <NumberInput
                     className="num"
                     inputMode="decimal"
                     value={x.credit}

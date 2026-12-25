@@ -11,6 +11,7 @@ import { errorText } from "./hr-panels";
 import { useContractTypes } from "../../lib/use-contract-types";
 import { ContractTypeOptions } from "./contract-type-options";
 import { ask } from "../feedback";
+import { NumberInput } from "../number-input";
 
 export type SignState = "unsigned" | "pending" | "partial" | "signed";
 export type SignMethod = "digital" | "manual" | "external";
@@ -1092,7 +1093,7 @@ export function NewEmployeeContract({
                 ? l("Upah per satuan *", "Rate per unit *")
                 : l("Gaji pokok / bulan *", "Base wage / month *")}
           </span>
-          <input
+          <NumberInput
             className="num"
             inputMode="decimal"
             value={value.wage}

@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberInput } from "../../number-input";
 import { textToDoc, type DocNode } from "@erp/shared";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -236,18 +237,11 @@ export function TaskDetail({
         </dd>
         <dt>{l("Estimasi / tercatat", "Estimate / logged")}</dt>
         <dd>
-          <input
-            className="cell-input num"
-            inputMode="decimal"
-            aria-label={l("Estimasi jam", "Estimate (h)")}
-            defaultValue={t.estimateHours ? Number(t.estimateHours) : ""}
-            readOnly={ro}
+          <EstimateInput
             key={`est${t.estimateHours}`}
-            onBlur={(e) => {
-              const v = e.target.value.trim().replace(",", ".");
-              if (v !== (t.estimateHours ? String(Number(t.estimateHours)) : ""))
-                void patch({ estimateHours: v || null });
-            }}
+            saved={t.estimateHours ? String(Number(t.estimateHours)) : ""}
+            readOnly={ro}
+            onSave={(v) => void patch({ estimateHours: v || null })}
           />{" "}
           {l("jam", "h")} · {t.hours} {l("jam tercatat", "h logged")}
         </dd>
@@ -513,5 +507,31 @@ function FragmentField({ label, children }: { label: string; children: React.Rea
       <dt>{label}</dt>
       <dd>{children}</dd>
     </>
+  );
+}
+
+/** Estimasi jam: disimpan saat keluar dari isian. */
+function EstimateInput({
+  saved,
+  readOnly,
+  onSave,
+}: {
+  saved: string;
+  readOnly: boolean;
+  onSave: (v: string) => void;
+}) {
+  const { l } = useI18n();
+  const [value, setValue] = useState(saved);
+  return (
+    <NumberInput
+      className="cell-input num"
+      aria-label={l("Estimasi jam", "Estimate (h)")}
+      value={value}
+      readOnly={readOnly}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={() => {
+        if (value !== saved) onSave(value);
+      }}
+    />
   );
 }

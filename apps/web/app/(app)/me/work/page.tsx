@@ -7,7 +7,7 @@ import { Modal, toast } from "../../../../components/feedback";
 import { RAG_LABEL } from "../../../../components/hr/ess-panels";
 import { LoadFailed, useLoadError } from "../../../../components/load-failed";
 import { useMe } from "../../../../components/me-context";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { formatDate, money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
@@ -221,7 +221,7 @@ export default function MyWorkPage() {
   }, [fail, me.permissions]);
   useEffect(() => {
     setKpis(null);
-    api<{ items: KpiResult[] }>(`/me/kpis?from=${range.from}&to=${range.to}`).then(
+    latest("me/work", api<{ items: KpiResult[] }>(`/me/kpis?from=${range.from}&to=${range.to}`)).then(
       (r) => setKpis(r.items),
       () => setKpis([]),
     );
@@ -745,7 +745,7 @@ function KpiRows({
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    api<typeof data>(`/me/kpis/${kpi.code}/rows?from=${range.from}&to=${range.to}`).then(
+    latest("me/work:2", api<typeof data>(`/me/kpis/${kpi.code}/rows?from=${range.from}&to=${range.to}`)).then(
       setData,
       (e: Error) => setError(e.message),
     );

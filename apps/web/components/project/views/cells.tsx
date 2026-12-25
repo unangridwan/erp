@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberInput } from "../../number-input";
 import { TASK_PRIORITY_LABEL } from "@erp/shared";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatDate, money } from "../../../lib/format";
@@ -507,12 +508,27 @@ export function CustomValueInput({
           onChange={(e) => onChange(e.target.value || null)}
         />
       );
+    case "number":
+    case "currency":
+    case "progress":
+      return (
+        <NumberInput
+          className="cell-input num"
+          {...common}
+          placeholder="—"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+          }}
+        />
+      );
     default:
       return (
         <input
-          className={`cell-input${field.fieldType === "text" || field.fieldType === "url" ? "" : " num"}`}
+          className="cell-input"
           {...common}
-          inputMode={field.fieldType === "text" || field.fieldType === "url" ? undefined : "decimal"}
           type={field.fieldType === "url" ? "url" : "text"}
           placeholder="—"
           value={draft}

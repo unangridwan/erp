@@ -8,6 +8,7 @@ import { api, ApiError } from "../../../../lib/api";
 import { money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Territory {
   id: string;
@@ -175,7 +176,7 @@ export default function TerritoriesPage() {
             </label>
             <label className="field">
               <span>{l("Urutan", "Sequence")}</span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="numeric"
                 value={form.sequence}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "../../lib/api";
+import { api, latest } from "../../lib/api";
 import { formatDate, money } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 
@@ -39,10 +39,10 @@ export function KpiEvidence({ employeeId, from, to }: { employeeId: string; from
   const [data, setData] = useState<Evidence | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    api<Evidence>(`/scorecard?scope=employee&id=${employeeId}&from=${from}&to=${to}`).then(
-      setData,
-      (e: Error) => setError(e.message),
-    );
+    latest(
+      "hr/kpi-evidence",
+      api<Evidence>(`/scorecard?scope=employee&id=${employeeId}&from=${from}&to=${to}`),
+    ).then(setData, (e: Error) => setError(e.message));
   }, [employeeId, from, to]);
   const n = (v: number) =>
     v.toLocaleString(locale === "id" ? "id-ID" : "en-US", { maximumFractionDigits: 1 });

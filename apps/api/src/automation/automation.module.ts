@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Body,
   Controller,
   Delete,
@@ -41,6 +42,7 @@ import { HrModule } from "../hr/hr.module.js";
 import { AutomationEngine, MODEL_TABLES } from "./automation.engine.js";
 
 const RULE = schema.automationRules;
+const SCHEDULE_KEYS = ["trigger", "frequency", "hour", "weekday", "monthday"] as const;
 const RUN = schema.automationRuns;
 type Rule = typeof RULE.$inferSelect;
 
@@ -151,15 +153,20 @@ export class AutomationController {
     return this.tenantDb.run(async (tx) => {
       const rule = await this.find(tx, id);
       await this.validate(tx, input);
+      const values = this.values(input);
       const ctx = currentContext();
       const secret =
         this.needsSecret(input) && !rule.webhookSecretEnc ? randomBytes(24).toString("base64url") : null;
       const [row] = await tx
         .update(RULE)
         .set({
-          ...this.values(input),
+          ...values,
           // Aturan dijalankan dengan hak pengubah terakhir (yang sudah memeriksa isinya).
           ownerId: ctx.userId,
+          // Diaktifkan lagi / jadwal diganti: jadwal yang sudah lewat tidak dikejar.
+          ...((input.active && !rule.active) || SCHEDULE_KEYS.some((k) => values[k] !== rule[k])
+            ? { activatedAt: new Date() }
+            : {}),
           ...(secret ? { webhookSecretEnc: encrypt(secret, this.config.encryptionKey) } : {}),
           updatedAt: new Date(),
         })
@@ -218,6 +225,8 @@ export class AutomationController {
       if (rule.trigger === "created" || rule.trigger === "updated")
         throw fieldError("resId", "Pilih data untuk menguji aturan ini");
       const executed = await this.engine.scanRule(ctx.tenantId, rule, new Date(), true);
+      if (executed === null)
+        throw new ConflictException("Aturan ini sedang dijalankan; coba lagi sebentar lagi");
       return { executed };
     }
     const record = await this.tenantDb.run((tx) =>

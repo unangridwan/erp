@@ -8,6 +8,7 @@ import { formatDate, money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { SortTh, TablePager, TableTools, type ViewColumn } from "../../../../components/data-table";
 import { useTableView } from "../../../../lib/use-table-view";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Training {
   id: string;
@@ -157,7 +158,7 @@ export default function TrainingsPage() {
         </label>
         <label className="field">
           <span>{l("Biaya", "Cost")}</span>
-          <input
+          <NumberInput
             className="num"
             inputMode="decimal"
             value={form.cost}
@@ -166,7 +167,7 @@ export default function TrainingsPage() {
         </label>
         <label className="field">
           <span>{l("Sertifikat berlaku (bulan)", "Certificate valid (months)")}</span>
-          <input
+          <NumberInput
             className="num"
             inputMode="numeric"
             value={form.certificateValidMonths}
