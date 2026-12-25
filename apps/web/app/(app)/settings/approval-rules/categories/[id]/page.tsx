@@ -13,6 +13,7 @@ import { api, ApiError } from "../../../../../../lib/api";
 import { useI18n } from "../../../../../../lib/i18n";
 import { can } from "../../../../../../lib/resources";
 import { ask } from "../../../../../../components/feedback";
+import { NumberInput } from "../../../../../../components/number-input";
 
 interface Approver {
   /** `u:<id>` (pengguna) atau `r:<id>` (peran). */
@@ -361,8 +362,7 @@ export default function ApprovalCategoryPage() {
                     />
                   </td>
                   <td>
-                    <input
-                      type="number"
+                    <NumberInput
                       min="0"
                       aria-label={l("Batas nominal", "Amount threshold")}
                       value={a.minAmount}

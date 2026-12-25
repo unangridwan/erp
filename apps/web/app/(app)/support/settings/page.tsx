@@ -8,6 +8,7 @@ import { useMe } from "../../../../components/me-context";
 import { api, ApiError, API_URL } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Team {
   id: string;
@@ -284,7 +285,7 @@ export default function SupportSettingsPage() {
             </label>
             <label className="field">
               <span>{l("Respons pertama (jam)", "First response (h)")}</span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="decimal"
                 style={{ width: 90 }}
@@ -294,7 +295,7 @@ export default function SupportSettingsPage() {
             </label>
             <label className="field">
               <span>{l("Penyelesaian (jam)", "Resolution (h)")}</span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="decimal"
                 style={{ width: 90 }}
@@ -411,7 +412,7 @@ export default function SupportSettingsPage() {
                   "Auto-close after resolved (days, 0 = off)",
                 )}
               </span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="numeric"
                 style={{ width: 90 }}

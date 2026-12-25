@@ -15,6 +15,7 @@ import { formatDate, money, today } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
 import { can } from "../../../../../lib/resources";
 import { RelatedDocuments } from "../../../../../components/related-documents";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface ScheduleLine {
   id: string;
@@ -227,8 +228,7 @@ export default function AssetPage() {
           </label>
           <label className="field">
             <span>{l("Masa manfaat (bulan) *", "Useful life (months) *")}</span>
-            <input
-              type="number"
+            <NumberInput
               min={1}
               required
               value={values.usefulLifeMonths}
@@ -244,7 +244,7 @@ export default function AssetPage() {
           </label>
           <label className="field">
             <span>{l("Harga perolehan *", "Cost *")}</span>
-            <input
+            <NumberInput
               className="num"
               inputMode="decimal"
               required
@@ -255,7 +255,7 @@ export default function AssetPage() {
           </label>
           <label className="field">
             <span>{l("Nilai sisa", "Salvage value")}</span>
-            <input
+            <NumberInput
               className="num"
               inputMode="decimal"
               value={values.salvageValue}
@@ -501,7 +501,7 @@ function DisposeForm({ assetId, onDone }: { assetId: string; onDone: () => void 
             </label>
             <label className="field">
               <span>{l("Harga jual (sebelum pajak)", "Sale price (before tax)")}</span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="decimal"
                 required

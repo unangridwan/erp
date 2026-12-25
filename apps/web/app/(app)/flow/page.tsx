@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PeriodFilter, usePeriod, type FlowPreset } from "../../../components/flow/period";
 import { LoadFailed, useLoadError } from "../../../components/load-failed";
-import { api } from "../../../lib/api";
+import { api, latest } from "../../../lib/api";
 import { money } from "../../../lib/format";
 import { useI18n } from "../../../lib/i18n";
 
@@ -31,7 +31,9 @@ export default function FlowOverviewPage() {
   useEffect(() => {
     if (period.invalid) return;
     setCards(null);
-    api<Card[]>(`/flow?from=${period.from}&to=${period.to}`).then(setCards).catch(fail);
+    latest("flow", api<Card[]>(`/flow?from=${period.from}&to=${period.to}`))
+      .then(setCards)
+      .catch(fail);
   }, [period.from, period.to, period.invalid, fail]);
 
   if (error) return <LoadFailed message={error} />;

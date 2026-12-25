@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberInput } from "./number-input";
 import {
   activeFilterCount,
   distinctOptions,
@@ -256,26 +257,43 @@ function ColumnFilterField<T>({ view, col }: { view: TableView<T>; col: ViewColu
       const next = { ...range, ...patch };
       view.setFilter(col.key, next.min || next.max ? next : null);
     };
-    const inputType = type === "date" ? "date" : "number";
     return (
       <fieldset className="filter-field">
         <legend>{col.label}</legend>
         <div className="filter-range">
-          <input
-            type={inputType}
-            aria-label={`${col.label} ${l("dari", "from")}`}
-            placeholder={l("dari", "from")}
-            value={range.min ?? ""}
-            onChange={(e) => set({ min: e.target.value })}
-          />
+          {type === "date" ? (
+            <input
+              type="date"
+              aria-label={`${col.label} ${l("dari", "from")}`}
+              placeholder={l("dari", "from")}
+              value={range.min ?? ""}
+              onChange={(e) => set({ min: e.target.value })}
+            />
+          ) : (
+            <NumberInput
+              aria-label={`${col.label} ${l("dari", "from")}`}
+              placeholder={l("dari", "from")}
+              value={range.min ?? ""}
+              onChange={(e) => set({ min: e.target.value })}
+            />
+          )}
           <span aria-hidden>–</span>
-          <input
-            type={inputType}
-            aria-label={`${col.label} ${l("sampai", "to")}`}
-            placeholder={l("sampai", "to")}
-            value={range.max ?? ""}
-            onChange={(e) => set({ max: e.target.value })}
-          />
+          {type === "date" ? (
+            <input
+              type="date"
+              aria-label={`${col.label} ${l("sampai", "to")}`}
+              placeholder={l("sampai", "to")}
+              value={range.max ?? ""}
+              onChange={(e) => set({ max: e.target.value })}
+            />
+          ) : (
+            <NumberInput
+              aria-label={`${col.label} ${l("sampai", "to")}`}
+              placeholder={l("sampai", "to")}
+              value={range.max ?? ""}
+              onChange={(e) => set({ max: e.target.value })}
+            />
+          )}
         </div>
       </fieldset>
     );

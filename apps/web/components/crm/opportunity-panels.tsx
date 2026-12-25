@@ -9,6 +9,7 @@ import { useI18n } from "../../lib/i18n";
 import { LEAD_STATE_LABEL } from "../../lib/resources";
 import { useOptions } from "../accounting/use-options";
 import { ask, toast } from "../feedback";
+import { NumberInput } from "../number-input";
 
 export interface LeadProduct {
   productId: string;
@@ -194,7 +195,7 @@ export function ProductsPanel(props: {
                   </td>
                   {(["quantity", "priceUnit", "discount"] as const).map((f) => (
                     <td key={f} className="num">
-                      <input
+                      <NumberInput
                         className="num"
                         inputMode="decimal"
                         aria-label={f}

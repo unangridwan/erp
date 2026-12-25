@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { DatasetDrillPanel, type DatasetDrillRequest } from "../../../../components/drilldown-panel";
@@ -48,7 +48,7 @@ export default function PipelineReportPage() {
     });
 
   useEffect(() => {
-    api<Pipeline>(`/leads/pipeline?from=${from}&to=${to}`)
+    latest("crm/reports", api<Pipeline>(`/leads/pipeline?from=${from}&to=${to}`))
       .then(setData)
       .catch((e: Error) => setError(e.message));
   }, [from, to]);

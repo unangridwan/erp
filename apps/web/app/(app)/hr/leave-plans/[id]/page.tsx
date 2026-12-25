@@ -10,6 +10,7 @@ import { formatDate, today } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
 import { can } from "../../../../../lib/resources";
 import { ask } from "../../../../../components/feedback";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Form {
   leaveTypeId: string;
@@ -234,10 +235,9 @@ export default function LeavePlanPage() {
             </label>
             <label className="field">
               <span>{l("Hari per periode", "Days per period")} *</span>
-              <input
-                type="number"
+              <NumberInput
                 min="0.5"
-                step="0.5"
+
                 value={form.daysPerPeriod}
                 onChange={(e) => set({ daysPerPeriod: e.target.value })}
                 required
@@ -254,8 +254,7 @@ export default function LeavePlanPage() {
             </label>
             <label className="field">
               <span>{l("Saldo maksimum (kosong = tanpa batas)", "Maximum balance (empty = none)")}</span>
-              <input
-                type="number"
+              <NumberInput
                 min="0"
                 value={form.maxBalance}
                 onChange={(e) => set({ maxBalance: e.target.value })}
@@ -275,8 +274,7 @@ export default function LeavePlanPage() {
             {form.carryOver === "limited" && (
               <label className="field">
                 <span>{l("Maksimal hari dibawa", "Max days carried")}</span>
-                <input
-                  type="number"
+                <NumberInput
                   min="0"
                   value={form.carryOverMax}
                   onChange={(e) => set({ carryOverMax: e.target.value })}
@@ -292,8 +290,7 @@ export default function LeavePlanPage() {
                     "Carried days valid for (months, empty = year)",
                   )}
                 </span>
-                <input
-                  type="number"
+                <NumberInput
                   min="1"
                   max="12"
                   value={form.carryOverExpiryMonths}

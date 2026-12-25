@@ -201,7 +201,60 @@ export async function apiRaw(
   return res;
 }
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+/** POST yang sedang berjalan atau baru saja berhasil, menurut isi permintaannya. */
+const recentPosts = new Map<string, { done: boolean; result: Promise<unknown> }>();
+/** Jeda setelah POST berhasil saat permintaan yang sama persis masih dianggap klik ganda. */
+const REPEAT_WINDOW = 800;
+
+/**
+ * Cegah data ganda karena klik ganda: POST yang sama persis (alamat, isi, perusahaan) selagi yang pertama berjalan
+ * atau tepat setelah berhasil memakai hasil yang pertama. Permintaan yang gagal boleh langsung diulang, dan perubahan
+ * data lain di antaranya mengakhiri jeda.
+ */
+export function oncePerClick<T>(key: string | null, send: () => Promise<T>): Promise<T> {
+  for (const [k, entry] of recentPosts) if (entry.done && k !== key) recentPosts.delete(k);
+  if (key === null) return send();
+  const found = recentPosts.get(key);
+  if (found) return found.result as Promise<T>;
+  const result = send();
+  const entry = { done: false, result };
+  recentPosts.set(key, entry);
+  const forget = () => {
+    if (recentPosts.get(key) === entry) recentPosts.delete(key);
+  };
+  result.then(() => {
+    entry.done = true;
+    setTimeout(forget, REPEAT_WINDOW);
+  }, forget);
+  return result;
+}
+
+const newest = new Map<string, Promise<unknown>>();
+/**
+ * Hasil permintaan terbaru untuk `key` (satu tempat pemanggilan). Filter yang diganti cepat bisa membuat jawaban lama
+ * datang belakangan; jawaban lama itu diganti hasil permintaan terbaru agar layar tidak menampilkan data filter lain.
+ */
+export function latest<T>(key: string, request: Promise<T>): Promise<T> {
+  const follow = () => newest.get(key) as Promise<T>;
+  const run: Promise<T> = request.then(
+    (value) => (newest.get(key) === run ? value : follow()),
+    (error) => {
+      if (newest.get(key) === run) throw error;
+      return follow();
+    },
+  );
+  newest.set(key, run);
+  return run;
+}
+
+export function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const method = init.method ?? "GET";
+  if (method === "GET") return request<T>(path, init);
+  const key = method === "POST" ? `${read(COMPANY_KEY)} ${path} ${JSON.stringify(init.body) ?? ""}` : null;
+  return oncePerClick(key, () => request<T>(path, init));
+}
+
+async function request<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const res = await apiRaw(path, init);
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));

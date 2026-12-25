@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMe } from "../../../../components/me-context";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { formatDate, money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
@@ -75,7 +75,7 @@ export default function FxRevaluationPage() {
   useEffect(() => {
     setError(null);
     setPreview(null);
-    api<Preview>(`/accounting/fx-revaluations/preview?date=${date}`)
+    latest("accounting/fx-revaluation", api<Preview>(`/accounting/fx-revaluations/preview?date=${date}`))
       .then(setPreview)
       .catch((e: Error) => setError(e.message));
   }, [date, history]);

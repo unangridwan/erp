@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "../../lib/api";
+import { api, latest } from "../../lib/api";
 import { download } from "../../lib/download";
 import { money } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
@@ -53,7 +53,7 @@ export function GroupAnalytics({ year }: { year: number }) {
       return;
     }
     setError(null);
-    api<Group>(`/hr/analytics/group?${query}`).then(
+    latest("hr/group-analytics", api<Group>(`/hr/analytics/group?${query}`)).then(
       (g) => {
         setData(g);
         if (!all) setAll(g.companies.map((c) => ({ id: c.companyId!, name: c.company })));

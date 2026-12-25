@@ -13,6 +13,7 @@ import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
 import { SortTh, TablePager, TableTools, type ViewColumn } from "../../../../components/data-table";
 import { useTableView } from "../../../../lib/use-table-view";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Cycle {
   id: string;
@@ -154,7 +155,7 @@ export default function CompensationCyclesPage() {
           </label>
           <label className="field">
             <span>{form.budgetKind === "percent" ? "%" : "Rp"}</span>
-            <input
+            <NumberInput
               className="num"
               inputMode="decimal"
               required

@@ -30,13 +30,17 @@ export function formatDate(value: string | null | undefined, locale: Locale): st
 
 /**
  * Angka ketikan pengguna → string desimal untuk API ("1234.5"). Format Indonesia memakai titik ribuan & koma desimal:
- * "15.000" = 15000, "15.000,50" = 15000.5, "2,5" = 2.5. Format Inggris: "15,000.50" = 15000.5. Titik tunggal seperti
+ * "15.000" = 15000, "15.000,50" = 15000.5, "2,5" = 2.5. Format Inggris: "15,000.50" = 15000.5, "2,5" = 2.5. Titik tunggal seperti
  * "1.5" atau "0.250" tetap desimal. Teks yang bukan angka dikembalikan apa adanya agar validasi server menolaknya.
  */
 export function parseNumberInput(raw: string, locale: Locale = "id"): string {
   const v = raw.trim().replace(/\s|Rp/gi, "");
   if (!v) return v;
-  if (locale === "en") return v.replace(/,/g, "");
+  if (locale === "en") {
+    // Koma = pemisah ribuan hanya bila kelompoknya tepat 3 digit; selain itu koma tunggal dianggap desimal ("2,5").
+    if (/^-?\d{1,3}(,\d{3})+(\.\d*)?$/.test(v)) return v.replace(/,/g, "");
+    return /^-?\d*,\d*$/.test(v) ? v.replace(",", ".") : v;
+  }
   if (v.includes(",")) return v.replace(/\./g, "").replace(",", ".");
   if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(v)) return v.replace(/\./g, "");
   return v;

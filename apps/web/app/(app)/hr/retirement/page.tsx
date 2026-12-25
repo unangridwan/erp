@@ -17,6 +17,7 @@ import { api, ApiError } from "../../../../lib/api";
 import { formatDate } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Rule {
   kind: RetirementRuleKind;
@@ -200,8 +201,7 @@ export default function RetirementPage() {
             <fieldset className="fields" disabled={!manage || busy}>
               <label className="field">
                 <span>{l("Usia pensiun bawaan (tahun) *", "Default retirement age (years) *")}</span>
-                <input
-                  type="number"
+                <NumberInput
                   min={40}
                   max={80}
                   value={policy.retirementAge}
@@ -224,8 +224,7 @@ export default function RetirementPage() {
               </label>
               <label className="field">
                 <span>{l("Pengingat HR (bulan sebelumnya)", "HR reminder (months before)")}</span>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
                   max={60}
                   value={policy.reminderMonths}
@@ -282,8 +281,7 @@ export default function RetirementPage() {
                         {fe(`rules.${i}.refId`)}
                       </td>
                       <td className="num">
-                        <input
-                          type="number"
+                        <NumberInput
                           min={40}
                           max={80}
                           className="num"

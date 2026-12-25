@@ -5,11 +5,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BarChart } from "../../../../components/hr/charts";
 import { errorText } from "../../../../components/hr/hr-panels";
 import { useMe } from "../../../../components/me-context";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { download } from "../../../../lib/download";
 import { money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Budget {
   departmentId: string | null;
@@ -87,8 +88,8 @@ export default function ManpowerBudgetPage() {
   const load = useCallback(() => {
     setError(null);
     Promise.all([
-      api<Report>(`/manpower-budgets/report?year=${year}`),
-      api<Budget[]>(`/manpower-budgets?year=${year}`),
+      latest("hr/manpower-budget", api<Report>(`/manpower-budgets/report?year=${year}`)),
+      latest("hr/manpower-budget:2", api<Budget[]>(`/manpower-budgets?year=${year}`)),
       api<{ items: { id: string; name: string }[] } | { id: string; name: string }[]>(
         "/departments?limit=200",
       ),
@@ -342,7 +343,7 @@ export default function ManpowerBudgetPage() {
                     <td>{deptName(dept)}</td>
                     {grid[dept]![field].map((v, i) => (
                       <td key={i}>
-                        <input
+                        <NumberInput
                           inputMode="decimal"
                           aria-label={`${deptName(dept)} ${labels[i]}`}
                           value={v}

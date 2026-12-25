@@ -32,6 +32,7 @@ import {
   type StageHistoryRow,
 } from "./opportunity-panels";
 import { useFormSnapshot } from "../../lib/use-form-guard";
+import { NumberInput } from "../number-input";
 
 interface Lead {
   id: string;
@@ -613,7 +614,7 @@ export function LeadForm({ id, newType }: { id: string; newType: string }) {
             </label>
             <label className="field">
               <span>{l("Pendapatan harapan", "Expected revenue")}</span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="decimal"
                 value={values.expectedRevenue}
@@ -625,7 +626,7 @@ export function LeadForm({ id, newType }: { id: string; newType: string }) {
             </label>
             <label className="field">
               <span>{l("Probabilitas %", "Probability %")}</span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="decimal"
                 placeholder={l("ikut tahap", "from stage")}
@@ -715,7 +716,7 @@ export function LeadForm({ id, newType }: { id: string; newType: string }) {
                 </label>
                 <label className="field">
                   <span>{l("Jumlah karyawan", "Employees")}</span>
-                  <input
+                  <NumberInput
                     className="num"
                     inputMode="numeric"
                     value={values.employeeCount}
@@ -725,7 +726,7 @@ export function LeadForm({ id, newType }: { id: string; newType: string }) {
                 </label>
                 <label className="field">
                   <span>{l("Omzet tahunan", "Annual revenue")}</span>
-                  <input
+                  <NumberInput
                     className="num"
                     inputMode="decimal"
                     value={values.annualRevenue}

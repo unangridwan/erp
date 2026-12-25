@@ -15,6 +15,7 @@ import { useI18n } from "../../../../../lib/i18n";
 import { can } from "../../../../../lib/resources";
 import { RelatedDocuments } from "../../../../../components/related-documents";
 import { LoadFailed, useLoadError } from "../../../../../components/load-failed";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Part {
   productId: string;
@@ -507,8 +508,7 @@ export default function MaintenanceRequestPage() {
                         {err(`parts.${idx}.productId`)}
                       </td>
                       <td>
-                        <input
-                          type="number"
+                        <NumberInput
                           min={0}
                           aria-label={l("Jumlah", "Quantity")}
                           value={p.quantity}
@@ -606,8 +606,7 @@ export default function MaintenanceRequestPage() {
               </label>
               <label className="field">
                 <span>{l("Jam kerja", "Labour hours")}</span>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
                   value={form.laborHours}
                   disabled={!canWrite}
@@ -616,8 +615,7 @@ export default function MaintenanceRequestPage() {
               </label>
               <label className="field" data-field="laborCost">
                 <span>{l("Biaya tenaga kerja internal", "Internal labour cost")}</span>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
                   value={form.laborCost}
                   disabled={!canWrite}
@@ -642,8 +640,7 @@ export default function MaintenanceRequestPage() {
               </label>
               <label className="field" data-field="vendorCost">
                 <span>{l("Biaya jasa vendor", "Vendor service cost")}</span>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
                   value={form.vendorCost}
                   disabled={!canWrite || !!data.moveId}
@@ -654,8 +651,7 @@ export default function MaintenanceRequestPage() {
               {data.equipment.meterUnit && canWrite && (
                 <label className="field">
                   <span>{l("Meter saat selesai", "Meter when done")}</span>
-                  <input
-                    type="number"
+                  <NumberInput
                     min={0}
                     placeholder={String(Number(data.equipment.meter))}
                     value={meter}

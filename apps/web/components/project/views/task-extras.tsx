@@ -13,6 +13,7 @@ import { api } from "../../../lib/api";
 import { useI18n } from "../../../lib/i18n";
 import { toast } from "../../feedback";
 import { errorText } from "../common";
+import { NumberInput } from "../../number-input";
 
 /** Tombol Ikuti / Berhenti mengikuti beserta daftar pengikut. */
 export function WatchButton({ taskId, version }: { taskId: string; version: number }) {
@@ -140,7 +141,7 @@ export function RecurrenceCell({
           </label>
           <label className="field">
             <span>{l("Atau sebanyak (kali)", "Or times")}</span>
-            <input type="number" min={1} max={500} value={count} onChange={(e) => setCount(e.target.value)} />
+            <NumberInput min={1} max={500} value={count} onChange={(e) => setCount(e.target.value)} />
           </label>
         </div>
       )}

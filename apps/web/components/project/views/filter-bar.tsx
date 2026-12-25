@@ -4,6 +4,7 @@ import { TASK_PRIORITY_LABEL, type FilterOperator, type TaskFilter, type ViewCon
 import { useI18n } from "../../../lib/i18n";
 import { Popover } from "./cells";
 import type { Board } from "./types";
+import { NumberInput } from "../../number-input";
 
 type L = (id: string, en: string) => string;
 type Kind = "text" | "enum" | "multi" | "date" | "bool" | "number";
@@ -183,14 +184,19 @@ export function FilterBar({
           )}
         </span>
       );
+    if (def.kind === "number")
+      return (
+        <NumberInput
+          aria-label={l("Nilai", "Value")}
+          value={String(f.value ?? "")}
+          onChange={(e) => setFilter(i, { ...f, value: Number(e.target.value) || 0 })}
+        />
+      );
     return (
       <input
         aria-label={l("Nilai", "Value")}
-        inputMode={def.kind === "number" ? "decimal" : undefined}
         value={String(f.value ?? "")}
-        onChange={(e) =>
-          setFilter(i, { ...f, value: def.kind === "number" ? Number(e.target.value) : e.target.value })
-        }
+        onChange={(e) => setFilter(i, { ...f, value: e.target.value })}
       />
     );
   };
@@ -382,7 +388,7 @@ export function FilterBar({
                 .map((s) => (
                   <label key={s.id} className="pop-option">
                     <span style={{ flex: 1 }}>{s.name}</span>
-                    <input
+                    <NumberInput
                       className="num"
                       style={{ width: 60 }}
                       inputMode="numeric"

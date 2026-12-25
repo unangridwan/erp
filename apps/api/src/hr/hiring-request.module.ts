@@ -190,7 +190,7 @@ class HiringRequestController implements OnModuleInit {
   update(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
     const input = parse(hiringRequestSchema, body);
     return this.tenantDb.run(async (tx) => {
-      const row = await this.find(tx, id);
+      const row = await this.find(tx, id, true);
       await this.assertCanEdit(tx, row.departmentId);
       await this.assertCanEdit(tx, input.departmentId);
       if (row.state !== "draft") throw new BadRequestException("Hanya FPK draft yang bisa diubah");
@@ -220,7 +220,7 @@ class HiringRequestController implements OnModuleInit {
   @HttpCode(200)
   submit(@Param("id", ParseUUIDPipe) id: string) {
     return this.tenantDb.run(async (tx) => {
-      const row = await this.find(tx, id);
+      const row = await this.find(tx, id, true);
       await this.assertCanEdit(tx, row.departmentId);
       if (row.state !== "draft") throw new BadRequestException("FPK sudah diajukan");
       // Kuota baris bisa sudah terpakai FPK lain sejak draft ini dibuat.
@@ -272,7 +272,7 @@ class HiringRequestController implements OnModuleInit {
   @HttpCode(200)
   cancel(@Param("id", ParseUUIDPipe) id: string) {
     return this.tenantDb.run(async (tx) => {
-      const row = await this.find(tx, id);
+      const row = await this.find(tx, id, true);
       await this.assertCanEdit(tx, row.departmentId);
       if (row.state === "cancel" || row.state === "refused")
         throw new BadRequestException("FPK sudah selesai");
@@ -301,7 +301,7 @@ class HiringRequestController implements OnModuleInit {
   openJob(@Param("id", ParseUUIDPipe) id: string) {
     return this.tenantDb.run(async (tx) => {
       if (!can("hr.manage")) throw new ForbiddenException("Butuh permission hr.manage");
-      const row = await this.sync(tx, await this.find(tx, id));
+      const row = await this.sync(tx, await this.find(tx, id, true));
       return openingFromHiring(tx, row);
     });
   }
@@ -389,7 +389,9 @@ class HiringRequestController implements OnModuleInit {
       .select({ line: L, plan: P })
       .from(L)
       .innerJoin(P, eq(P.id, L.planId))
-      .where(and(eq(L.id, id), eq(P.companyId, currentContext().companyId)));
+      .where(and(eq(L.id, id), eq(P.companyId, currentContext().companyId)))
+      // Kunci baris MPP: FPK bersamaan tidak boleh melewati sisa kuota.
+      .for("update", { of: L });
     if (!row) throw new NotFoundException("Baris MPP tidak ditemukan");
     if (row.plan.state !== "approved") throw new BadRequestException("MPP belum disetujui");
     if (row.line.kind === "existing") throw new BadRequestException("Posisi terisi tidak perlu FPK");
@@ -568,11 +570,12 @@ class HiringRequestController implements OnModuleInit {
     });
   }
 
-  private async find(tx: Db, id: string) {
-    const [row] = await tx
+  private async find(tx: Db, id: string, lock = false) {
+    const q = tx
       .select()
       .from(H)
       .where(and(eq(H.id, id), eq(H.companyId, currentContext().companyId)));
+    const [row] = lock ? await q.for("update") : await q;
     if (!row) throw new NotFoundException("FPK tidak ditemukan");
     return row;
   }

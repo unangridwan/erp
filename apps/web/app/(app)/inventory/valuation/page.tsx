@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { SortTh, TablePager, TableTools, type ViewColumn } from "../../../../components/data-table";
@@ -31,7 +31,7 @@ export default function ValuationPage() {
   const [drill, setDrill] = useState<DatasetDrillRequest | null>(null);
 
   useEffect(() => {
-    api<Valuation>(`/stock/valuation?date=${date}`)
+    latest("inventory/valuation", api<Valuation>(`/stock/valuation?date=${date}`))
       .then(setData)
       .catch((e: Error) => setError(e.message));
   }, [date]);

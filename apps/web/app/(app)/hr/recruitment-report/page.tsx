@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { errorText } from "../../../../components/hr/hr-panels";
 import { EXIT_REASON_LABEL, RESIGN_REASON_LABEL } from "../../../../components/hr/offboarding-panel";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
 import { APPLICANT_STAGE_LABEL } from "../../../../lib/resources";
 
@@ -57,8 +57,12 @@ export default function RecruitmentReportPage() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const q = `from=${from}&to=${to}`;
-    api<Report>(`/recruitment/reports?${q}`).then(setR, (e) => setError(errorText(e)));
-    api<ExitReport>(`/hr/reports/exit-reasons?${q}`).then(setX, (e) => setError(errorText(e)));
+    latest("hr/recruitment-report", api<Report>(`/recruitment/reports?${q}`)).then(setR, (e) =>
+      setError(errorText(e)),
+    );
+    latest("hr/recruitment-report:2", api<ExitReport>(`/hr/reports/exit-reasons?${q}`)).then(setX, (e) =>
+      setError(errorText(e)),
+    );
   }, [from, to]);
   const days = (v: number | null) => (v === null ? "—" : `${v} ${l("hari", "days")}`);
   const max = Math.max(1, ...(r?.funnel.map((f) => f.count) ?? [1]));

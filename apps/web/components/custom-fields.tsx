@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberInput } from "./number-input";
 import {
   CUSTOM_FIELD_MODELS,
   customFieldLabel,
@@ -154,18 +155,22 @@ export function CustomFieldInput({
         />
       );
     }
+    case "number":
+    case "money":
+      return (
+        <NumberInput
+          name={name}
+          value={str}
+          disabled={disabled}
+          {...aria}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      );
     default:
       return (
         <input
           name={name}
-          type={
-            def.fieldType === "number" || def.fieldType === "money"
-              ? "number"
-              : def.fieldType === "text"
-                ? "text"
-                : def.fieldType
-          }
-          step={def.fieldType === "money" ? "0.01" : def.fieldType === "number" ? "any" : undefined}
+          type={def.fieldType}
           value={str}
           disabled={disabled}
           {...aria}

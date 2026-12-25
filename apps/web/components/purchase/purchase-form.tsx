@@ -4,8 +4,8 @@ import { CustomFieldsSection, customPayload, useCustomFields, type CustomValues 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { api, ApiError } from "../../lib/api";
-import { formatDate, money, parseNumberInput, today } from "../../lib/format";
+import { api, ApiError, latest } from "../../lib/api";
+import { formatDate, money, today } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import {
   can,
@@ -31,6 +31,7 @@ import { useMe } from "../me-context";
 import { RefSelect } from "../ref-select";
 import { ask, toast } from "../feedback";
 import { useFormSnapshot } from "../../lib/use-form-guard";
+import { NumberInput } from "../number-input";
 
 interface Line {
   id: string;
@@ -235,9 +236,9 @@ export function PurchaseForm({ id }: { id: string }) {
       .map((x) => ({
         productId: orNull(x.productId),
         name: x.name || undefined,
-        quantity: parseNumberInput(x.quantity, locale) || "0",
-        priceUnit: x.priceUnit === "" ? null : parseNumberInput(x.priceUnit, locale),
-        discount: parseNumberInput(x.discount, locale) || "0",
+        quantity: x.quantity || "0",
+        priceUnit: x.priceUnit === "" ? null : x.priceUnit,
+        discount: x.discount || "0",
         taxIds: x.taxIds ?? undefined,
         uomId: orNull(x.uomId),
         contractLineId: header.contractId ? orNull(x.contractLineId) : null,
@@ -263,8 +264,11 @@ export function PurchaseForm({ id }: { id: string }) {
   // Kontrak pembelian aktif milik pemasok terpilih.
   useEffect(() => {
     if (!editable || !header.partnerId) return setContracts([]);
-    api<ContractOption[]>(
-      `/purchase-contracts/lookup?partnerId=${header.partnerId}&date=${header.dateOrder || today()}`,
+    latest(
+      "purchase/purchase-form",
+      api<ContractOption[]>(
+        `/purchase-contracts/lookup?partnerId=${header.partnerId}&date=${header.dateOrder || today()}`,
+      ),
     )
       .then(setContracts)
       .catch(() => setContracts([]));
@@ -727,7 +731,7 @@ export function PurchaseForm({ id }: { id: string }) {
                         {err(`lines.${i}.name`)}
                       </td>
                       <td>
-                        <input
+                        <NumberInput
                           aria-label={l("Kuantitas", "Quantity")}
                           className="num short"
                           inputMode="decimal"
@@ -748,7 +752,7 @@ export function PurchaseForm({ id }: { id: string }) {
                         {err(`lines.${i}.uomId`)}
                       </td>
                       <td>
-                        <input
+                        <NumberInput
                           aria-label={l("Harga satuan", "Unit price")}
                           className="num"
                           inputMode="decimal"
@@ -762,7 +766,7 @@ export function PurchaseForm({ id }: { id: string }) {
                         {err(`lines.${i}.priceUnit`)}
                       </td>
                       <td>
-                        <input
+                        <NumberInput
                           aria-label={l("Diskon %", "Discount %")}
                           className="num short"
                           inputMode="decimal"

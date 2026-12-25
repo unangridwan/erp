@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberInput } from "../../../../../components/number-input";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -19,7 +20,7 @@ import {
   type CustomFieldModel,
 } from "@erp/shared";
 import { ask, toast } from "../../../../../components/feedback";
-import { api, ApiError } from "../../../../../lib/api";
+import { api, ApiError, latest } from "../../../../../lib/api";
 import { useI18n } from "../../../../../lib/i18n";
 import { RUN_STATUS } from "../../../../../components/automation/run-status";
 import { LoadFailed, useLoadError } from "../../../../../components/load-failed";
@@ -186,10 +187,10 @@ export default function AutomationRulePage() {
   useEffect(() => {
     if (!id) return;
     const t = setTimeout(() => {
-      api<{ id: string; label: string }[]>(`/automation-rules/${id}/records?q=${encodeURIComponent(q)}`).then(
-        setRecords,
-        () => setRecords([]),
-      );
+      latest(
+        "settings/automation/id",
+        api<{ id: string; label: string }[]>(`/automation-rules/${id}/records?q=${encodeURIComponent(q)}`),
+      ).then(setRecords, () => setRecords([]));
     }, 250);
     return () => clearTimeout(t);
   }, [id, q]);
@@ -388,10 +389,13 @@ export default function AutomationRulePage() {
           ))}
         </select>
       );
+    // "salah satu dari" berisi beberapa nilai dipisah koma, jadi tetap teks.
+    if (f?.type === "number" && c.op !== "in")
+      return <NumberInput {...common} onChange={(e) => setCond(idx, { value: e.target.value })} />;
     return (
       <input
         {...common}
-        type={f?.type === "number" ? "number" : f?.type === "date" ? "date" : "text"}
+        type={c.op === "in" ? "text" : f?.type === "date" ? "date" : "text"}
         placeholder={c.op === "in" ? l("nilai1, nilai2", "value1, value2") : ""}
         onChange={(e) => setCond(idx, { value: e.target.value })}
       />

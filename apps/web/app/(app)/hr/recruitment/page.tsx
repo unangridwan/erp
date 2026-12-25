@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { errorText } from "../../../../components/hr/hr-panels";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { formatDate, money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { APPLICANT_STAGE_LABEL } from "../../../../lib/resources";
@@ -63,9 +63,10 @@ function Recruitment() {
     );
   }, []);
   useEffect(() => {
-    api<Applicant[]>(`/applicants${openingId ? `?openingId=${openingId}` : ""}`).then(setApplicants, (e) =>
-      setError(errorText(e)),
-    );
+    latest(
+      "hr/recruitment",
+      api<Applicant[]>(`/applicants${openingId ? `?openingId=${openingId}` : ""}`),
+    ).then(setApplicants, (e) => setError(errorText(e)));
   }, [openingId, version]);
 
   const add = (e: FormEvent) => {

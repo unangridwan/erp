@@ -2,11 +2,12 @@
 
 import { TIMESHEET_STATE_LABEL } from "@erp/shared";
 import { useCallback, useEffect, useState } from "react";
-import { api } from "../../lib/api";
+import { api, latest } from "../../lib/api";
 import { formatDate, money } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { RefSelect } from "../ref-select";
 import { STATE_CLASS, errorText, type Project } from "./common";
+import { NumberInput } from "../number-input";
 
 interface Summary {
   hours: {
@@ -246,7 +247,7 @@ export function ProjectMembers({
                   </td>
                   <td className="num">
                     {writable ? (
-                      <input
+                      <NumberInput
                         className="num"
                         inputMode="decimal"
                         aria-label={l("Biaya per jam", "Cost per hour")}
@@ -262,7 +263,7 @@ export function ProjectMembers({
                   </td>
                   <td className="num">
                     {writable ? (
-                      <input
+                      <NumberInput
                         className="num"
                         inputMode="decimal"
                         aria-label={l("Tarif tagih per jam", "Billing rate per hour")}
@@ -367,7 +368,10 @@ export function TimesheetTable({
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(
     () =>
-      api<TimesheetRow[]>(approve ? "/timesheets/to-approve" : `/timesheets?${query}`).then(
+      latest(
+        "project/project-panels",
+        api<TimesheetRow[]>(approve ? "/timesheets/to-approve" : `/timesheets?${query}`),
+      ).then(
         (r) => {
           setRows(r);
           setPicked(new Set());

@@ -20,6 +20,7 @@ import { useI18n } from "../../../../../lib/i18n";
 import { can } from "../../../../../lib/resources";
 import { RelatedDocuments } from "../../../../../components/related-documents";
 import { LoadFailed, useLoadError } from "../../../../../components/load-failed";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Component {
   id: string;
@@ -172,7 +173,7 @@ function NewOrder() {
           </label>
           <label className="field">
             <span>{l("Jumlah *", "Quantity *")}</span>
-            <input
+            <NumberInput
               inputMode="decimal"
               value={form.quantity}
               onChange={(e) => setForm({ ...form, quantity: e.target.value })}
@@ -414,7 +415,7 @@ function OrderForm({ id }: { id: string }) {
           <div className="fields">
             <label className="field">
               <span>{l("Jumlah dihasilkan", "Quantity produced")}</span>
-              <input
+              <NumberInput
                 inputMode="decimal"
                 value={produce.qtyProduced}
                 onChange={(e) => scale(e.target.value)}
@@ -498,7 +499,7 @@ function OrderForm({ id }: { id: string }) {
                 )}
                 <td className="num">
                   {produce ? (
-                    <input
+                    <NumberInput
                       className="num short"
                       inputMode="decimal"
                       aria-label={l(`Terpakai ${c.sku}`, `Consumed ${c.sku}`)}
@@ -543,7 +544,7 @@ function OrderForm({ id }: { id: string }) {
                     <td className="num">{money(o.plannedMinutes, locale, 2)}</td>
                     <td className="num">
                       {write && open && o.state !== "done" ? (
-                        <input
+                        <NumberInput
                           className="num short"
                           inputMode="decimal"
                           aria-label={l(`Menit aktual ${o.name}`, `Actual minutes ${o.name}`)}

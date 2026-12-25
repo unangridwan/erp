@@ -14,6 +14,7 @@ import { useI18n } from "../../../../../lib/i18n";
 import { APPLICANT_STAGE_LABEL, can } from "../../../../../lib/resources";
 import { useContractTypes } from "../../../../../lib/use-contract-types";
 import { ask, Modal } from "../../../../../components/feedback";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Applicant {
   consentAt: string | null;
@@ -390,7 +391,7 @@ function Applicant() {
             </label>
             <label className="field">
               <span>{l("Gaji pokok", "Base wage")}</span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="decimal"
                 value={hire.wage}

@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useMe } from "../../../../components/me-context";
 import { RefSelect } from "../../../../components/ref-select";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { formatDate, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
@@ -65,7 +65,9 @@ export default function LeaveBalancesPage() {
   useEffect(() => {
     const q = new URLSearchParams({ date });
     if (departmentId) q.set("departmentId", departmentId);
-    api<Report>(`/leaves/balance-report?${q}`).then(setReport, (e: Error) => setError(e.message));
+    latest("hr/leave-balances", api<Report>(`/leaves/balance-report?${q}`)).then(setReport, (e: Error) =>
+      setError(e.message),
+    );
   }, [date, departmentId, version]);
   useEffect(() => {
     api<Overtime[]>("/leaves/compensable-overtimes").then(setOvertimes, () => setOvertimes([]));

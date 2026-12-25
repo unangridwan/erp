@@ -8,7 +8,7 @@ import { download } from "../../../../components/accounting/download";
 import { useOptions, type AccountOption } from "../../../../components/accounting/use-options";
 import { DrillAmount, DrilldownPanel, type DrilldownRequest } from "../../../../components/drilldown-panel";
 import { useMe } from "../../../../components/me-context";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { formatDate, money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 
@@ -163,9 +163,11 @@ function ReportsView() {
       const prev = new URLSearchParams(params);
       prev.set("dateFrom", lastYear(filters.dateFrom));
       prev.set("dateTo", lastYear(filters.dateTo));
-      api<CashFlow>(`/reports/cash-flow?${prev}`).then(setPrevious, () => setPrevious(null));
+      latest("accounting/reports", api<CashFlow>(`/reports/cash-flow?${prev}`)).then(setPrevious, () =>
+        setPrevious(null),
+      );
     }
-    api(`/reports/${tab}?${params}`)
+    latest("accounting/reports:2", api(`/reports/${tab}?${params}`))
       .then((d) => setResult({ tab, data: d }))
       .catch((e: Error) => {
         setResult(null);

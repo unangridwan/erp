@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { DatasetDrillPanel, type DatasetDrillRequest } from "../../../../components/drilldown-panel";
@@ -27,7 +27,7 @@ export default function PurchaseReportPage() {
   const [drill, setDrill] = useState<DatasetDrillRequest | null>(null);
 
   useEffect(() => {
-    api<Row[]>(`/purchase-orders/report?from=${from}&to=${to}&groupBy=${groupBy}`)
+    latest("purchase/reports", api<Row[]>(`/purchase-orders/report?from=${from}&to=${to}&groupBy=${groupBy}`))
       .then(setRows)
       .catch((e: Error) => setError(e.message));
   }, [from, to, groupBy]);

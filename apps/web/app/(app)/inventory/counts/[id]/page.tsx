@@ -14,6 +14,7 @@ import { formatDate, money } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
 import { can } from "../../../../../lib/resources";
 import { LoadFailed, useLoadError } from "../../../../../components/load-failed";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Line {
   id: string;
@@ -382,7 +383,7 @@ function CountForm() {
               </label>
               <label className="field">
                 <span>{l("Jumlah", "Quantity")}</span>
-                <input
+                <NumberInput
                   inputMode="decimal"
                   value={add.countedQty}
                   onChange={(e) => setAdd({ ...add, countedQty: e.target.value })}
@@ -456,7 +457,7 @@ function CountForm() {
                     <td className="num">{money(x.systemQty, locale, 4)}</td>
                     <td className="num">
                       {write && counting ? (
-                        <input
+                        <NumberInput
                           className="num short"
                           inputMode="decimal"
                           aria-label={l(`Hitung ${x.sku}`, `Count ${x.sku}`)}

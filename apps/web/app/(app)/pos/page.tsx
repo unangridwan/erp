@@ -8,6 +8,7 @@ import { useMe } from "../../../components/me-context";
 import { api } from "../../../lib/api";
 import { useI18n } from "../../../lib/i18n";
 import { can } from "../../../lib/resources";
+import { NumberInput } from "../../../components/number-input";
 
 interface RegisterRow {
   id: string;
@@ -99,7 +100,7 @@ export default function PosHome() {
                   <form className="stack" onSubmit={open}>
                     <label className="field">
                       <span>{l("Saldo awal kas di laci", "Opening cash in the drawer")}</span>
-                      <input
+                      <NumberInput
                         className="num"
                         inputMode="decimal"
                         autoFocus

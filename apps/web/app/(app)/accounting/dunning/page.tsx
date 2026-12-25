@@ -7,10 +7,11 @@ import { LETTER_STATE, openLetterPdf } from "../../../../components/accounting/c
 import { DataTable, type DataColumn } from "../../../../components/data-table";
 import { ask, toast } from "../../../../components/feedback";
 import { useMe } from "../../../../components/me-context";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { formatDate, money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
+import { NumberInput } from "../../../../components/number-input";
 
 interface DueInvoice {
   moveId: string;
@@ -136,7 +137,7 @@ function PreviewTab({ onSent }: { onSent: () => void }) {
 
   useEffect(() => {
     setRows(null);
-    api<Due[]>(`/dunning/preview?date=${date}`).then(
+    latest("accounting/dunning", api<Due[]>(`/dunning/preview?date=${date}`)).then(
       (r) => {
         setRows(r);
         setSelected(new Set(r.map((x) => x.partnerId)));
@@ -294,10 +295,10 @@ function LettersTab({ partnerId }: { partnerId: string | null }) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    api<Letter[]>(`/dunning-letters${partnerId ? `?partnerId=${partnerId}` : ""}`).then(
-      setRows,
-      (e: unknown) => setError(errorText(e)),
-    );
+    latest(
+      "accounting/dunning:2",
+      api<Letter[]>(`/dunning-letters${partnerId ? `?partnerId=${partnerId}` : ""}`),
+    ).then(setRows, (e: unknown) => setError(errorText(e)));
   }, [partnerId]);
   useEffect(load, [load]);
 
@@ -657,7 +658,7 @@ function SettingsTab({ writable }: { writable: boolean }) {
       </label>
       <label className="field">
         <span>{l("Minimal total tertunggak untuk ditagih", "Minimum overdue total to dun")}</span>
-        <input
+        <NumberInput
           inputMode="decimal"
           value={settings.dunningMinAmount}
           disabled={!writable}

@@ -5,6 +5,7 @@ import { api, ApiError } from "../../lib/api";
 import { today } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { RefSelect } from "../ref-select";
+import { NumberInput } from "../number-input";
 
 export interface ClaimLineForm {
   id?: string;
@@ -235,7 +236,7 @@ export function ExpenseClaimForm(props: {
                   />
                 </td>
                 <td>
-                  <input
+                  <NumberInput
                     className="num"
                     inputMode="decimal"
                     required

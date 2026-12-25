@@ -7,6 +7,7 @@ import { toast } from "../../../../components/feedback";
 import { api, ApiError } from "../../../../lib/api";
 import { formatDate } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Rule {
   key: string;
@@ -170,7 +171,7 @@ export default function AlertSettingsPage() {
                       <span>
                         {l(...def.label)} ({l(...def.unit)})
                       </span>
-                      <input
+                      <NumberInput
                         className="num"
                         inputMode="numeric"
                         value={String(r.values[def.key] ?? def.default)}

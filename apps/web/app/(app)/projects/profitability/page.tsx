@@ -4,7 +4,7 @@ import { PROJECT_STATE_LABEL } from "@erp/shared";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { errorText } from "../../../../components/project/common";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 
@@ -48,7 +48,9 @@ export default function ProjectProfitabilityPage() {
     const q = new URLSearchParams({ state });
     if (from) q.set("from", from);
     if (to) q.set("to", to);
-    api<Report>(`/project-profitability?${q}`).then(setData, (e) => setError(errorText(e)));
+    latest("projects/profitability", api<Report>(`/project-profitability?${q}`)).then(setData, (e) =>
+      setError(errorText(e)),
+    );
   }, [from, to, state]);
   const m = (v: number) => money(v, locale, 0);
   const pct = (v: number | null) => (v == null ? "—" : `${v}%`);

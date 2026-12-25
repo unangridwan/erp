@@ -2,12 +2,13 @@
 
 import { FEEDBACK_COMPETENCIES } from "@erp/shared";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { api } from "../../lib/api";
+import { api, latest } from "../../lib/api";
 import { formatDate, money, today } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { RefSelect } from "../ref-select";
 import { errorText } from "./hr-panels";
 import { ask } from "../feedback";
+import { NumberInput } from "../number-input";
 
 // ---- Sasaran ----
 
@@ -113,7 +114,10 @@ export function GoalTree({ path, allowCreate }: { path: string; allowCreate: boo
   const [form, setForm] = useState<GoalForm | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const load = useCallback(() => api<Goal[]>(path).then(setGoals, (e) => setError(errorText(e))), [path]);
+  const load = useCallback(
+    () => latest("hr/ess-panels", api<Goal[]>(path)).then(setGoals, (e) => setError(errorText(e))),
+    [path],
+  );
   useEffect(() => {
     // Nilai sasaran KPI otomatis diperbarui dulu (dilewati server bila baru dihitung).
     void api("/goals/refresh-auto", { method: "POST" })
@@ -245,7 +249,7 @@ export function GoalTree({ path, allowCreate }: { path: string; allowCreate: boo
                   ? l("Tercapai (1 = ya)", "Achieved (1 = yes)")
                   : l("Nilai terbaru", "Current value")}
               </span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="decimal"
                 value={checkin.value}
@@ -502,7 +506,7 @@ export function GoalTree({ path, allowCreate }: { path: string; allowCreate: boo
           {(kpi || form.metric !== "boolean") && (
             <label className="field">
               <span>{l("Target", "Target")}</span>
-              <input
+              <NumberInput
                 required
                 className="num"
                 inputMode="decimal"
@@ -523,7 +527,7 @@ export function GoalTree({ path, allowCreate }: { path: string; allowCreate: boo
           )}
           <label className="field">
             <span>{l("Bobot", "Weight")}</span>
-            <input
+            <NumberInput
               className="num"
               inputMode="decimal"
               value={form.weight}
@@ -569,7 +573,9 @@ export function WhosOffPanel() {
     }[];
   } | null>(null);
   useEffect(() => {
-    api<typeof data>(`/me/whos-off?from=${from}`).then(setData, () => setData({ items: [] }));
+    latest("hr/ess-panels:2", api<typeof data>(`/me/whos-off?from=${from}`)).then(setData, () =>
+      setData({ items: [] }),
+    );
   }, [from]);
   return (
     <section className="panel">

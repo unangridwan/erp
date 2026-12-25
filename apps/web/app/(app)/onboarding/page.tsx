@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "../../../lib/api";
 import { readFile } from "../../../lib/download";
-import { money, today } from "../../../lib/format";
+import { money, parseNumberInput, today } from "../../../lib/format";
 import { useI18n } from "../../../lib/i18n";
 
 interface Company {
@@ -45,8 +45,7 @@ function parseOpening(text: string): Line[] {
       return key ? (row[key] ?? "").trim() : "";
     };
     // "1.234.567,89" (format Indonesia) atau "1234567.89".
-    const num = (v: string) =>
-      (v.includes(",") || /\.\d{3}(\.|$)/.test(v) ? v.replace(/\./g, "").replace(",", ".") : v) || "0";
+    const num = (v: string) => parseNumberInput(v) || "0";
     return {
       accountCode: get("kodeakun", "akun", "accountcode", "account", "kode"),
       debit: num(get("debit", "debet")),

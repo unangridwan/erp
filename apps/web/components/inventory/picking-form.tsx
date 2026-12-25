@@ -17,6 +17,7 @@ import { useMe } from "../me-context";
 import { RefSelect } from "../ref-select";
 import { ask, toast } from "../feedback";
 import { useFormSnapshot } from "../../lib/use-form-guard";
+import { NumberInput } from "../number-input";
 
 interface Move {
   id: string;
@@ -528,7 +529,7 @@ export function PickingForm({ id, newType }: { id: string; newType: string }) {
                       {m.productName} ({l("maks.", "max")}{" "}
                       {num(String(Number(m.quantityDone) - Number(m.returnedQty)))})
                     </span>
-                    <input
+                    <NumberInput
                       className="num short"
                       inputMode="decimal"
                       value={returnQty[m.id] ?? ""}
@@ -688,7 +689,7 @@ export function PickingForm({ id, newType }: { id: string; newType: string }) {
                         {err(`moves.${i}.productId`)}
                       </td>
                       <td>
-                        <input
+                        <NumberInput
                           aria-label={l("Kuantitas", "Quantity")}
                           className="num short"
                           inputMode="decimal"
@@ -703,7 +704,7 @@ export function PickingForm({ id, newType }: { id: string; newType: string }) {
                       </td>
                       {type === "incoming" && (
                         <td>
-                          <input
+                          <NumberInput
                             aria-label={l("Harga satuan", "Unit price")}
                             className="num"
                             inputMode="decimal"
@@ -809,7 +810,7 @@ export function PickingForm({ id, newType }: { id: string; newType: string }) {
                             )}
                             <td className="num">
                               {active ? (
-                                <input
+                                <NumberInput
                                   aria-label={l("Kuantitas selesai", "Done quantity")}
                                   className="num short"
                                   inputMode="decimal"
@@ -852,7 +853,7 @@ export function PickingForm({ id, newType }: { id: string; newType: string }) {
                                         </select>
                                       )}
                                       {m.tracking === "lot" && (
-                                        <input
+                                        <NumberInput
                                           aria-label={l("Kuantitas", "Quantity")}
                                           className="num short"
                                           inputMode="decimal"

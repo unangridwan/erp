@@ -5,9 +5,10 @@ import { Fragment, useCallback, useEffect, useState, type FormEvent } from "reac
 import { useOptions } from "../accounting/use-options";
 import { ask } from "../feedback";
 import { RefSelect } from "../ref-select";
-import { api, ApiError } from "../../lib/api";
+import { api, ApiError, latest } from "../../lib/api";
 import { formatDate, money, today } from "../../lib/format";
 import { L, useI18n, type Text } from "../../lib/i18n";
+import { NumberInput } from "../number-input";
 
 export interface Advance {
   id: string;
@@ -148,7 +149,7 @@ function AdvanceForm(props: { chooseEmployee: boolean; onSaved: () => void; onCa
         </label>
         <label className="field">
           <span>{l("Jumlah *", "Amount *")}</span>
-          <input
+          <NumberInput
             className="num"
             inputMode="decimal"
             required
@@ -452,7 +453,9 @@ export function AdvanceList(props: {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const q = new URLSearchParams({ ...(props.mine ? { mine: "1" } : {}), ...(state ? { state } : {}) });
-    api<Advance[]>(`/employee-advances?${q}`).then(setRows, (e) => setError(errorText(e)));
+    latest("hr/advances", api<Advance[]>(`/employee-advances?${q}`)).then(setRows, (e) =>
+      setError(errorText(e)),
+    );
   }, [props.mine, state, version]);
   const cols = props.mine ? 6 : 7;
   return (

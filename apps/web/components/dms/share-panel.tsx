@@ -6,6 +6,7 @@ import { formatDate } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { toast } from "../feedback";
 import { errorText } from "./common";
+import { NumberInput } from "../number-input";
 
 interface Share {
   id: string;
@@ -124,7 +125,7 @@ export function SharePanel({ documentId, canShare }: { documentId: string; canSh
         <form className="inline-panel" onSubmit={create}>
           <label className="field">
             <span>{l("Berlaku (hari)", "Valid (days)")}</span>
-            <input
+            <NumberInput
               className="num"
               inputMode="numeric"
               value={form.expiresInDays}
@@ -142,7 +143,7 @@ export function SharePanel({ documentId, canShare }: { documentId: string; canSh
           </label>
           <label className="field">
             <span>{l("Batas unduhan (opsional)", "Download limit (optional)")}</span>
-            <input
+            <NumberInput
               className="num"
               inputMode="numeric"
               value={form.maxDownloads}

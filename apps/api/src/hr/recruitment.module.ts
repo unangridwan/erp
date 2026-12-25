@@ -47,7 +47,7 @@ import { parse } from "../common/zod.js";
 import { CONFIG, type AppConfig } from "../config.js";
 import { reportError } from "../common/error-reporting.js";
 import { SequenceService } from "../sequences/sequence.service.js";
-import { anonymizeApplicants, hideSalary, runApplicantRetention } from "./privacy.js";
+import { anonymizeApplicants, cancelActiveOffers, hideSalary, runApplicantRetention } from "./privacy.js";
 import { ChecklistService } from "./checklist.service.js";
 import { EmployeeService } from "./employee.service.js";
 import { HrModule } from "./hr.module.js";
@@ -538,7 +538,27 @@ const JobOpeningsController = createCrudController({
   companyColumn: schema.jobOpenings.companyId,
   perCompany: true,
   refs: { jobId: schema.jobPositions, departmentId: schema.departments },
+  beforeSave: async (tx, values, id) => {
+    if (!id || values.quota === undefined) return;
+    await tx
+      .select({ id: schema.jobOpenings.id })
+      .from(schema.jobOpenings)
+      .where(eq(schema.jobOpenings.id, id))
+      .for("update");
+    const hired = await hiredCount(tx, id);
+    if (Number(values.quota) < hired)
+      throw fieldError("quota", `Kuota tidak boleh di bawah jumlah yang sudah diterima (${hired} orang)`);
+  },
 });
+
+/** Jumlah pelamar lowongan yang sudah diterima. */
+async function hiredCount(tx: Db, openingId: string) {
+  const [row] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(AP)
+    .where(and(eq(AP.openingId, openingId), eq(AP.stage, "hired")));
+  return row?.n ?? 0;
+}
 
 /** Pelamar per lowongan: kanban tahap, wawancara, dan penerimaan menjadi karyawan. */
 @Controller("applicants")
@@ -617,9 +637,14 @@ class ApplicantsController {
   update(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
     const input = parse(applicantSchema, body);
     return this.tenantDb.run(async (tx) => {
-      const current = await this.find(tx, id);
+      const current = await this.find(tx, id, true);
       if (current.anonymizedAt) throw new BadRequestException("Data pelamar sudah dianonimkan");
-      await this.opening(tx, input.openingId);
+      if (input.openingId !== current.openingId) {
+        if (current.stage === "hired")
+          throw fieldError("openingId", "Pelamar yang sudah diterima tidak bisa dipindah ke lowongan lain");
+        const opening = await this.opening(tx, input.openingId);
+        if (opening.state !== "open") throw fieldError("openingId", "Lowongan sudah ditutup");
+      }
       const { consent, consentSource, ...values } = input;
       await tx
         .update(AP)
@@ -674,8 +699,9 @@ class ApplicantsController {
   stage(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
     const input = parse(applicantStageSchema, body);
     return this.tenantDb.run(async (tx) => {
-      const a = await this.find(tx, id);
+      const a = await this.find(tx, id, true);
       if (a.stage === "hired") throw new BadRequestException("Pelamar sudah diterima menjadi karyawan");
+      if (a.anonymizedAt) throw new BadRequestException("Data pelamar sudah dianonimkan");
       if (input.refuseReasonId) {
         const [reason] = await tx
           .select({ id: schema.refuseReasons.id })
@@ -689,6 +715,8 @@ class ApplicantsController {
         if (!reason) throw fieldError("refuseReasonId", "Alasan penolakan tidak ditemukan");
       }
       const refused = input.stage === "refused";
+      // Penawaran yang masih berjalan tidak bisa lagi diterima pelamar yang ditolak.
+      if (refused) await cancelActiveOffers(tx, [id]);
       await tx
         .update(AP)
         .set({
@@ -710,7 +738,10 @@ class ApplicantsController {
   addInterview(@Param("id", ParseUUIDPipe) id: string, @Body() body: unknown) {
     const input = parse(interviewSchema, body);
     return this.tenantDb.run(async (tx) => {
-      const a = await this.find(tx, id);
+      const a = await this.find(tx, id, true);
+      if (a.anonymizedAt) throw new BadRequestException("Data pelamar sudah dianonimkan");
+      if (a.stage === "hired" || a.stage === "refused")
+        throw new BadRequestException("Pelamar sudah diterima/ditolak");
       await tx.insert(IV).values({ ...this.interviewValues(input), applicantId: id });
       // Wawancara pertama memindahkan pelamar baru/screening ke tahap wawancara.
       if (a.stage === "new" || a.stage === "screening")
@@ -775,14 +806,15 @@ class ApplicantsController {
       if (!input.joinDate) throw fieldError("joinDate", "Isi tanggal mulai bekerja");
       if (!input.wage) throw fieldError("wage", "Isi gaji");
       await assertContractType(tx, input.contractType, { dateStart: input.joinDate, dateEnd: input.dateEnd });
-      const opening = await this.opening(tx, a.openingId);
-      const [filled] = await tx
-        .select({ n: sql<number>`count(*)::int` })
-        .from(AP)
-        .where(and(eq(AP.openingId, opening.id), eq(AP.stage, "hired")));
-      if ((filled?.n ?? 0) >= opening.quota)
+      // Kunci lowongan: dua penerimaan bersamaan tidak boleh melewati kuota.
+      const opening = await this.opening(tx, a.openingId, true);
+      if ((await hiredCount(tx, opening.id)) >= opening.quota)
         throw new BadRequestException(
           `Kuota lowongan (${opening.quota} orang) sudah terpenuhi; ajukan FPK baru untuk tambahan`,
+        );
+      if (opening.state !== "open")
+        throw new BadRequestException(
+          "Lowongan sudah ditutup; buka lagi lowongannya sebelum menerima pelamar",
         );
       // Atasan = kepala departemen; golongan dari FPK asal atau jabatan.
       const [dept] = opening.departmentId
@@ -862,14 +894,10 @@ class ApplicantsController {
           updatedAt: sql`now()`,
         })
         .where(eq(AP.id, id));
-      const [hired] = await tx
-        .select({ n: sql<number>`count(*)::int` })
-        .from(AP)
-        .where(and(eq(AP.openingId, opening.id), eq(AP.stage, "hired")));
-      if ((hired?.n ?? 0) >= opening.quota)
+      if ((await hiredCount(tx, opening.id)) >= opening.quota)
         await tx
           .update(schema.jobOpenings)
-          .set({ state: "closed", dateClose: today(), updatedAt: sql`now()` })
+          .set({ state: "closed", dateClose: today(), autoClosed: true, updatedAt: sql`now()` })
           .where(eq(schema.jobOpenings.id, opening.id));
       await this.activity.log(tx, {
         resModel: "employee",
@@ -920,7 +948,7 @@ class ApplicantsController {
       await tx
         .update(schema.jobOpenings)
         .set({ state: "open", dateClose: null, updatedAt: sql`now()` })
-        .where(and(eq(schema.jobOpenings.id, a.openingId), eq(schema.jobOpenings.state, "closed")));
+        .where(and(eq(schema.jobOpenings.id, a.openingId), eq(schema.jobOpenings.autoClosed, true)));
       await this.activity.log(tx, {
         resModel: "applicant",
         resId: id,
@@ -978,13 +1006,14 @@ class ApplicantsController {
     return row;
   }
 
-  private async opening(tx: Db, id: string) {
-    const [row] = await tx
+  private async opening(tx: Db, id: string, lock = false) {
+    const q = tx
       .select()
       .from(schema.jobOpenings)
       .where(
         and(eq(schema.jobOpenings.id, id), eq(schema.jobOpenings.companyId, currentContext().companyId)),
       );
+    const [row] = lock ? await q.for("update") : await q;
     if (!row) throw fieldError("openingId", "Lowongan tidak ditemukan");
     return row;
   }

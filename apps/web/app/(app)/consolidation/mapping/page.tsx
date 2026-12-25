@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMe } from "../../../../components/me-context";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
 
@@ -36,7 +36,7 @@ export default function ConsolidationMappingPage() {
 
   const load = useCallback(async () => {
     const [m, g] = await Promise.all([
-      api<Row[]>(`/consolidation/mapping?companyId=${companyId}`),
+      latest("consolidation/mapping", api<Row[]>(`/consolidation/mapping?companyId=${companyId}`)),
       api<{ items: GroupAccount[] }>("/group-accounts?limit=200"),
     ]);
     setRows(m);

@@ -19,6 +19,7 @@ import { api, ApiError } from "../../../../../lib/api";
 import { formatDate, money } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
 import { can, LEAD_SOURCES } from "../../../../../lib/resources";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Member {
   id: string;
@@ -292,7 +293,7 @@ export default function CampaignPage() {
           </label>
           <label className="field">
             <span>{l("Anggaran", "Budget")}</span>
-            <input
+            <NumberInput
               className="num"
               inputMode="decimal"
               value={values.budget}
@@ -301,7 +302,7 @@ export default function CampaignPage() {
           </label>
           <label className="field">
             <span>{l("Biaya aktual (untuk ROI)", "Actual cost (for ROI)")}</span>
-            <input
+            <NumberInput
               className="num"
               inputMode="decimal"
               value={values.actualCost}
@@ -384,7 +385,7 @@ export default function CampaignPage() {
             )}
             <label className="field">
               <span>{l("Skor minimal", "Minimum score")}</span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="numeric"
                 style={{ width: 80 }}

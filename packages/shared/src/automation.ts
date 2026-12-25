@@ -406,13 +406,19 @@ export const automationRunSchema = z.object({ resId: z.string().uuid().optional(
 
 /** Nilai field data (`custom.<kunci>` membaca jsonb field kustom). */
 export function fieldValue(record: Record<string, unknown>, key: string): unknown {
-  if (key.startsWith("custom.")) return ((record.custom ?? {}) as Record<string, unknown>)[key.slice(7)];
-  return record[key];
+  const source = key.startsWith("custom.") ? ((record.custom ?? {}) as Record<string, unknown>) : record;
+  const name = key.startsWith("custom.") ? key.slice(7) : key;
+  return Object.hasOwn(source, name) ? source[name] : undefined;
 }
 
 const isEmpty = (v: unknown) =>
   v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
-const asNumber = (v: unknown) => (typeof v === "number" ? v : Number(String(v ?? "").trim()));
+/** Angka, atau teks yang ditulis persis sebagai angka; kode seperti "007" & nomor telepon "0812" tetap teks. */
+const asNumber = (v: unknown) => {
+  if (typeof v === "number") return v;
+  const s = String(v ?? "").trim();
+  return /^-?(0|[1-9]\d*)(\.\d+)?$/.test(s) ? Number(s) : NaN;
+};
 const asText = (v: unknown) =>
   Array.isArray(v) ? v.join(",") : v === null || v === undefined ? "" : String(v);
 
@@ -421,20 +427,37 @@ export function matchCondition(record: Record<string, unknown>, c: AutomationCon
   if (c.op === "empty") return isEmpty(v);
   if (c.op === "notEmpty") return !isEmpty(v);
   if (c.op === "contains") return asText(v).toLowerCase().includes(c.value.toLowerCase());
-  if (c.op === "in")
+  if (c.op === "in") {
+    const values = Array.isArray(v) ? v : [v];
     return c.value
       .split(",")
-      .map((x) => x.trim().toLowerCase())
-      .includes(asText(v).toLowerCase());
+      .map((x) => x.trim())
+      .some((x) => values.some((item) => compare(item, "eq", x)));
+  }
+  return compare(v, c.op, c.value);
+}
+
+function compare(
+  raw: unknown,
+  op: Exclude<ConditionOp, "empty" | "notEmpty" | "contains" | "in">,
+  value: string,
+) {
+  // Data kosong tidak lebih kecil/besar dari apa pun.
+  if ((isEmpty(raw) || value === "") && op !== "eq" && op !== "ne") return false;
+  // Waktu dibandingkan dengan tanggal: pakai tanggalnya saja.
+  const v =
+    typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && /^\d{4}-\d{2}-\d{2}[T ]/.test(raw)
+      ? raw.slice(0, 10)
+      : raw;
   const a = asNumber(v);
-  const b = asNumber(c.value);
-  const numeric = !isEmpty(v) && c.value !== "" && Number.isFinite(a) && Number.isFinite(b);
-  if (numeric) return { eq: a === b, ne: a !== b, gt: a > b, gte: a >= b, lt: a < b, lte: a <= b }[c.op];
+  const b = asNumber(value);
+  const numeric = !isEmpty(v) && value !== "" && Number.isFinite(a) && Number.isFinite(b);
+  if (numeric) return { eq: a === b, ne: a !== b, gt: a > b, gte: a >= b, lt: a < b, lte: a <= b }[op];
   const x = asText(v).toLowerCase();
-  const y = c.value.toLowerCase();
+  const y = value.toLowerCase();
   // Boolean ditulis ya/tidak atau true/false.
   const norm = (s: string) => ({ ya: "true", yes: "true", tidak: "false", no: "false" })[s] ?? s;
-  switch (c.op) {
+  switch (op) {
     case "eq":
       return norm(x) === norm(y);
     case "ne":
@@ -478,7 +501,7 @@ export function renderTemplate(
   extra: Record<string, string> = {},
 ): string {
   return template.replace(/\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g, (_, key: string) => {
-    if (key in extra) return extra[key]!;
+    if (Object.hasOwn(extra, key)) return extra[key]!;
     if (isSecretField(key)) return "";
     const v = fieldValue(record, key);
     if (v === null || v === undefined) return "";

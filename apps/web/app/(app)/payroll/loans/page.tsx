@@ -13,6 +13,7 @@ import { can } from "../../../../lib/resources";
 import { SortTh, TablePager, TableTools, type ViewColumn } from "../../../../components/data-table";
 import { useTableView } from "../../../../lib/use-table-view";
 import { ask } from "../../../../components/feedback";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Loan {
   id: string;
@@ -187,7 +188,7 @@ export default function LoansPage() {
           </label>
           <label className="field">
             <span>{l("Pokok pinjaman", "Principal")}</span>
-            <input
+            <NumberInput
               className="num"
               inputMode="decimal"
               required
@@ -212,7 +213,7 @@ export default function LoansPage() {
           {form.interestMethod === "none" ? (
             <label className="field">
               <span>{l("Cicilan / bulan", "Installment / month")}</span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="decimal"
                 required
@@ -225,7 +226,7 @@ export default function LoansPage() {
             <>
               <label className="field">
                 <span>{l("Bunga % / tahun", "Interest % / year")}</span>
-                <input
+                <NumberInput
                   className="num"
                   inputMode="decimal"
                   required
@@ -236,9 +237,9 @@ export default function LoansPage() {
               </label>
               <label className="field">
                 <span>{l("Tenor (bulan)", "Term (months)")}</span>
-                <input
+                <NumberInput
                   className="num"
-                  type="number"
+
                   min="1"
                   max="120"
                   required

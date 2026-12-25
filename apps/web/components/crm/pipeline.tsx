@@ -1,12 +1,14 @@
 "use client";
 
+import { LIST_LOAD_LIMIT } from "@erp/shared";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api } from "../../lib/api";
+import { api, latest } from "../../lib/api";
 import { formatDate, money, today } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { can } from "../../lib/resources";
 import { useMe } from "../me-context";
+import { NumberInput } from "../number-input";
 
 export interface LeadRow {
   id: string;
@@ -52,6 +54,7 @@ export function Pipeline() {
   const writable = can(me.permissions, "crm.write");
   const [stages, setStages] = useState<Stage[]>([]);
   const [leads, setLeads] = useState<LeadRow[]>([]);
+  const [total, setTotal] = useState(0);
   const [q, setQ] = useState("");
   const [mine, setMine] = useState(false);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
@@ -59,15 +62,20 @@ export function Pipeline() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const params = new URLSearchParams({ leadType: "opportunity", state: "open,won", limit: "500" });
+    const params = new URLSearchParams({
+      leadType: "opportunity",
+      state: "open,won",
+      limit: String(LIST_LOAD_LIMIT),
+    });
     if (q) params.set("q", q);
     if (mine) params.set("userId", "me");
     const [s, data] = await Promise.all([
       api<{ items: Stage[] }>("/crm-stages?limit=200"),
-      api<{ items: LeadRow[] }>(`/leads?${params}`),
+      latest("crm/pipeline", api<{ items: LeadRow[]; total: number }>(`/leads?${params}`)),
     ]);
     setStages(s.items);
     setLeads(data.items);
+    setTotal(data.total);
   }, [q, mine]);
 
   useEffect(() => {
@@ -128,6 +136,14 @@ export function Pipeline() {
           {error}
         </p>
       )}
+      {total > leads.length && (
+        <p className="muted" role="status">
+          {l(
+            `Menampilkan ${leads.length} dari ${total} peluang; jumlah & total per tahap hanya dari yang tampil. Persempit dengan pencarian.`,
+            `Showing ${leads.length} of ${total} opportunities; counts and totals per stage cover only those shown. Narrow the list with search.`,
+          )}
+        </p>
+      )}
       <div className="kanban">
         {stages.map((stage) => {
           const cards = leads.filter((x) => x.stageId === stage.id);
@@ -164,7 +180,7 @@ export function Pipeline() {
                       value={quick.name}
                       onChange={(e) => setQuick({ ...quick, name: e.target.value })}
                     />
-                    <input
+                    <NumberInput
                       inputMode="decimal"
                       placeholder={l("Pendapatan harapan", "Expected revenue")}
                       value={quick.revenue}

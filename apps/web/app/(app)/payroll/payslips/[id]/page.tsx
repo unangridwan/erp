@@ -11,6 +11,7 @@ import { money } from "../../../../../lib/format";
 import { L, useI18n } from "../../../../../lib/i18n";
 import { can } from "../../../../../lib/resources";
 import { RelatedDocuments } from "../../../../../components/related-documents";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Slip {
   id: string;
@@ -425,7 +426,7 @@ export default function PayslipPage() {
                       </select>
                     </td>
                     <td>
-                      <input
+                      <NumberInput
                         className="num"
                         inputMode="decimal"
                         value={x.amount}

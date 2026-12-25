@@ -15,6 +15,7 @@ import {
 import { EDUCATION_LABEL, PhotoBox, RELATION_OPTIONS } from "./profile-panels";
 import { REQUEST_STATE_LABEL } from "./approval-request-form";
 import { ExpenseClaimForm } from "./expense-form";
+import { NumberInput } from "../number-input";
 
 const errorText = (e: unknown) =>
   e instanceof ApiError
@@ -169,7 +170,7 @@ export function MyOvertime() {
         </label>
         <label className="field">
           <span>{l("Jam", "Hours")}</span>
-          <input
+          <NumberInput
             className="num"
             inputMode="decimal"
             value={form.hours}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, ApiError } from "../../lib/api";
+import { api, ApiError, latest } from "../../lib/api";
 import { formatDate, money } from "../../lib/format";
 import { useI18n, type Text, L } from "../../lib/i18n";
 import { download } from "../accounting/download";
@@ -67,7 +67,10 @@ export function DocumentsPanel({ employeeId, applicantId }: { employeeId?: strin
   const [error, setError] = useState<string | null>(null);
   const query = employeeId ? `employeeId=${employeeId}` : `applicantId=${applicantId}`;
   const load = useCallback(
-    () => api<Doc[]>(`/hr-documents?${query}`).then(setDocs, (e) => setError(errorText(e))),
+    () =>
+      latest("hr/hr-panels:documents", api<Doc[]>(`/hr-documents?${query}`)).then(setDocs, (e) =>
+        setError(errorText(e)),
+      ),
     [query],
   );
   useEffect(() => {

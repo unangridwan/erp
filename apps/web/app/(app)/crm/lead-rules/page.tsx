@@ -9,6 +9,7 @@ import { useMe } from "../../../../components/me-context";
 import { api, ApiError } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
+import { NumberInput } from "../../../../components/number-input";
 
 interface ScoringRule {
   id: string;
@@ -145,7 +146,7 @@ export default function LeadRulesPage() {
             />
             <label className="field">
               <span>{l("Poin (−100 s.d. 100)", "Points (−100 to 100)")}</span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="numeric"
                 style={{ width: 90 }}
@@ -274,7 +275,7 @@ export default function LeadRulesPage() {
               </label>
               <label className="field">
                 <span>{l("Urutan", "Sequence")}</span>
-                <input
+                <NumberInput
                   className="num"
                   inputMode="numeric"
                   style={{ width: 80 }}

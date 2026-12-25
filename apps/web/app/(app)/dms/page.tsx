@@ -15,7 +15,7 @@ import { DropZone } from "../../../components/dms/drop-zone";
 import { FolderAccessDialog } from "../../../components/dms/folder-access";
 import { Modal, toast } from "../../../components/feedback";
 import { useMe } from "../../../components/me-context";
-import { api } from "../../../lib/api";
+import { api, latest } from "../../../lib/api";
 import { formatDate } from "../../../lib/format";
 import { useI18n } from "../../../lib/i18n";
 import { can } from "../../../lib/resources";
@@ -74,7 +74,7 @@ export default function DmsPage() {
       if (expiring) p.set("expiring", "60");
     } else if (current) p.set("folderId", current);
     else return Promise.resolve(setDocs([]));
-    return api<{ items: DmsDocumentRow[] }>(`/dms/documents?${p}`).then(
+    return latest("dms", api<{ items: DmsDocumentRow[] }>(`/dms/documents?${p}`)).then(
       (r) => setDocs(r.items),
       (e) => setError(errorText(e)),
     );

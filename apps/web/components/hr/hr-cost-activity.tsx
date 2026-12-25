@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { BarChart, HBarList } from "./charts";
 import { errorText } from "./hr-panels";
-import { api } from "../../lib/api";
+import { api, latest } from "../../lib/api";
 import { money } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 
@@ -43,7 +43,9 @@ export function HrCostActivity({ year }: { year: number }) {
   const [table, setTable] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    api<Dashboard>(`/hr/dashboard?year=${year}`).then(setD, (e) => setError(errorText(e)));
+    latest("hr/hr-cost-activity", api<Dashboard>(`/hr/dashboard?year=${year}`)).then(setD, (e) =>
+      setError(errorText(e)),
+    );
   }, [year]);
   const labels = locale === "id" ? MONTHS_ID : MONTHS_EN;
   const compact = (v: number) =>

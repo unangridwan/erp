@@ -16,6 +16,7 @@ import { api, ApiError } from "../../../../lib/api";
 import { formatDate, money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Line {
   accountId: string;
@@ -376,8 +377,7 @@ function Recurring() {
             </label>
             <label className="field">
               <span>{l("Setiap (kali periode)", "Every (periods)")}</span>
-              <input
-                type="number"
+              <NumberInput
                 min={1}
                 max={12}
                 value={form.interval}
@@ -408,8 +408,7 @@ function Recurring() {
             </label>
             <label className="field">
               <span>{l("Atau sejumlah (kali)", "Or a number of times")}</span>
-              <input
-                type="number"
+              <NumberInput
                 min={1}
                 value={form.remainingCount}
                 onChange={(e) => setForm({ ...form, remainingCount: e.target.value })}
@@ -490,7 +489,7 @@ function Recurring() {
                         />
                       </td>
                       <td>
-                        <input
+                        <NumberInput
                           disabled={!writable}
                           className="num"
                           inputMode="decimal"
@@ -503,7 +502,7 @@ function Recurring() {
                         {err(`lines.${i}.debit`)}
                       </td>
                       <td>
-                        <input
+                        <NumberInput
                           disabled={!writable}
                           className="num"
                           inputMode="decimal"

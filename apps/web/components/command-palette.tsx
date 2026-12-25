@@ -3,7 +3,7 @@
 import { normalizeText } from "@erp/shared";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, type Me } from "../lib/api";
+import { api, type Me, latest } from "../lib/api";
 import { visibleApps, visibleMenu } from "../lib/apps";
 import { useI18n } from "../lib/i18n";
 import { useFavorites, useRecent } from "../lib/recent";
@@ -235,8 +235,11 @@ export function CommandPalette({ me }: { me: Me }) {
       setSearching(true);
       void Promise.all(
         sources.map((s) =>
-          api<{ items: Record<string, unknown>[] } | Record<string, unknown>[]>(
-            `${s.path}?q=${encodeURIComponent(q.trim())}&limit=5`,
+          latest(
+            "command-palette",
+            api<{ items: Record<string, unknown>[] } | Record<string, unknown>[]>(
+              `${s.path}?q=${encodeURIComponent(q.trim())}&limit=5`,
+            ),
           ).then(
             (d) =>
               (Array.isArray(d) ? d : d.items).slice(0, 5).map((r) => ({

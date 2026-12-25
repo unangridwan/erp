@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useOptions } from "../../../../components/accounting/use-options";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { formatDate, money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 
@@ -45,7 +45,7 @@ function StockCard() {
     if (!productId) return;
     const params = new URLSearchParams({ productId, from, to });
     if (locationId) params.set("locationId", locationId);
-    api<Card>(`/stock/card?${params}`)
+    latest("inventory/card", api<Card>(`/stock/card?${params}`))
       .then((c) => {
         setCard(c);
         setError(null);

@@ -7,6 +7,7 @@ import { api } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { Modal, toast } from "../feedback";
 import { errorText } from "./common";
+import { NumberInput } from "../number-input";
 
 export interface RunningTimer {
   id: string;
@@ -161,7 +162,7 @@ function StopDialog({
         )}
         <label className="field">
           <span>{l("Jam (dibulatkan 0,25)", "Hours (rounded to 0.25)")}</span>
-          <input
+          <NumberInput
             inputMode="decimal"
             value={hours}
             onChange={(e) => setHours(e.target.value)}

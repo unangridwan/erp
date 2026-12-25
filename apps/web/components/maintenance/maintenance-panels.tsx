@@ -9,6 +9,7 @@ import { useI18n } from "../../lib/i18n";
 import { can } from "../../lib/resources";
 import { toast } from "../feedback";
 import { useMe } from "../me-context";
+import { NumberInput } from "../number-input";
 
 export const STATE_BADGE: Record<string, string> = {
   new: "",
@@ -97,8 +98,7 @@ export function EquipmentPanel({ id }: { id: string }) {
             </span>
             {canWrite && (
               <>
-                <input
-                  type="number"
+                <NumberInput
                   min={0}
                   aria-label={l("Meter baru", "New meter")}
                   placeholder={l("Meter baru", "New meter")}

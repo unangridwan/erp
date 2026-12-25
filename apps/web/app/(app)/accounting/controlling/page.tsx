@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 import { useOptions } from "../../../../components/accounting/use-options";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { COST_CENTER_CATEGORIES } from "../../../../lib/resources";
@@ -87,15 +87,20 @@ export default function ControllingPage() {
     const q = query();
     const req =
       tab === "cost-centers"
-        ? api<CostReport>(`/controlling/cost-centers?${q}`).then(setCost)
-        : api<ProfitReport>(`/controlling/profit-centers?${q}`).then(setProfit);
+        ? latest("accounting/controlling", api<CostReport>(`/controlling/cost-centers?${q}`)).then(setCost)
+        : latest("accounting/controlling:2", api<ProfitReport>(`/controlling/profit-centers?${q}`)).then(
+            setProfit,
+          );
     req.catch((e: Error) => setError(e.message));
   }, [tab, filters]);
 
   useEffect(() => {
     setDetail(null);
     if (!open) return;
-    api<AccountRow[]>(`/controlling/cost-centers/${open}/accounts?${query()}`)
+    latest(
+      "accounting/controlling:3",
+      api<AccountRow[]>(`/controlling/cost-centers/${open}/accounts?${query()}`),
+    )
       .then(setDetail)
       .catch((e: Error) => setError(e.message));
   }, [open]);

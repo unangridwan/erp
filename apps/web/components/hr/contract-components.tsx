@@ -3,6 +3,7 @@
 import { useOptions } from "../accounting/use-options";
 import { money } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
+import { NumberInput } from "../number-input";
 
 export interface SalaryComponentOption {
   id: string;
@@ -138,7 +139,7 @@ export function ContractComponentsEditor({
                   <td>{kindLabel(c)}</td>
                   <td>
                     <span className="amount-unit">
-                      <input
+                      <NumberInput
                         disabled={!editable}
                         className="num"
                         inputMode="decimal"

@@ -9,7 +9,7 @@ import { FlowTrace } from "../../../../components/flow/flow-trace";
 import { PeriodFilter, usePeriod, type FlowPreset } from "../../../../components/flow/period";
 import { HBarList } from "../../../../components/hr/charts";
 import { LoadFailed, useLoadError } from "../../../../components/load-failed";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { formatDate, money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 
@@ -68,13 +68,18 @@ export default function FlowProcessPage() {
   useEffect(() => {
     if (period.invalid) return;
     setData(null);
-    api<Detail>(`/flow/${process}?${qs}`).then(setData).catch(fail);
+    latest("flow/process", api<Detail>(`/flow/${process}?${qs}`))
+      .then(setData)
+      .catch(fail);
   }, [process, qs, period.invalid, fail]);
   useEffect(() => {
     if (!stage || period.invalid) return setList(null);
     setList(null);
-    api<{ items: FlowWorkItem[]; total: number }>(
-      `/flow/${process}/stage/${stage}?${qs}${status ? `&status=${status}` : ""}`,
+    latest(
+      "flow/process:2",
+      api<{ items: FlowWorkItem[]; total: number }>(
+        `/flow/${process}/stage/${stage}?${qs}${status ? `&status=${status}` : ""}`,
+      ),
     ).then(setList, () => setList({ items: [], total: 0 }));
   }, [process, stage, status, qs, period.invalid]);
 

@@ -7,10 +7,10 @@ import { useOptions } from "../../../../../components/accounting/use-options";
 import { ask, toast } from "../../../../../components/feedback";
 import { useMe } from "../../../../../components/me-context";
 import { api, ApiError } from "../../../../../lib/api";
-import { parseNumberInput } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
 import { can } from "../../../../../lib/resources";
 import { LoadFailed, useLoadError } from "../../../../../components/load-failed";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Item {
   label: string;
@@ -49,7 +49,7 @@ const EMPTY: Form = {
 /** Batas ukur: format Indonesia ("1.000,5"); teks tak valid dikirim apa adanya agar ditolak server, bukan jadi kosong. */
 const num = (v: string): number | string | null => {
   if (v.trim() === "") return null;
-  const n = Number(parseNumberInput(v));
+  const n = Number(v);
   return Number.isFinite(n) ? n : v;
 };
 
@@ -277,8 +277,7 @@ export default function QualityPointPage() {
           {f.sampling !== "all" && (
             <label className="field" data-field="sampleValue">
               <span>{f.sampling === "percent" ? l("Persen", "Percent") : l("Jumlah", "Quantity")} *</span>
-              <input
-                type="number"
+              <NumberInput
                 min={0}
                 value={f.sampleValue}
                 disabled={!editable}
@@ -357,7 +356,7 @@ export default function QualityPointPage() {
                     </select>
                   </td>
                   <td>
-                    <input
+                    <NumberInput
                       aria-label="Min"
                       className="num short"
                       inputMode="decimal"
@@ -367,7 +366,7 @@ export default function QualityPointPage() {
                     />
                   </td>
                   <td>
-                    <input
+                    <NumberInput
                       aria-label="Max"
                       className="num short"
                       inputMode="decimal"

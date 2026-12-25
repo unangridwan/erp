@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api, ApiError } from "../../lib/api";
-import { formatDate, money, parseNumberInput, today } from "../../lib/format";
+import { formatDate, money, today } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { can, MOVE_TYPE_LABEL } from "../../lib/resources";
 import { Chatter } from "../chatter";
@@ -24,6 +24,7 @@ import {
 } from "./use-options";
 import { ask, toast } from "../feedback";
 import { useFormSnapshot } from "../../lib/use-form-guard";
+import { NumberInput } from "../number-input";
 
 interface MoveLine {
   id: string;
@@ -250,9 +251,9 @@ export function MoveForm({ id, newType }: { id: string; newType: string }) {
     try {
       return computeInvoice(
         invoiceLines.map((x) => ({
-          quantity: parseNumberInput(x.quantity, locale) || 0,
-          priceUnit: parseNumberInput(x.priceUnit, locale) || 0,
-          discount: parseNumberInput(x.discount, locale) || 0,
+          quantity: x.quantity || 0,
+          priceUnit: x.priceUnit || 0,
+          discount: x.discount || 0,
           taxIds: x.taxIds,
         })),
         usableTaxes.map((t) => ({ id: t.id, amount: t.amount, baseRatio: t.baseRatio })),
@@ -306,9 +307,9 @@ export function MoveForm({ id, newType }: { id: string; newType: string }) {
         productId: orNull(x.productId),
         accountId: orNull(x.accountId),
         name: x.name,
-        quantity: parseNumberInput(x.quantity, locale),
-        priceUnit: parseNumberInput(x.priceUnit, locale),
-        discount: parseNumberInput(x.discount, locale) || "0",
+        quantity: x.quantity,
+        priceUnit: x.priceUnit,
+        discount: x.discount || "0",
         taxIds: x.taxIds,
         // Satuan dari pesanan (mis. Box) dipertahankan; bila hilang, e-Faktur melaporkan satuan dasar produk.
         uomId: orNull(x.uomId ?? ""),
@@ -670,7 +671,7 @@ export function MoveForm({ id, newType }: { id: string; newType: string }) {
                           </td>
                         )}
                         <td>
-                          <input
+                          <NumberInput
                             aria-label={l("Debit", "Debit")}
                             disabled={!editable}
                             className="num"
@@ -682,7 +683,7 @@ export function MoveForm({ id, newType }: { id: string; newType: string }) {
                           />
                         </td>
                         <td>
-                          <input
+                          <NumberInput
                             aria-label={l("Kredit", "Credit")}
                             disabled={!editable}
                             className="num"
@@ -882,7 +883,7 @@ export function MoveForm({ id, newType }: { id: string; newType: string }) {
                           {err(`lines.${i}.projectId`)}
                         </td>
                         <td>
-                          <input
+                          <NumberInput
                             aria-label={l("Kuantitas", "Quantity")}
                             disabled={!editable}
                             className="num short"
@@ -892,7 +893,7 @@ export function MoveForm({ id, newType }: { id: string; newType: string }) {
                           />
                         </td>
                         <td>
-                          <input
+                          <NumberInput
                             aria-label={l("Harga satuan", "Unit price")}
                             disabled={!editable}
                             className="num"
@@ -903,7 +904,7 @@ export function MoveForm({ id, newType }: { id: string; newType: string }) {
                           {err(`lines.${i}.priceUnit`)}
                         </td>
                         <td>
-                          <input
+                          <NumberInput
                             aria-label={l("Diskon %", "Discount %")}
                             disabled={!editable}
                             className="num short"
@@ -1100,7 +1101,7 @@ function PaymentPanel({
         </label>
         <label className="field">
           <span>{l("Jumlah (mata uang perusahaan)", "Amount (company currency)")}</span>
-          <input
+          <NumberInput
             className="num"
             inputMode="decimal"
             required

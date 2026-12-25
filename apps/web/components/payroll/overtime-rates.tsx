@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 import { money } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
+import { NumberInput } from "../number-input";
 
 const DAYS = [
   ["workday", "Hari kerja", "Workday"],
@@ -27,7 +28,7 @@ export function OvertimeRatesEditor(props: { value: OvertimeRates; onChange: (r:
   const [sample, setSample] = useState("5000000");
   const setTiers = (day: keyof Omit<OvertimeRates, "divisor">, tiers: OvertimeTier[]) =>
     props.onChange({ ...r, [day]: tiers });
-  const num = (v: string) => (v.trim() === "" ? NaN : Number(v.replace(",", ".")));
+  const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
   return (
     <div className="stack overtime-rates">
       <label className="field">
@@ -48,12 +49,12 @@ export function OvertimeRatesEditor(props: { value: OvertimeRates; onChange: (r:
       </label>
       <label className="field">
         <span>{l("Pembagi upah sejam (upah sebulan ÷ …)", "Hourly wage divisor (monthly wage ÷ …)")}</span>
-        <input
+        <NumberInput
           className="num"
-          type="number"
+
           min="1"
           max="400"
-          step="0.01"
+
           value={String(r.divisor)}
           onChange={(e) => props.onChange({ ...r, divisor: num(e.target.value) })}
         />
@@ -83,12 +84,12 @@ export function OvertimeRatesEditor(props: { value: OvertimeRates; onChange: (r:
                       {last ? (
                         <span className="muted">{l("seterusnya", "and beyond")}</span>
                       ) : (
-                        <input
+                        <NumberInput
                           className="num"
-                          type="number"
+
                           min="0.5"
                           max="24"
-                          step="0.5"
+
                           aria-label={l("Sampai jam ke-", "Up to hour")}
                           value={t.upToHour === null ? "" : String(t.upToHour)}
                           onChange={(e) => patch({ upToHour: num(e.target.value) })}
@@ -96,12 +97,12 @@ export function OvertimeRatesEditor(props: { value: OvertimeRates; onChange: (r:
                       )}
                     </td>
                     <td>
-                      <input
+                      <NumberInput
                         className="num"
-                        type="number"
+
                         min="1"
                         max="10"
-                        step="0.1"
+
                         aria-label={l("Pengali", "Multiplier")}
                         value={String(t.multiplier)}
                         onChange={(e) => patch({ multiplier: num(e.target.value) })}
@@ -152,7 +153,7 @@ export function OvertimeRatesEditor(props: { value: OvertimeRates; onChange: (r:
       </div>
       <p className="muted small">
         {l("Contoh untuk upah sebulan", "Example for a monthly wage of")}{" "}
-        <input
+        <NumberInput
           className="num inline"
           inputMode="numeric"
           aria-label={l("Upah contoh", "Sample wage")}

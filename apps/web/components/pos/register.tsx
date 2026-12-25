@@ -19,6 +19,7 @@ import {
   type SessionSummary,
 } from "./common";
 import { Receipt } from "./receipt";
+import { NumberInput } from "../number-input";
 
 interface CartLine {
   key: string;
@@ -48,6 +49,7 @@ export function Register({ sessionId }: { sessionId: string }) {
   const [receipt, setReceipt] = useState<PosOrder | null>(null);
   const [showCart, setShowCart] = useState(false);
   const search = useRef<HTMLInputElement>(null);
+  const attempt = useRef<{ signature: string; clientUid: string; orderedAt: string } | null>(null);
   const m = (v: string | number) => money(v, locale, 0);
 
   const [offline, setOffline] = useState(false);
@@ -206,7 +208,10 @@ export function Register({ sessionId }: { sessionId: string }) {
   }
 
   const update = (key: string, patch: Partial<CartLine>) =>
-    setCart((c) => c.map((x) => (x.key === key ? { ...x, ...patch } : x)).filter((x) => x.quantity > 0));
+    setCart((c) => c.map((x) => (x.key === key ? { ...x, ...patch } : x)));
+  const remove = (key: string) => setCart((c) => c.filter((x) => x.key !== key));
+  // Jumlah boleh kosong selagi diketik, tetapi tidak bisa dibayar.
+  const payable = cart.length > 0 && cart.every((c) => c.quantity > 0);
 
   if (error) return <p className="error">{error}</p>;
   if (!session) return <p className="muted">{l("Memuat…", "Loading…")}</p>;
@@ -305,18 +310,20 @@ export function Register({ sessionId }: { sessionId: string }) {
                 <button
                   type="button"
                   aria-label={l("Kurangi", "Decrease")}
-                  onClick={() => update(c.key, { quantity: c.quantity - 1 })}
+                  onClick={() =>
+                    c.quantity > 1 ? update(c.key, { quantity: c.quantity - 1 }) : remove(c.key)
+                  }
                 >
                   −
                 </button>
-                <input
+                <NumberInput
                   className="num"
                   inputMode="decimal"
                   aria-label={l("Jumlah", "Quantity")}
-                  value={c.quantity}
+                  value={c.quantity || ""}
                   onChange={(e) => {
-                    const v = Number(e.target.value.replace(",", "."));
-                    if (Number.isFinite(v)) update(c.key, { quantity: v });
+                    const v = Number(e.target.value);
+                    update(c.key, { quantity: Number.isFinite(v) ? Math.max(0, v) : 0 });
                   }}
                 />
                 <button
@@ -330,7 +337,7 @@ export function Register({ sessionId }: { sessionId: string }) {
                 <span className="muted small">× {m(c.product.price)}</span>
                 <label className="pos-disc">
                   <span className="muted small">{l("Disk %", "Disc %")}</span>
-                  <input
+                  <NumberInput
                     className="num"
                     inputMode="decimal"
                     value={c.discount || ""}
@@ -339,7 +346,7 @@ export function Register({ sessionId }: { sessionId: string }) {
                     }
                   />
                 </label>
-                <button type="button" className="link danger" onClick={() => update(c.key, { quantity: 0 })}>
+                <button type="button" className="link danger" onClick={() => remove(c.key)}>
                   {l("Hapus", "Remove")}
                 </button>
               </div>
@@ -362,7 +369,7 @@ export function Register({ sessionId }: { sessionId: string }) {
             <button type="button" disabled={!cart.length} onClick={() => setCart([])}>
               {l("Batal", "Clear")}
             </button>
-            <button type="button" className="primary" disabled={!cart.length} onClick={() => setPaying(true)}>
+            <button type="button" className="primary" disabled={!payable} onClick={() => setPaying(true)}>
               {l("Bayar", "Pay")}
             </button>
           </div>
@@ -376,10 +383,7 @@ export function Register({ sessionId }: { sessionId: string }) {
           invoiceTotal={invoiceTotal}
           onClose={() => setPaying(false)}
           onSubmit={async (payments, partnerId, invoice) => {
-            const body = {
-              sessionId,
-              clientUid: newClientUid(),
-              orderedAt: new Date().toISOString(),
+            const content = {
               partnerId: partnerId || null,
               invoice,
               lines: cart.map((c) => ({
@@ -390,6 +394,16 @@ export function Register({ sessionId }: { sessionId: string }) {
               })),
               payments: payments.map((p) => ({ methodId: p.methodId, amount: Number(p.amount) })),
             };
+            // Diulang setelah galat dengan isi yang sama: pakai id yang sama agar tidak tercatat dua kali.
+            const signature = JSON.stringify(content);
+            if (attempt.current?.signature !== signature)
+              attempt.current = {
+                signature,
+                clientUid: newClientUid(),
+                orderedAt: new Date().toISOString(),
+              };
+            const { clientUid, orderedAt } = attempt.current;
+            const body = { sessionId, clientUid, orderedAt, ...content };
             let order: PosOrder;
             try {
               order = await api<PosOrder>("/pos/orders", { method: "POST", body });
@@ -408,6 +422,7 @@ export function Register({ sessionId }: { sessionId: string }) {
               setOffline(true);
               await refreshQueue();
             }
+            attempt.current = null;
             setPaying(false);
             setCart([]);
             setReceipt(order);
@@ -544,14 +559,14 @@ function PayDialog({
                 </option>
               ))}
             </select>
-            <input
+            <NumberInput
               className="num"
               inputMode="decimal"
               aria-label={l("Nominal", "Amount")}
               value={p.amount}
               autoFocus={i === lines.length - 1}
               onFocus={(e) => e.currentTarget.select()}
-              onChange={(e) => setAmount(i, e.target.value.replace(/[^\d.]/g, ""))}
+              onChange={(e) => setAmount(i, e.target.value)}
             />
             {lines.length > 1 && (
               <button

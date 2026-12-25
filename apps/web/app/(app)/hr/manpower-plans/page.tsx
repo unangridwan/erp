@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { errorText } from "../../../../components/hr/hr-panels";
 import { PLAN_STATE_LABEL, planStatePill, type PlanState } from "../../../../components/hr/manpower-plan";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { money } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { SortTh, TablePager, TableTools, type ViewColumn } from "../../../../components/data-table";
@@ -96,7 +96,9 @@ function ManpowerPlans() {
   const table = useTableView(d?.rows ?? [], columns, { storageKey: "manpower-plans" });
   useEffect(() => {
     setError(null);
-    api<List>(`/manpower-plans?year=${year}`).then(setD, (e) => setError(errorText(e)));
+    latest("hr/manpower-plans", api<List>(`/manpower-plans?year=${year}`)).then(setD, (e) =>
+      setError(errorText(e)),
+    );
   }, [year]);
 
   const create = async (departmentId: string) => {

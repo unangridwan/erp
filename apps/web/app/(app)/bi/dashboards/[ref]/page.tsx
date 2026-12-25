@@ -34,7 +34,7 @@ import { VisualBody, type VisualPoint } from "../../../../../components/bi/visua
 import { DatasetDrillPanel, type DatasetDrillRequest } from "../../../../../components/drilldown-panel";
 import { ask, Modal, toast } from "../../../../../components/feedback";
 import { LoadFailed, useLoadError } from "../../../../../components/load-failed";
-import { api, ApiError } from "../../../../../lib/api";
+import { api, ApiError, latest } from "../../../../../lib/api";
 import { categoryLabel, type BiDatasetInfo } from "../../../../../lib/bi-format";
 import { resolvePeriod } from "../../../../../lib/bi-period";
 import { useI18n } from "../../../../../lib/i18n";
@@ -174,7 +174,10 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    api<DashboardResponse>(custom ? `/dashboards/${ref}` : `/dashboards/builtin/${ref}`)
+    latest(
+      "bi/dashboards/ref",
+      api<DashboardResponse>(custom ? `/dashboards/${ref}` : `/dashboards/builtin/${ref}`),
+    )
       .then((d) => {
         const meta: Meta = {
           name: typeof d.name === "string" ? d.name : d.name[0],

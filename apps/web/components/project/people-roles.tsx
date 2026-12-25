@@ -2,7 +2,7 @@
 
 import { PROJECT_ROLE_LABEL, PROJECT_ROLE_VALUES, type ProjectRole } from "@erp/shared";
 import { useEffect, useId, useState } from "react";
-import { api } from "../../lib/api";
+import { api, latest } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import type { AccessUser } from "./spaces-api";
 
@@ -36,7 +36,10 @@ export function PeopleRoles({
     }
     let live = true;
     const t = setTimeout(() => {
-      void api<Person[]>(`/project-spaces/people?q=${encodeURIComponent(q.trim())}`).then(
+      void latest(
+        "project/people-roles",
+        api<Person[]>(`/project-spaces/people?q=${encodeURIComponent(q.trim())}`),
+      ).then(
         (r) => live && setPeople(r),
         () => live && setPeople([]),
       );

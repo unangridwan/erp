@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { DatasetDrillPanel, type DatasetDrillRequest } from "../../../../components/drilldown-panel";
@@ -28,7 +28,7 @@ export default function PayrollCostPage() {
 
   useEffect(() => {
     setError(null);
-    api<Report>(`/payroll/reports/cost?${new URLSearchParams({ from, to, groupBy })}`)
+    latest("payroll/cost", api<Report>(`/payroll/reports/cost?${new URLSearchParams({ from, to, groupBy })}`))
       .then(setReport)
       .catch((e: Error) => setError(e.message));
   }, [from, to, groupBy]);

@@ -2,7 +2,7 @@
 
 import { mentionQuery, splitMentions, type CommentMeta } from "@erp/shared";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { api, ApiError } from "../lib/api";
+import { api, ApiError, latest } from "../lib/api";
 import { useI18n, type MessageKey } from "../lib/i18n";
 import { toast } from "./feedback";
 
@@ -146,7 +146,10 @@ function CommentBox({ model, id, onPosted }: { model: string; id: string; onPost
   useEffect(() => {
     if (!query) return;
     const handle = setTimeout(() => {
-      api<Person[]>(`/activity/${model}/${id}/people?q=${encodeURIComponent(query.query)}`).then(
+      latest(
+        "chatter",
+        api<Person[]>(`/activity/${model}/${id}/people?q=${encodeURIComponent(query.query)}`),
+      ).then(
         (rows) => {
           setPeople(rows);
           setActive(0);

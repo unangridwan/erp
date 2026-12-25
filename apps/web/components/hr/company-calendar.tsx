@@ -3,7 +3,7 @@
 import { COMPANY_EVENT_KIND_LABEL, COMPANY_EVENT_KINDS, type CompanyEventKind } from "@erp/shared";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { api, ApiError } from "../../lib/api";
+import { api, ApiError, latest } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { useI18n } from "../../lib/i18n";
 import { RefSelect } from "../ref-select";
@@ -93,7 +93,10 @@ export function MyAgenda({ days = 14 }: { days?: number }) {
   const [items, setItems] = useState<CalendarItem[] | null>(null);
   useEffect(() => {
     const from = todayIso();
-    api<CalendarResponse>(`/me/calendar?from=${from}&to=${addDays(from, days - 1)}`).then(
+    latest(
+      "hr/company-calendar",
+      api<CalendarResponse>(`/me/calendar?from=${from}&to=${addDays(from, days - 1)}`),
+    ).then(
       (r) => setItems(r.items),
       () => setItems(null),
     );
@@ -148,7 +151,10 @@ export function CompanyCalendar({ manage }: { manage: boolean }) {
   const days = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
   const load = useCallback(
     () =>
-      api<CalendarResponse>(`/me/calendar?from=${gridStart}&to=${addDays(gridStart, 41)}`).then(
+      latest(
+        "hr/company-calendar:2",
+        api<CalendarResponse>(`/me/calendar?from=${gridStart}&to=${addDays(gridStart, 41)}`),
+      ).then(
         (r) => {
           setData(r);
           setError(null);

@@ -7,6 +7,7 @@ import { useMe } from "../../../../components/me-context";
 import { api } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
 import { can } from "../../../../lib/resources";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Stage {
   id: string;
@@ -118,7 +119,7 @@ export default function ProjectStagesPage() {
             </label>
             <label className="field">
               <span>{l("Urutan", "Sequence")}</span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="numeric"
                 value={form.sequence}

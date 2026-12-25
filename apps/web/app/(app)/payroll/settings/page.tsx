@@ -7,6 +7,7 @@ import { OvertimeRatesEditor } from "../../../../components/payroll/overtime-rat
 import { PayrollParametersPanel } from "../../../../components/payroll/parameters-panel";
 import { api, ApiError } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
+import { NumberInput } from "../../../../components/number-input";
 
 type Settings = Record<
   | "jkkRate"
@@ -255,7 +256,12 @@ export default function PayrollSettingsPage() {
         </label>
         <label className="field">
           <span>{l("Batas upah BPJS Kesehatan", "BPJS Health wage cap")}</span>
-          <input className="num" inputMode="decimal" value={form.kesWageCap} onChange={set("kesWageCap")} />
+          <NumberInput
+            className="num"
+            inputMode="decimal"
+            value={form.kesWageCap}
+            onChange={set("kesWageCap")}
+          />
         </label>
         <label className="field">
           <span>
@@ -264,7 +270,12 @@ export default function PayrollSettingsPage() {
               "Pension (JP) wage cap (updated each March)",
             )}
           </span>
-          <input className="num" inputMode="decimal" value={form.jpWageCap} onChange={set("jpWageCap")} />
+          <NumberInput
+            className="num"
+            inputMode="decimal"
+            value={form.jpWageCap}
+            onChange={set("jpWageCap")}
+          />
         </label>
         <p className="muted small">
           {l(
@@ -428,9 +439,9 @@ export default function PayrollSettingsPage() {
           <>
             <label className="field">
               <span>{l("Lembur minimal dihitung (menit)", "Minimum overtime counted (minutes)")}</span>
-              <input
+              <NumberInput
                 className="num"
-                type="number"
+
                 min="0"
                 max="240"
                 value={form.overtimeMinMinutes}
@@ -449,9 +460,9 @@ export default function PayrollSettingsPage() {
             </label>
             <label className="field">
               <span>{l("Maksimal lembur per hari kerja (jam)", "Max overtime per workday (hours)")}</span>
-              <input
+              <NumberInput
                 className="num"
-                type="number"
+
                 min="1"
                 max="12"
                 value={form.overtimeMaxHours}
@@ -516,9 +527,9 @@ export default function PayrollSettingsPage() {
               "Auto check-out forgotten attendance after (hours, empty = off)",
             )}
           </span>
-          <input
+          <NumberInput
             className="num"
-            type="number"
+
             min="4"
             max="24"
             value={form.autoCheckoutHours}
@@ -532,7 +543,7 @@ export default function PayrollSettingsPage() {
               "Daily/piece workers: months of service before full BPJS (JKK & JKM only before that)",
             )}
           </span>
-          <input
+          <NumberInput
             className="num"
             inputMode="numeric"
             value={form.casualFullBpjsMonths}
@@ -625,7 +636,7 @@ export default function PayrollSettingsPage() {
               "Retention of refused applicants / closed openings (months; empty = no automatic anonymization)",
             )}
           </span>
-          <input
+          <NumberInput
             className="num"
             inputMode="numeric"
             value={form.applicantRetentionMonths}

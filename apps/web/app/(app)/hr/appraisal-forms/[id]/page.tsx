@@ -9,6 +9,7 @@ import { useMe } from "../../../../../components/me-context";
 import { api } from "../../../../../lib/api";
 import { useI18n } from "../../../../../lib/i18n";
 import { APPRAISAL_STATE_LABEL, can } from "../../../../../lib/resources";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Appraisal {
   id: string;
@@ -226,7 +227,7 @@ export default function AppraisalFormPage() {
         <div className="inline-panel">
           <label className="field">
             <span>{l("Skor akhir (kosong = skor atasan)", "Final score (empty = manager)")}</span>
-            <input
+            <NumberInput
               className="num"
               inputMode="decimal"
               value={calib.finalScore}
@@ -247,7 +248,7 @@ export default function AppraisalFormPage() {
           </label>
           <label className="field">
             <span>{l("Kenaikan upah % (kosong = bawaan)", "Raise % (empty = default)")}</span>
-            <input
+            <NumberInput
               className="num"
               inputMode="decimal"
               value={calib.raisePercent}

@@ -13,6 +13,7 @@ import { money, today } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
 import { can } from "../../../../../lib/resources";
 import { RelatedDocuments } from "../../../../../components/related-documents";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface Line {
   name: string;
@@ -254,7 +255,7 @@ function LandedCostForm() {
                     </select>
                   </td>
                   <td>
-                    <input
+                    <NumberInput
                       className="num"
                       inputMode="decimal"
                       disabled={!editable}

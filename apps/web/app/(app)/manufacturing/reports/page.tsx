@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "../../../../components/feedback";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { DatasetDrillPanel, type DatasetDrillRequest } from "../../../../components/drilldown-panel";
@@ -27,7 +27,7 @@ export default function ProductionCostReport() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [drill, setDrill] = useState<DatasetDrillRequest | null>(null);
   useEffect(() => {
-    api<Row[]>(`/manufacturing/reports/costs?from=${from}&to=${to}`)
+    latest("manufacturing/reports", api<Row[]>(`/manufacturing/reports/costs?from=${from}&to=${to}`))
       .then(setRows)
       .catch((e: Error) => toast.error(e.message));
   }, [from, to]);

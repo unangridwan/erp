@@ -26,6 +26,7 @@ import { api, ApiError } from "../../../../../lib/api";
 import { download } from "../../../../../lib/download";
 import { useI18n } from "../../../../../lib/i18n";
 import { ask } from "../../../../../components/feedback";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface DatasetInfo {
   key: string;
@@ -678,7 +679,7 @@ export default function ReportEditorPage() {
             </label>
             <label className="field">
               <span>{l("Batas baris", "Row limit")}</span>
-              <input
+              <NumberInput
                 className="num"
                 inputMode="numeric"
                 value={config.limit ?? ""}

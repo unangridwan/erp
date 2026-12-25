@@ -93,7 +93,10 @@ const LABEL_SQL: Record<CustomFieldModel, string> = {
   maintenance_request: "t.name || ' ' || t.title",
 };
 const BATCH = 200;
-const SCAN_LIMIT = 1000;
+const SCAN_BATCH = 1000;
+/** Aturan tanggal yang gagal dicoba lagi (hanya aksi yang belum berhasil) dengan jeda & batas ini. */
+const MAX_ATTEMPTS = 3;
+const RETRY_DELAY = 30 * 60_000;
 const WEBHOOK_TIMEOUT = 10_000;
 const COLUMN = /^[a-z][a-z0-9_]{0,59}$/;
 
@@ -102,6 +105,9 @@ class ActionFailed extends Error {
     super(result.detail ?? "gagal");
   }
 }
+
+/** Aksi keluar (email/webhook): dikirim setelah transaksi selesai agar tidak menahan kunci data. */
+type Outgoing = () => Promise<ActionResult>;
 
 export interface ActionResult {
   type: string;
@@ -178,50 +184,75 @@ export class AutomationEngine implements OnApplicationBootstrap, OnApplicationSh
           .limit(100)
       ).map((t) => t.id);
     let executed = 0;
-    for (const tenantId of tenants) {
-      for (;;) {
-        const events = await this.tenantDb.runAs(tenantId, (tx) =>
-          tx.select().from(EVT).where(isNull(EVT.processedAt)).orderBy(asc(EVT.createdAt)).limit(BATCH),
-        );
-        if (!events.length) break;
-        for (const e of events) {
-          const rules = await this.tenantDb.runAs(tenantId, (tx) =>
-            tx
-              .select()
-              .from(RULE)
-              .where(
-                and(
-                  eq(RULE.model, e.model),
-                  eq(RULE.trigger, e.kind),
-                  eq(RULE.active, true),
-                  e.companyId ? eq(RULE.companyId, e.companyId) : undefined,
-                ),
+    for (const tenantId of tenants)
+      executed +=
+        (await this.exclusive(`automation:events:${tenantId}`, () => this.processTenant(tenantId))) ?? 0;
+    return executed;
+  }
+
+  /**
+   * Jalankan `fn` hanya bila tidak ada proses lain (server/instans lain) yang sedang memegang kunci ini; `null` bila
+   * sedang dipegang. Kunci lepas sendiri saat selesai atau koneksi putus.
+   */
+  private exclusive<T>(key: string, fn: () => Promise<T>): Promise<T | null> {
+    return this.ownerDb.transaction(async (tx) => {
+      const [lock] = await tx.execute<{ ok: boolean }>(
+        sql`select pg_try_advisory_xact_lock(hashtextextended(${key}, 0)) as ok`,
+      );
+      return lock?.ok ? fn() : null;
+    });
+  }
+
+  private async processTenant(tenantId: string) {
+    let executed = 0;
+    for (;;) {
+      const events = await this.tenantDb.runAs(tenantId, (tx) =>
+        tx.select().from(EVT).where(isNull(EVT.processedAt)).orderBy(asc(EVT.createdAt)).limit(BATCH),
+      );
+      if (!events.length) break;
+      for (const e of events) {
+        const rules = await this.tenantDb.runAs(tenantId, (tx) =>
+          tx
+            .select()
+            .from(RULE)
+            .where(
+              and(
+                eq(RULE.model, e.model),
+                eq(RULE.trigger, e.kind),
+                eq(RULE.active, true),
+                e.companyId ? eq(RULE.companyId, e.companyId) : undefined,
               ),
-          );
-          for (const rule of rules) {
-            const conds = rule.conditions as AutomationCondition[];
-            const fire =
-              e.kind === "created"
-                ? matchConditions(e.new, conds)
-                : shouldFireOnUpdate(e.old, e.new, conds, rule.onlyWhenChanges);
-            if (!fire) continue;
+            ),
+        );
+        for (const rule of rules) {
+          const conds = rule.conditions as AutomationCondition[];
+          const fire =
+            e.kind === "created"
+              ? matchConditions(e.new, conds)
+              : shouldFireOnUpdate(e.old, e.new, conds, rule.onlyWhenChanges);
+          if (!fire) continue;
+          try {
             await this.execute(tenantId, rule, e.resId, e.kind, null, e.depth);
             executed++;
-          }
-          await this.tenantDb.runAs(tenantId, (tx) =>
-            tx.update(EVT).set({ processedAt: new Date() }).where(eq(EVT.id, e.id)),
-          );
-        }
-        for (const listener of this.listeners) {
-          try {
-            await listener(tenantId, events);
           } catch (err) {
+            // Satu aturan yang galat tidak boleh menahan antrean perubahan berikutnya.
             this.logger.error(err);
-            reportError(err, { job: "automation-listener", tenantId });
+            reportError(err, { job: "automation", ruleId: rule.id });
           }
         }
-        if (events.length < BATCH) break;
+        await this.tenantDb.runAs(tenantId, (tx) =>
+          tx.update(EVT).set({ processedAt: new Date() }).where(eq(EVT.id, e.id)),
+        );
       }
+      for (const listener of this.listeners) {
+        try {
+          await listener(tenantId, events);
+        } catch (err) {
+          this.logger.error(err);
+          reportError(err, { job: "automation-listener", tenantId });
+        }
+      }
+      if (events.length < BATCH) break;
     }
     return executed;
   }
@@ -248,7 +279,7 @@ export class AutomationEngine implements OnApplicationBootstrap, OnApplicationSh
       );
       for (const rule of rules) {
         try {
-          executed += await this.scanRule(tenantId, rule, now, false);
+          executed += (await this.scanRule(tenantId, rule, now, false)) ?? 0;
         } catch (e) {
           this.logger.error(e);
           reportError(e, { job: "automation", ruleId: rule.id });
@@ -258,8 +289,21 @@ export class AutomationEngine implements OnApplicationBootstrap, OnApplicationSh
     return executed;
   }
 
-  /** Jalankan satu aturan tanggal/jadwal; `force` = jalankan sekarang tanpa menunggu jadwal (tombol manual). */
-  async scanRule(tenantId: string, rule: Rule, now: Date, force: boolean) {
+  /**
+   * Jalankan satu aturan tanggal/jadwal; `force` = jalankan sekarang tanpa menunggu jadwal (tombol manual).
+   * `null` bila aturan yang sama sedang dijalankan proses lain.
+   */
+  scanRule(tenantId: string, rule: Rule, now: Date, force: boolean) {
+    return this.exclusive(`automation:rule:${rule.id}`, async () => {
+      // Baca ulang setelah kunci didapat: proses lain mungkin baru saja menjalankan jadwal ini.
+      const [fresh] = await this.tenantDb.runAs(tenantId, (tx) =>
+        tx.select().from(RULE).where(eq(RULE.id, rule.id)),
+      );
+      return fresh ? this.scan(tenantId, fresh, now, force) : 0;
+    });
+  }
+
+  private async scan(tenantId: string, rule: Rule, now: Date, force: boolean) {
     const tz = await this.tenantDb.runAs(tenantId, (tx) => this.schedules.timezone(tx, rule.companyId));
     let periodKey: string;
     let dateFilter: { column: string; date: string } | null = null;
@@ -279,41 +323,75 @@ export class AutomationEngine implements OnApplicationBootstrap, OnApplicationSh
         now,
         tz,
       );
-      const since = rule.lastRunAt ?? rule.createdAt;
+      const since = rule.lastRunAt && rule.lastRunAt > rule.activatedAt ? rule.lastRunAt : rule.activatedAt;
       if (!force && (!occurrence || occurrence.at <= since)) return 0;
       periodKey = force || !occurrence ? `manual:${now.toISOString()}` : `sched:${occurrence.period}`;
     }
-    const records = await this.tenantDb.runAs(tenantId, (tx) => this.scanRecords(tx, rule, dateFilter));
     let executed = 0;
-    for (const rec of records) {
-      if (!matchConditions(rec, rule.conditions as AutomationCondition[])) continue;
-      const done = await this.tenantDb.runAs(tenantId, (tx) =>
-        tx
-          .select({ id: RUN.id })
-          .from(RUN)
-          .where(
-            and(
-              eq(RUN.ruleId, rule.id),
-              eq(RUN.resId, rec.id as string),
-              eq(RUN.periodKey, periodKey),
-              sql`${RUN.status} <> 'failed'`,
-            ),
-          )
-          .limit(1),
+    for (let after: string | null = null; ;) {
+      const cursor: string | null = after;
+      const records: Rec[] = await this.tenantDb.runAs(tenantId, (tx) =>
+        this.scanRecords(tx, rule, dateFilter, cursor),
       );
-      if (done.length) continue;
-      await this.execute(tenantId, rule, rec.id as string, rule.trigger, periodKey, 0);
-      executed++;
+      for (const rec of records) {
+        if (!matchConditions(rec, rule.conditions as AutomationCondition[])) continue;
+        const done = await this.pendingActions(tenantId, rule, rec.id as string, periodKey, force);
+        if (!done) continue;
+        await this.execute(tenantId, rule, rec.id as string, rule.trigger, periodKey, 0, done);
+        executed++;
+      }
+      if (records.length < SCAN_BATCH) break;
+      after = records.at(-1)!.id as string;
     }
-    await this.tenantDb.runAs(tenantId, (tx) =>
-      tx.update(RULE).set({ lastRunAt: now }).where(eq(RULE.id, rule.id)),
-    );
+    // Uji manual tidak menggeser jadwal: jadwal hari itu tetap berjalan.
+    if (!force)
+      await this.tenantDb.runAs(tenantId, (tx) =>
+        tx.update(RULE).set({ lastRunAt: now }).where(eq(RULE.id, rule.id)),
+      );
     return executed;
   }
 
-  private async scanRecords(tx: Db, rule: Rule, dateFilter: { column: string; date: string } | null) {
+  /**
+   * Indeks aksi yang sudah berhasil untuk data & periode ini, atau `null` bila tidak perlu dijalankan (sudah selesai,
+   * masih dalam jeda, atau sudah gagal `MAX_ATTEMPTS` kali sejak aturan terakhir diubah).
+   */
+  private async pendingActions(
+    tenantId: string,
+    rule: Rule,
+    resId: string,
+    periodKey: string,
+    force: boolean,
+  ) {
+    const runs = await this.tenantDb.runAs(tenantId, (tx) =>
+      tx
+        .select({ status: RUN.status, results: RUN.results, at: RUN.createdAt })
+        .from(RUN)
+        .where(and(eq(RUN.ruleId, rule.id), eq(RUN.resId, resId), eq(RUN.periodKey, periodKey))),
+    );
+    if (runs.some((r) => r.status !== "failed")) return null;
+    const recent = runs.filter((r) => r.at > rule.updatedAt);
+    if (!force && recent.length) {
+      const last = Math.max(...recent.map((r) => r.at.getTime()));
+      if (recent.length >= MAX_ATTEMPTS || Date.now() - last < RETRY_DELAY) return null;
+    }
+    const actions = rule.actions as AutomationAction[];
+    const done = new Set<number>();
+    for (const r of runs)
+      (r.results as unknown as ActionResult[]).forEach((x, i) => {
+        if (x.ok && actions[i]?.type === x.type) done.add(i);
+      });
+    return done;
+  }
+
+  private async scanRecords(
+    tx: Db,
+    rule: Rule,
+    dateFilter: { column: string; date: string } | null,
+    after: string | null,
+  ) {
     const table = MODEL_TABLES[rule.model as CustomFieldModel];
     const filters = [sql`(t.company_id is null or t.company_id = ${rule.companyId})`];
+    if (after) filters.push(sql`t.id > ${after}`);
     if (dateFilter) {
       const col = dateFilter.column;
       if (col.startsWith("custom.")) {
@@ -326,7 +404,7 @@ export class AutomationEngine implements OnApplicationBootstrap, OnApplicationSh
       }
     }
     const rows = await tx.execute(
-      sql`select to_jsonb(t) as r from ${sql.identifier(table)} t where ${sql.join(filters, sql` and `)} limit ${SCAN_LIMIT}`,
+      sql`select to_jsonb(t) as r from ${sql.identifier(table)} t where ${sql.join(filters, sql` and `)} order by t.id limit ${SCAN_BATCH}`,
     );
     return (rows as unknown as { r: Rec }[]).map((x) => x.r);
   }
@@ -341,6 +419,8 @@ export class AutomationEngine implements OnApplicationBootstrap, OnApplicationSh
     trigger: string,
     periodKey: string | null,
     depth: number,
+    /** Indeks aksi yang sudah berhasil pada percobaan sebelumnya (tidak diulang). */
+    done: Set<number> = new Set(),
   ) {
     const ctx = await this.ownerContext(tenantId, rule);
     const results: ActionResult[] = [];
@@ -351,31 +431,14 @@ export class AutomationEngine implements OnApplicationBootstrap, OnApplicationSh
       message = "Pemilik aturan nonaktif";
     } else {
       try {
-        await runWithContext(ctx, () =>
-          this.tenantDb.run(async (tx) => {
-            await tx.execute(sql`select set_config('erp.automation_depth', ${String(depth + 1)}, true)`);
-            const rec = await this.loadRecord(tx, rule.model as CustomFieldModel, resId);
-            if (!rec) throw new Error("Data tidak ditemukan");
-            // Tiap aksi di savepoint sendiri: aksi yang gagal dibatalkan tanpa menggagalkan aksi lain.
-            for (const action of rule.actions as AutomationAction[])
-              results.push(
-                await tx
-                  .transaction(async (sp) => {
-                    const r = await this.runAction(sp as unknown as Db, rule, action, rec);
-                    if (!r.ok) throw new ActionFailed(r);
-                    return r;
-                  })
-                  .catch((e: unknown) => {
-                    if (e instanceof ActionFailed) return e.result;
-                    return {
-                      type: action.type,
-                      ok: false,
-                      detail: e instanceof Error ? e.message : String(e),
-                    };
-                  }),
-              );
-          }),
-        );
+        await runWithContext(ctx, async () => {
+          for (const [i, action] of (rule.actions as AutomationAction[]).entries())
+            results.push(
+              done.has(i)
+                ? { type: action.type, ok: true, detail: "Sudah dijalankan" }
+                : await this.step(rule, action, resId, depth),
+            );
+        });
         if (results.some((r) => !r.ok)) {
           status = "failed";
           message = results.find((r) => !r.ok)?.detail ?? null;
@@ -397,6 +460,37 @@ export class AutomationEngine implements OnApplicationBootstrap, OnApplicationSh
       }),
     );
     return { status, message, results };
+  }
+
+  /**
+   * Satu aksi dalam transaksinya sendiri: yang gagal dibatalkan tanpa menggagalkan aksi lain, dan aksi berikutnya
+   * membaca data terbaru (termasuk field yang baru diubah aksi sebelumnya).
+   */
+  private async step(
+    rule: Rule,
+    action: AutomationAction,
+    resId: string,
+    depth: number,
+  ): Promise<ActionResult> {
+    try {
+      const out = await this.tenantDb.run(async (tx) => {
+        await tx.execute(sql`select set_config('erp.automation_depth', ${String(depth + 1)}, true)`);
+        const rec = await this.loadRecord(
+          tx,
+          rule.model as CustomFieldModel,
+          resId,
+          action.type === "set_field",
+        );
+        if (!rec) throw new Error("Data tidak ditemukan");
+        const r = await this.runAction(tx, rule, action, rec);
+        if (typeof r !== "function" && !r.ok) throw new ActionFailed(r);
+        return r;
+      });
+      return typeof out === "function" ? await out() : out;
+    } catch (e) {
+      if (e instanceof ActionFailed) return e.result;
+      return { type: action.type, ok: false, detail: e instanceof Error ? e.message : String(e) };
+    }
   }
 
   private async ownerContext(tenantId: string, rule: Rule): Promise<RequestContext | null> {
@@ -430,9 +524,9 @@ export class AutomationEngine implements OnApplicationBootstrap, OnApplicationSh
     return rows as unknown as { id: string; label: string }[];
   }
 
-  async loadRecord(tx: Db, model: CustomFieldModel, id: string): Promise<Rec | null> {
+  async loadRecord(tx: Db, model: CustomFieldModel, id: string, lock = false): Promise<Rec | null> {
     const rows = await tx.execute(
-      sql`select to_jsonb(t) as r from ${sql.identifier(MODEL_TABLES[model])} t where t.id = ${id}`,
+      sql`select to_jsonb(t) as r from ${sql.identifier(MODEL_TABLES[model])} t where t.id = ${id}${lock ? sql` for update` : sql``}`,
     );
     return (rows as unknown as { r: Rec }[])[0]?.r ?? null;
   }
@@ -442,7 +536,12 @@ export class AutomationEngine implements OnApplicationBootstrap, OnApplicationSh
     return { link: `${this.config.webOrigin}${path}`, rule: rule.name, path };
   }
 
-  private async runAction(tx: Db, rule: Rule, action: AutomationAction, rec: Rec): Promise<ActionResult> {
+  private async runAction(
+    tx: Db,
+    rule: Rule,
+    action: AutomationAction,
+    rec: Rec,
+  ): Promise<ActionResult | Outgoing> {
     const model = rule.model as CustomFieldModel;
     const extra = this.extras(rule, rec);
     const t = (s: string) => renderTemplate(s, rec, extra);
@@ -495,8 +594,11 @@ export class AutomationEngine implements OnApplicationBootstrap, OnApplicationSh
             to = p?.email ?? "";
           }
           if (!to) return { type: action.type, ok: false, detail: "Alamat email penerima kosong" };
-          await this.mailer.send({ to, subject: t(action.subject), text: t(action.body) });
-          return { type: action.type, ok: true, detail: to };
+          const mail = { to, subject: t(action.subject), text: t(action.body) };
+          return async () => {
+            await this.mailer.send(mail);
+            return { type: action.type, ok: true, detail: to };
+          };
         }
         case "set_field": {
           const table = MODEL_TABLES[model];
@@ -574,18 +676,19 @@ export class AutomationEngine implements OnApplicationBootstrap, OnApplicationSh
             occurredAt: new Date().toISOString(),
           });
           const ts = Math.floor(Date.now() / 1000);
-          const res = await safeFetch(action.url, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-ERP-Event": "automation",
-              "X-ERP-Signature": signWebhook(secret, ts, body),
-            },
-            body,
-            timeoutMs: WEBHOOK_TIMEOUT,
-          });
-          if (!res.ok) return { type: action.type, ok: false, detail: `HTTP ${res.status}` };
-          return { type: action.type, ok: true, detail: `HTTP ${res.status}` };
+          return async () => {
+            const res = await safeFetch(action.url, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-ERP-Event": "automation",
+                "X-ERP-Signature": signWebhook(secret, ts, body),
+              },
+              body,
+              timeoutMs: WEBHOOK_TIMEOUT,
+            });
+            return { type: action.type, ok: res.ok, detail: `HTTP ${res.status}` };
+          };
         }
       }
     } catch (e) {

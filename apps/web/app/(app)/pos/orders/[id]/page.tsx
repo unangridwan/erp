@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { errorText, newClientUid, type PosOrder } from "../../../../../components/pos/common";
 import { Receipt } from "../../../../../components/pos/receipt";
 import { RelatedDocuments } from "../../../../../components/related-documents";
@@ -11,6 +11,7 @@ import { api } from "../../../../../lib/api";
 import { money } from "../../../../../lib/format";
 import { useI18n } from "../../../../../lib/i18n";
 import { can } from "../../../../../lib/resources";
+import { NumberInput } from "../../../../../components/number-input";
 
 interface RegisterRow {
   id: string;
@@ -26,6 +27,7 @@ export default function OrderPage() {
   const router = useRouter();
   const [order, setOrder] = useState<PosOrder | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const refundUid = useRef("");
   const [refund, setRefund] = useState<Record<string, string> | null>(null);
   const [session, setSession] = useState<{
     id: string;
@@ -67,6 +69,7 @@ export default function OrderPage() {
       setSession({ id: mine.session.id, name: mine.session.name, methods: cat.methods });
       setMethodId(cat.methods.find((m) => m.kind === "cash")?.id ?? cat.methods[0]?.id ?? "");
       setRefund({});
+      refundUid.current = newClientUid();
     } catch (e) {
       setError(errorText(e));
     }
@@ -94,7 +97,7 @@ export default function OrderPage() {
         method: "POST",
         body: {
           sessionId: session.id,
-          clientUid: newClientUid(),
+          clientUid: refundUid.current,
           reason: reason || null,
           lines,
           payments: [{ methodId }],
@@ -155,7 +158,7 @@ export default function OrderPage() {
                       <td>{ln.name}</td>
                       <td className="num">{refundable[ln.id]}</td>
                       <td className="num">
-                        <input
+                        <NumberInput
                           className="num"
                           inputMode="decimal"
                           aria-label={l(`Jumlah retur ${ln.name}`, `Return quantity ${ln.name}`)}

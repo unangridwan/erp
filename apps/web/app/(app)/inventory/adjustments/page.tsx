@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useOptions } from "../../../../components/accounting/use-options";
-import { api, ApiError } from "../../../../lib/api";
+import { api, ApiError, latest } from "../../../../lib/api";
 import { money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { CountTabs } from "../../../../components/inventory/count-tabs";
+import { NumberInput } from "../../../../components/number-input";
 
 interface Quant {
   productId: string;
@@ -44,7 +45,7 @@ export default function AdjustmentsPage() {
 
   useEffect(() => {
     if (!locationId) return;
-    api<Quant[]>(`/stock/quants?locationId=${locationId}`)
+    latest("inventory/adjustments", api<Quant[]>(`/stock/quants?locationId=${locationId}`))
       .then((qs) =>
         setRows(
           qs.map((q) => ({
@@ -181,7 +182,7 @@ export default function AdjustmentsPage() {
                   </td>
                   <td className="num">{money(r.system, locale, 4)}</td>
                   <td>
-                    <input
+                    <NumberInput
                       className="num short"
                       inputMode="decimal"
                       value={r.counted}

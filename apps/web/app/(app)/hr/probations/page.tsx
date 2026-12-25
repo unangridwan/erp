@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { DataTable, type DataColumn } from "../../../../components/data-table";
 import { errorText } from "../../../../components/hr/hr-panels";
 import { Skeleton } from "../../../../components/feedback";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { formatDate } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 
@@ -30,7 +30,9 @@ export default function ProbationsPage() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     setRows(null);
-    api<Row[]>(`/hr/probations${all ? "?state=all" : ""}`).then(setRows, (e) => setError(errorText(e)));
+    latest("hr/probations", api<Row[]>(`/hr/probations${all ? "?state=all" : ""}`)).then(setRows, (e) =>
+      setError(errorText(e)),
+    );
   }, [all]);
   const RESULT = { passed: l("Lulus", "Passed"), failed: l("Tidak lulus", "Failed") };
   const columns: DataColumn<Row>[] = [

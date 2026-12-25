@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiError } from "./api";
+import { ApiError, oncePerClick } from "./api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 const TOKEN_KEY = "erp.portal";
@@ -40,7 +40,14 @@ export async function portalFetch(path: string, init: { method?: string; body?: 
   return res;
 }
 
-export async function portalApi<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export function portalApi<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const method = init.method ?? "GET";
+  if (method === "GET") return portalRequest<T>(path, init);
+  const key = method === "POST" ? `portal ${path} ${JSON.stringify(init.body) ?? ""}` : null;
+  return oncePerClick(key, () => portalRequest<T>(path, init));
+}
+
+async function portalRequest<T>(path: string, init: { method?: string; body?: unknown }): Promise<T> {
   const res = await portalFetch(path, init);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, data.message ?? res.statusText, {}, data);

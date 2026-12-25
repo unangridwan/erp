@@ -18,6 +18,7 @@ import { DataTable } from "../../../../components/data-table";
 import { ask, Modal, toast } from "../../../../components/feedback";
 import { api, ApiError } from "../../../../lib/api";
 import { useI18n } from "../../../../lib/i18n";
+import { NumberInput } from "../../../../components/number-input";
 
 type Row = CustomDef & {
   companyId: string | null;
@@ -418,12 +419,7 @@ export default function CustomFieldsPage() {
             </label>
             <label className="field" data-field="sequence">
               <span>{l("Urutan", "Sequence")}</span>
-              <input
-                type="number"
-                min={0}
-                value={draft.sequence}
-                onChange={(e) => set("sequence", e.target.value)}
-              />
+              <NumberInput min={0} value={draft.sequence} onChange={(e) => set("sequence", e.target.value)} />
             </label>
             <label className="field" data-field="help">
               <span>{l("Teks bantuan", "Help text")}</span>

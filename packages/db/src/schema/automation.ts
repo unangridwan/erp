@@ -23,6 +23,8 @@ export const automationRules = pgTable("automation_rules", {
   webhookSecretEnc: text("webhook_secret_enc"),
   active: boolean("active").notNull().default(true),
   lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+  /** Mulai berlaku: saat dibuat, diaktifkan lagi, atau jadwalnya diubah. */
+  activatedAt: timestamp("activated_at", { withTimezone: true }).notNull().defaultNow(),
   ...audit,
 });
 

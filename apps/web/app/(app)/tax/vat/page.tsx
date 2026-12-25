@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DrillAmount, DrilldownPanel, type DrilldownRequest } from "../../../../components/drilldown-panel";
-import { api } from "../../../../lib/api";
+import { api, latest } from "../../../../lib/api";
 import { money, today } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
 import { TAX_DOC_STATE_LABEL } from "../../../../lib/resources";
@@ -28,7 +28,7 @@ export default function VatReportPage() {
 
   useEffect(() => {
     setError(null);
-    api<VatReport>(`/tax/vat-report?year=${year}&month=${month}`)
+    latest("tax/vat", api<VatReport>(`/tax/vat-report?year=${year}&month=${month}`))
       .then(setReport)
       .catch((e: Error) => setError(e.message));
   }, [year, month]);
