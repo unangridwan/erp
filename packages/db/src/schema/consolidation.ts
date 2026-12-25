@@ -83,6 +83,8 @@ export const consolidationEntities = pgTable("consolidation_entities", {
   averageRate: numeric("average_rate", { precision: 20, scale: 10 }).notNull().default("1"),
   historicalRate: numeric("historical_rate", { precision: 20, scale: 10 }).notNull().default("1"),
   historicalRateManual: boolean("historical_rate_manual").notNull().default(false),
+  closingRateManual: boolean("closing_rate_manual").notNull().default(false),
+  averageRateManual: boolean("average_rate_manual").notNull().default(false),
   acquisitionDate: date("acquisition_date"),
   disposalDate: date("disposal_date"),
 });

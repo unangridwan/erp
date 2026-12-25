@@ -316,8 +316,13 @@ export default function ConsolidationRunPage() {
                             const r = rates[e.companyId]!;
                             return {
                               companyId: e.companyId,
-                              closingRate: r.closingRate,
-                              averageRate: r.averageRate,
+                              // Hanya kurs yang diubah dikirim (jadi manual); dikosongkan = kembali ke Kurs Harian.
+                              ...(r.closingRate === String(Number(e.closingRate))
+                                ? {}
+                                : { closingRate: r.closingRate.trim() || null }),
+                              ...(r.averageRate === String(Number(e.averageRate))
+                                ? {}
+                                : { averageRate: r.averageRate.trim() || null }),
                               ...(r.byDate
                                 ? { historicalByDate: true }
                                 : { historicalRate: r.historicalRate }),
@@ -966,8 +971,8 @@ export default function ConsolidationRunPage() {
           {manage && (
             <p className="muted small" style={{ padding: "0 12px" }}>
               {l(
-                "Ubah kurs lalu klik Hitung ulang. Kurs historis “per tanggal transaksi” menjabarkan setiap mutasi ekuitas dengan Kurs Harian pada tanggalnya (atau tanggal akuisisi bila lebih awal).",
-                "Edit rates, then click Recompute. “Transaction-date” historical rates translate each equity movement at the daily rate on its date (or the acquisition date if earlier).",
+                "Ubah kurs lalu klik Hitung ulang; kosongkan kurs penutupan/rata-rata untuk kembali ke Kurs Harian. Kurs historis “per tanggal transaksi” menjabarkan setiap mutasi ekuitas dengan Kurs Harian pada tanggalnya (atau tanggal akuisisi bila lebih awal).",
+                "Edit rates, then click Recompute; clear a closing/average rate to return to the daily rates. “Transaction-date” historical rates translate each equity movement at the daily rate on its date (or the acquisition date if earlier).",
               )}
             </p>
           )}

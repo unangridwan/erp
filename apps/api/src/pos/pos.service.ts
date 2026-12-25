@@ -1022,17 +1022,25 @@ export class PosService {
       })
       .from(O)
       .where(and(eq(O.sessionId, id), eq(O.state, "paid")));
-    const lines: { accountId: string; name: string; debit: Decimal; credit: Decimal }[] = [];
-    const add = (accountId: string, name: string, amount: Decimal) => {
+    const lines: {
+      accountId: string;
+      name: string;
+      debit: Decimal;
+      credit: Decimal;
+      taxLineId?: string;
+    }[] = [];
+    const add = (accountId: string, name: string, amount: Decimal, taxLineId?: string) => {
       if (amount.isZero()) return;
-      const found = lines.find((l) => l.accountId === accountId && l.name === name);
+      const found = lines.find(
+        (l) => l.accountId === accountId && l.name === name && l.taxLineId === taxLineId,
+      );
       const debit = amount.gt(0) ? amount : d(0);
       const credit = amount.lt(0) ? amount.abs() : d(0);
       if (found) {
         const net = found.debit.minus(found.credit).plus(amount);
         found.debit = net.gt(0) ? net : d(0);
         found.credit = net.lt(0) ? net.abs() : d(0);
-      } else lines.push({ accountId, name, debit, credit });
+      } else lines.push({ accountId, name, debit, credit, taxLineId });
     };
     if (orders.length) {
       if (!income)
@@ -1084,7 +1092,7 @@ export class PosService {
         for (const x of orderTaxes) {
           const tax = taxes.find((r) => r.id === x.taxId)!;
           if (!tax.accountId) throw new BadRequestException(`Pajak ${tax.name} belum punya akun`);
-          add(tax.accountId, `${tax.name} kasir ${session.name}`, d(x.amount).neg());
+          add(tax.accountId, `${tax.name} kasir ${session.name}`, d(x.amount).neg(), tax.id);
         }
       }
     }
@@ -1124,6 +1132,7 @@ export class PosService {
             debit: fmt(l.debit),
             credit: fmt(l.credit),
             branchId: config.branchId,
+            taxLineId: l.taxLineId,
           })),
         } as Parameters<MoveService["createEntry"]>[1],
         config.companyId,

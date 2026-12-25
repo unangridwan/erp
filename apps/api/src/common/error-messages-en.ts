@@ -467,6 +467,23 @@ export const MESSAGES_EN: Record<string, string> = {
   "Faktur pajak {} adalah faktur pengganti: buat lewat Coretax (Faktur Keluaran → pilih faktur {} → Ganti), lalu catat nomornya di sini. Impor XML Coretax hanya untuk faktur normal.":
     "Tax invoice {0} is a replacement invoice: create it in Coretax (Output Tax Invoices → select invoice {1} → Replace), then record its number here. Coretax XML import is for normal invoices only.",
   "Faktur pajak sudah dibatalkan": "The tax invoice is already cancelled",
+  "Akun ditangguhkan. Hubungi tim kami.": "This account is suspended. Please contact our team.",
+  "Langganan Anda gratis tanpa batas waktu; hubungi tim kami untuk ganti paket":
+    "Your subscription is free with no end date; contact our team to change plans",
+  "Jumlah yang dibayar lebih kecil dari total tagihan {}; periksa pembayarannya":
+    "The amount paid is less than the total of bill {0}; check the payment",
+  "Isi tanggal akhir periode untuk mengaktifkan langganan":
+    "Enter the period end date to activate the subscription",
+  "Akun {} tidak bisa dipetakan: akun laba rugi hanya ke akun grup laba rugi, akun neraca hanya ke akun grup neraca":
+    "Account {0} cannot be mapped: profit and loss accounts only map to profit and loss group accounts, balance sheet accounts only to balance sheet group accounts",
+  "Faktur pajak ini sudah diganti; catat nomor pada faktur penggantinya":
+    "This tax invoice has been replaced; record the number on its replacement",
+  "Faktur pajak ini sudah diganti; batalkan faktur penggantinya":
+    "This tax invoice has been replaced; cancel its replacement instead",
+  "Faktur {} berstatus {} di Coretax dan tidak bisa dikreditkan":
+    "Tax invoice {0} has status {1} in Coretax and cannot be credited",
+  "Bukti potong sudah terbit; batalkan dulu di Coretax, lalu konfirmasi pembatalannya di sini":
+    "The withholding slip has been issued; cancel it in Coretax first, then confirm the cancellation here",
   "Nomor faktur {} sudah dipakai": "Invoice number {0} is already used",
   "Hanya faktur pajak yang sudah terbit (bernomor) yang bisa diganti":
     "Only issued (numbered) tax invoices can be replaced",

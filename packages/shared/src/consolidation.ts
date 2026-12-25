@@ -103,6 +103,21 @@ export interface EntityInput {
   /** Laba/rugi sejak akuisisi sampai awal periode (lokal; metode ekuitas & entitas yang dilepas). */
   postAcquisitionPrior?: Decimal.Value;
   postAcquisitionPriorTranslated?: Decimal.Value;
+  /**
+   * Dividen entitas ini yang sudah diterima perusahaan grup sejak akuisisi sampai awal periode (mata uang penyajian,
+   * positif): sudah ada di saldo laba penerima, jadi mengurangi bagian laba sebelum periode (metode ekuitas/pelepasan).
+   */
+  priorDividends?: Decimal.Value;
+  /**
+   * Metode ekuitas dengan kepemilikan yang berubah: laba (mata uang penyajian, laba positif) & dividen diterima per
+   * tahap kepemilikan, berurutan. Tanpa ini seluruh laba memakai `effectivePct`.
+   */
+  equityStages?: {
+    effectivePct: Decimal.Value;
+    profit: Decimal.Value;
+    dividends?: Decimal.Value;
+    inPeriod: boolean;
+  }[];
   /** Bagian saldo yang berlawanan dengan perusahaan lain dalam grup (subset dari `balances`). */
   intercompany: {
     groupAccountId: string;
@@ -116,7 +131,12 @@ export interface EntityInput {
    * Pengendalian/pengaruh dilepas dalam periode: hanya laba rugi sampai tanggal ini yang digabung. `cta`: selisih kurs
    * penjabaran kumulatif entitas (100%, kredit negatif) pada tanggal pelepasan — bagian induk direklasifikasi ke laba rugi.
    */
-  disposal?: { date: string; cta?: Decimal.Value };
+  disposal?: {
+    date: string;
+    cta?: Decimal.Value;
+    /** Dividen yang diterima grup dalam periode sebelum pelepasan (mata uang penyajian, metode penuh). */
+    dividends?: Decimal.Value;
+  };
 }
 
 export interface ConsolidationOptions {
@@ -364,10 +384,11 @@ export function consolidate(
 
     if (e.disposal) {
       // Laba pelepasan grup = laba di buku induk − bagian induk atas kenaikan aset neto sejak akuisisi.
-      const prior = r2(priorProfit(e));
+      // Dividen yang sudah dibagikan mengurangi aset neto yang dilepas dan sudah ada di saldo laba penerimanya.
+      const prior = pEff.times(r2(priorProfit(e))).minus(D(e.priorDividends));
       const lines = nonZero([
-        line(role("disposal_gain"), null, pEff.times(prior).minus(nciShare)),
-        line(retained, null, pEff.times(prior).negated()),
+        line(role("disposal_gain"), null, prior.minus(nciShare)),
+        line(retained, null, prior.negated()),
         line(role("nci_equity"), null, nciShare),
       ]);
       if (lines.length)
@@ -483,8 +504,31 @@ export function consolidate(
   // ---- Metode ekuitas (asosiasi / ventura bersama) ----
   for (const e of entities.filter((x) => x.method === "equity")) {
     const share = D(e.effectivePct).div(100);
-    const profit = r2(share.times(profitOf.get(e.companyId)!));
-    const prior = r2(share.times(priorProfit(e)));
+    let profit = r2(share.times(profitOf.get(e.companyId)!));
+    let prior = r2(share.times(priorProfit(e))).minus(r2(D(e.priorDividends)));
+    // Bagian laba yang ikut terjual saat kepemilikan turun di dalam periode (tetap sebagai asosiasi).
+    let sold = D(0);
+    if (e.equityStages) {
+      profit = D(0);
+      prior = D(0);
+      let carried = D(0);
+      let before: Decimal | null = null;
+      for (const stage of e.equityStages) {
+        const pct = D(stage.effectivePct);
+        if (before && pct.lt(before)) {
+          const lost = r2(carried.times(before.minus(pct)).div(before));
+          carried = carried.minus(lost);
+          if (stage.inPeriod) sold = sold.plus(lost);
+          else prior = prior.minus(lost);
+        }
+        const part = r2(pct.div(100).times(stage.profit));
+        const dividends = r2(D(stage.dividends));
+        carried = carried.plus(part).minus(dividends);
+        if (stage.inPeriod) profit = profit.plus(part);
+        else prior = prior.plus(part).minus(dividends);
+        before = pct;
+      }
+    }
     // Asosiasi asing: bagian investor atas selisih kurs penjabaran kumulatif menambah investasi & cadangan OCI grup.
     const ctaShare = e.disposal
       ? D(0)
@@ -497,7 +541,8 @@ export function consolidate(
             line(retained, null, prior.negated()),
           ]
         : [
-            line(role("associate_investment"), null, profit.plus(prior).plus(ctaShare)),
+            line(role("associate_investment"), null, profit.plus(prior).minus(sold).plus(ctaShare)),
+            ...(sold.isZero() ? [] : [line(role("disposal_gain"), null, sold)]),
             line(role("associate_income"), null, profit.negated()),
             line(retained, null, prior.negated()),
             line(role("cta"), null, ctaShare.negated()),
@@ -591,6 +636,21 @@ export function consolidate(
     (options.icGoods ?? [])
       .filter((g) => (g.sellerId === a && g.buyerId === b) || (g.sellerId === b && g.buyerId === a))
       .reduce((s, g) => s.plus(g.amount), D(0));
+  // Dividen entitas yang dilepas dalam periode: akun dividennya tidak ikut digabung (sudah mengurangi aset neto yang
+  // dilepas), jadi pendapatan dividen induk dieliminasi terhadap laba pelepasan.
+  for (const e of aggregated) {
+    let left = r2(D(e.disposal?.dividends));
+    if (left.lte(0)) continue;
+    for (const pair of pairs.values()) {
+      if (pair.a !== e.companyId && pair.b !== e.companyId) continue;
+      const take = Decimal.min(left, pair.result.residual);
+      if (take.lte(0)) continue;
+      icLines.push(line(role("disposal_gain"), null, take.negated()));
+      pair.result.residual = pair.result.residual.minus(take);
+      pair.result.atClosing = pair.result.atClosing.minus(take);
+      left = left.minus(take);
+    }
+  }
   for (const pair of pairs.values()) {
     for (const kind of ["balance", "result"] as const) {
       let residual = r2(pair[kind].residual);

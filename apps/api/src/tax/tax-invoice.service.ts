@@ -5,12 +5,13 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { and, asc, desc, eq, inArray, schema, sql, type Db, type SQL } from "@erp/db";
+import { and, asc, desc, eq, inArray, notInArray, schema, sql, type Db, type SQL } from "@erp/db";
 import {
   allocateDeductions,
   efakturXml,
   idtku,
   isApprovedStatus,
+  isCancelledStatus,
   legacyEfakturCsv,
   legacyTrxCode,
   npwp15,
@@ -87,8 +88,12 @@ export class TaxInvoiceService {
       select m.id, m.name from account_moves m
       where m.company_id = ${companyId} and m.state = 'posted' and m.move_type = 'out_invoice'
         and m.payment_state <> 'reversed' and m.date between ${from} and ${to}
-        and exists (select 1 from account_move_lines l join taxes t on t.id = l.tax_line_id
-                    where l.move_id = m.id and t.tax_kind in ('vat', 'vat_luxury'))
+        -- Dilihat dari pajak di baris barang: PPN 0% tidak punya baris jurnal pajak. Penyerahan 0% ke pembeli luar
+        -- negeri (ekspor) memakai PEB, bukan faktur pajak.
+        and exists (select 1 from account_move_lines l join taxes t on t.id = any(l.tax_ids)
+                    where l.move_id = m.id and l.display_type = 'product' and t.tax_kind in ('vat', 'vat_luxury')
+                      and (t.amount <> 0 or not exists (
+                        select 1 from partners p where p.id = m.partner_id and p.country_code <> 'IDN')))
         and not exists (select 1 from tax_invoices ti where ti.move_id = m.id and ti.state <> 'cancelled')
       order by m.date, m.name`);
     const created: string[] = [];
@@ -176,6 +181,8 @@ export class TaxInvoiceService {
   async approve(tx: Db, id: string, number: string) {
     const doc = await this.find(tx, id);
     if (doc.state === "cancelled") throw new BadRequestException("Faktur pajak sudah dibatalkan");
+    if (doc.state === "replaced")
+      throw new BadRequestException("Faktur pajak ini sudah diganti; catat nomor pada faktur penggantinya");
     const [dup] = await tx
       .select({ id: TI.id })
       .from(TI)
@@ -212,6 +219,12 @@ export class TaxInvoiceService {
     const unmatched: string[] = [];
     for (const row of rows) {
       if (!isApprovedStatus(row.status)) continue;
+      // Nomor yang sudah tercatat (mis. faktur asal yang sedang diganti) dilewati.
+      const [known] = await tx
+        .select({ id: TI.id })
+        .from(TI)
+        .where(and(eq(TI.companyId, companyId), eq(TI.efakturNumber, row.number)));
+      if (known) continue;
       const [doc] = await tx
         .select({ id: TI.id, state: TI.state })
         .from(TI)
@@ -522,10 +535,23 @@ export class TaxInvoiceService {
   async cancel(tx: Db, id: string) {
     const doc = await this.find(tx, id);
     if (doc.state === "cancelled") return;
+    if (doc.state === "replaced")
+      throw new BadRequestException("Faktur pajak ini sudah diganti; batalkan faktur penggantinya");
     await tx
       .update(TI)
       .set({ state: "cancelled", updatedAt: sql`now()` })
       .where(eq(TI.id, id));
+    // Pengganti yang sudah terbit dibatalkan: seluruh rantai faktur batal, sehingga penjualannya bisa dibuatkan faktur
+    // pajak baru. Pengganti yang masih draft tidak mengubah faktur asalnya.
+    if (doc.state !== "approved") return;
+    for (let previous = doc.replacesId; previous;) {
+      const [row] = await tx
+        .update(TI)
+        .set({ state: "cancelled", updatedAt: sql`now()` })
+        .where(and(eq(TI.id, previous), eq(TI.state, "replaced")))
+        .returning({ replacesId: TI.replacesId });
+      previous = row?.replacesId ?? null;
+    }
   }
 
   private async find(tx: Db, id: string) {
@@ -771,6 +797,7 @@ export class TaxInvoiceService {
     const companyId = currentContext().companyId;
     let imported = 0;
     let updated = 0;
+    const cancelledCredits: { row: number; message: string }[] = [];
     for (const item of parsed.items) {
       const [existing] = await tx
         .select({ id: ITI.id, state: ITI.state })
@@ -784,6 +811,16 @@ export class TaxInvoiceService {
             .set({ ...item, updatedAt: sql`now()` })
             .where(eq(ITI.id, existing.id));
           updated++;
+        } else if (existing.state === "credited" && isCancelledStatus(item.coretaxStatus)) {
+          await tx
+            .update(ITI)
+            .set({ coretaxStatus: item.coretaxStatus, updatedAt: sql`now()` })
+            .where(eq(ITI.id, existing.id));
+          updated++;
+          cancelledCredits.push({
+            row: 0,
+            message: `Faktur ${item.efakturNumber} sudah dikreditkan tetapi berstatus batal di Coretax; tandai tidak dikreditkan`,
+          });
         }
         continue;
       }
@@ -791,7 +828,7 @@ export class TaxInvoiceService {
       imported++;
     }
     const matched = await this.autoMatch(tx, companyId);
-    return { imported, updated, matched, errors: parsed.errors };
+    return { imported, updated, matched, errors: [...parsed.errors, ...cancelledCredits] };
   }
 
   /** Cocokkan faktur masukan dengan pemasok (NPWP) dan tagihan posted yang PPN-nya sama (selisih ≤ Rp1). */
@@ -879,6 +916,10 @@ export class TaxInvoiceService {
     if (input.credit) {
       const target = input.year * 12 + input.month;
       for (const d of docs) {
+        if (isCancelledStatus(d.coretaxStatus))
+          throw new BadRequestException(
+            `Faktur ${d.efakturNumber} berstatus ${d.coretaxStatus} di Coretax dan tidak bisa dikreditkan`,
+          );
         const [y, m] = d.invoiceDate.split("-").map(Number) as [number, number];
         const own = y * 12 + m;
         // UU PPN Pasal 9 ayat (9): dikreditkan paling lama 3 masa pajak setelah berakhirnya masa faktur.
@@ -949,17 +990,52 @@ export class TaxInvoiceService {
         ),
       );
     // Faktur keluaran yang sah: disetujui/diekspor (draft belum dilaporkan; yang sudah diganti tidak dihitung).
-    const issuedVat = outputDocs
-      .filter((d) => d.state === "approved" || d.state === "exported")
-      .reduce((s, d) => s.plus(d.vat ?? 0), new Decimal(0));
+    // Kode 07/08 (tidak dipungut/dibebaskan) tidak disetor; pengganti yang belum terbit tidak dihitung dua kali
+    // dengan faktur asalnya.
+    const [issued] = await tx
+      .select({ vat: sql<string>`coalesce(sum(${TI.vat}), 0)::text` })
+      .from(TI)
+      .where(
+        and(
+          eq(TI.companyId, companyId),
+          eq(TI.periodYear, year),
+          eq(TI.periodMonth, month),
+          notInArray(TI.trxCode, ["07", "08"]),
+          sql`(${TI.state} = 'approved' or (${TI.state} = 'exported' and ${TI.replacesId} is null))`,
+        ),
+      );
+    // PPN keluaran tanpa faktur pajak per dokumen: penjualan eceran kasir (jurnal), dan nota kredit pelanggan. Nota
+    // kredit yang membalik faktur penjualan baru mengurangi bila faktur pajak penjualannya memang sudah terbit.
+    const [other] = await tx.execute<{ retail: string; returns: string }>(sql`
+      select
+        coalesce(sum(l.credit - l.debit) filter (where m.move_type = 'entry'), 0)::text as retail,
+        coalesce(sum(l.debit - l.credit) filter (where m.move_type = 'out_refund'), 0)::text as returns
+      from account_move_lines l
+      join account_moves m on m.id = l.move_id
+      join taxes t on t.id = l.tax_line_id
+      where m.company_id = ${companyId} and m.state = 'posted' and m.date between ${from} and ${to}
+        and t.type_tax_use = 'sale' and t.tax_kind in ('vat', 'vat_luxury')
+        and (m.move_type = 'entry'
+             or (m.move_type = 'out_refund'
+                 and (m.reversed_entry_id is null
+                      or exists (select 1 from tax_invoices ti where ti.move_id = m.reversed_entry_id
+                                 and ti.state in ('approved', 'exported', 'replaced')
+                                 and ti.trx_code not in ('07', '08')))))`);
+    const outputVat = new Decimal(issued?.vat ?? 0).plus(other?.retail ?? 0).minus(other?.returns ?? 0);
     const creditable = new Decimal(credited?.vat ?? 0).minus(returns?.vat ?? 0);
     return {
       period: { year, month },
       ledger: { outputVat: gl?.output ?? "0", inputVat: gl?.input ?? "0" },
       outputInvoices: outputDocs,
+      outputVat: {
+        issued: new Decimal(issued?.vat ?? 0).toFixed(2),
+        retail: new Decimal(other?.retail ?? 0).toFixed(2),
+        returns: new Decimal(other?.returns ?? 0).toFixed(2),
+        total: outputVat.toFixed(2),
+      },
       inputCredited: credited ?? { count: 0, taxBase: "0", vat: "0" },
       inputReturns: returns ?? { count: 0, taxBase: "0", vat: "0" },
-      position: vatPosition(issuedVat, creditable),
+      position: vatPosition(outputVat, creditable),
     };
   }
 }

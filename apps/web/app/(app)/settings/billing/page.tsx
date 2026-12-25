@@ -267,6 +267,13 @@ export default function BillingPage() {
         ))}
       </div>
 
+      <p className="muted small">
+        {l(
+          "Perpanjangan paket yang sama melanjutkan periode berjalan. Bila ganti paket, nilai sisa masa paket lama menjadi tambahan hari di paket baru.",
+          "Renewing the same plan continues the current period. When you switch plans, the unused value of the old plan becomes extra days on the new one.",
+        )}
+      </p>
+
       <h2>{l("Tagihan", "Invoices")}</h2>
       <TableTools view={invoiceTable} />
       <div className="table-wrap">

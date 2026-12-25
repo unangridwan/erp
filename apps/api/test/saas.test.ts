@@ -138,7 +138,7 @@ describe.skipIf(!hasDb)("Fase 5: langganan SaaS & onboarding", () => {
           maxUsers: 2,
           maxCompanies: 1,
           modules: ["accounting"],
-          public: false,
+          public: true,
         })
         .expect(200);
       expect((await a.post("/billing/subscribe", { planCode: "mini" }).expect(400)).body.message).toMatch(

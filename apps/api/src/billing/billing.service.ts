@@ -10,13 +10,14 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from "@nestjs/common";
-import { and, asc, count, desc, eq, schema, sql, type Db } from "@erp/db";
+import { and, asc, count, desc, eq, inArray, schema, sql, type Db } from "@erp/db";
 import {
   businessYear,
   addPeriod,
   billingAmounts,
   effectiveStatus,
   isWritable,
+  paidPeriodStart,
   PLAN_MODULES,
   type BillingCycle,
   type EffectiveStatus,
@@ -46,6 +47,11 @@ export interface Access {
   maxUsers: number | null;
   maxCompanies: number | null;
 }
+
+const isOpenInvoiceDuplicate = (e: unknown) => {
+  const err = ((e as { cause?: unknown }).cause ?? e) as { code?: string; constraint_name?: string };
+  return err.code === "23505" && err.constraint_name === "billing_invoices_open_uq";
+};
 
 /**
  * Langganan SaaS per tenant: status efektif & batas paket (di-cache singkat untuk AuthGuard),
@@ -230,7 +236,11 @@ export class BillingService implements OnApplicationBootstrap, OnApplicationShut
       .select()
       .from(P)
       .where(and(eq(P.code, input.planCode), eq(P.active, true)));
-    if (!plan) throw new NotFoundException("Paket tidak ditemukan");
+    const { sub } = await this.subscription(tenantId);
+    // Paket non-publik hanya bisa diperpanjang oleh tenant yang memang memakainya.
+    if (!plan || (!plan.public && plan.id !== sub.planId))
+      throw new NotFoundException("Paket tidak ditemukan");
+    this.assertPayable(sub);
     const price = input.billingCycle === "yearly" ? plan.priceYearly : plan.priceMonthly;
     if (Number(price) <= 0)
       throw new BadRequestException("Paket ini tidak bisa dipesan sendiri; hubungi tim kami");
@@ -262,6 +272,14 @@ export class BillingService implements OnApplicationBootstrap, OnApplicationShut
     return this.attachPayment(invoice, plan.name, payerEmail);
   }
 
+  private assertPayable(sub: typeof S.$inferSelect) {
+    if (sub.status === "suspended") throw new ForbiddenException("Akun ditangguhkan. Hubungi tim kami.");
+    if (sub.complimentary && !sub.complimentaryUntil)
+      throw new BadRequestException(
+        "Langganan Anda gratis tanpa batas waktu; hubungi tim kami untuk ganti paket",
+      );
+  }
+
   /** Buat ulang tautan/instruksi pembayaran untuk tagihan terbuka. */
   async pay(tenantId: string, invoiceId: string, payerEmail: string) {
     const [row] = await this.db
@@ -271,6 +289,7 @@ export class BillingService implements OnApplicationBootstrap, OnApplicationShut
       .where(and(eq(BI.id, invoiceId), eq(BI.tenantId, tenantId)));
     if (!row) throw new NotFoundException("Tagihan tidak ditemukan");
     if (row.invoice.status !== "open") throw new BadRequestException("Tagihan tidak terbuka");
+    this.assertPayable((await this.subscription(tenantId)).sub);
     return this.attachPayment(row.invoice, row.planName, payerEmail);
   }
 
@@ -315,32 +334,60 @@ export class BillingService implements OnApplicationBootstrap, OnApplicationShut
     return { invoice: { ...invoice, ...link }, instructions: link.instructions };
   }
 
-  /** Tandai tagihan lunas dan perpanjang/aktifkan langganan. Idempoten. */
-  async markPaid(invoiceId: string, paidAt = new Date(), providerRef?: string) {
+  /**
+   * Tandai tagihan lunas dan perpanjang/aktifkan langganan. Idempoten. Tagihan yang sudah diganti (void) tetapi
+   * tautannya terlanjur dibayar tetap diterima, agar uang yang masuk selalu menjadi masa langganan.
+   */
+  async markPaid(invoiceId: string, paidAt = new Date(), providerRef?: string, paidAmount?: number) {
     const tenantId = await this.db.transaction(async (tx) => {
       const [invoice] = await tx.select().from(BI).where(eq(BI.id, invoiceId)).for("update");
       if (!invoice) throw new NotFoundException("Tagihan tidak ditemukan");
       if (invoice.status === "paid") return invoice.tenantId;
-      if (invoice.status === "void") throw new ConflictException("Tagihan sudah dibatalkan");
+      if (paidAmount !== undefined && paidAmount < Number(invoice.total)) {
+        const error = new ConflictException(
+          `Jumlah yang dibayar lebih kecil dari total tagihan ${invoice.number}; periksa pembayarannya`,
+        );
+        this.logger.error(`${error.message} (dibayar ${paidAmount}, total ${invoice.total})`);
+        reportError(error, { job: "billing-payment" });
+        throw error;
+      }
       const [sub] = await tx.select().from(S).where(eq(S.tenantId, invoice.tenantId)).for("update");
-      // Perpanjangan melanjutkan periode berjalan; langganan baru/berakhir mulai saat dibayar.
-      const continues =
-        invoice.purpose === "renewal" && sub?.currentPeriodEnd && sub.currentPeriodEnd > paidAt
-          ? sub.currentPeriodEnd
-          : paidAt;
+      const cycle = invoice.billingCycle;
+      const free = sub?.complimentary ? sub.complimentaryUntil : null;
+      let start = paidAt;
+      let bonusMs = 0;
+      let anchorDay: number | undefined;
+      if (sub && sub.status !== "trialing" && sub.currentPeriodEnd) {
+        const plans = await tx
+          .select()
+          .from(P)
+          .where(inArray(P.id, [sub.planId, invoice.planId]));
+        const daily = (planId: string, by: BillingCycle) => {
+          const plan = plans.find((x) => x.id === planId)!;
+          return by === "yearly" ? Number(plan.priceYearly) / 365 : (Number(plan.priceMonthly) * 12) / 365;
+        };
+        ({ start, bonusMs } = paidPeriodStart({
+          paidAt,
+          currentEnd: sub.currentPeriodEnd,
+          // Langganan yang dibatalkan tidak punya masa tenggang.
+          graceDays: sub.cancelAtPeriodEnd || sub.status === "cancelled" ? 0 : this.config.billing.graceDays,
+          samePlan: sub.planId === invoice.planId,
+          oldDailyPrice: daily(sub.planId, sub.billingCycle),
+          newDailyPrice: daily(invoice.planId, cycle),
+        }));
+        // Perpanjangan: tanggal jatuh tempo asli ada di awal atau akhir periode lama (yang tidak terpotong).
+        if (start === sub.currentPeriodEnd && sub.currentPeriodStart)
+          anchorDay = Math.max(sub.currentPeriodStart.getUTCDate(), sub.currentPeriodEnd.getUTCDate());
+      }
+      // Masa gratis yang tersisa tidak hangus: periode berbayar mulai sesudahnya.
+      if (free && free > start) start = free;
       const values = {
         planId: invoice.planId,
-        status: "active" as const,
-        billingCycle: invoice.billingCycle,
-        currentPeriodStart: continues,
-        currentPeriodEnd: addPeriod(
-          continues,
-          invoice.billingCycle,
-          // Perpanjangan: tanggal jatuh tempo asli ada di awal atau akhir periode lama (yang tidak terpotong).
-          continues === sub?.currentPeriodEnd && sub.currentPeriodStart
-            ? Math.max(sub.currentPeriodStart.getUTCDate(), sub.currentPeriodEnd.getUTCDate())
-            : undefined,
-        ),
+        // Penangguhan hanya dicabut admin platform, bukan oleh pembayaran.
+        status: sub?.status === "suspended" ? ("suspended" as const) : ("active" as const),
+        billingCycle: cycle,
+        currentPeriodStart: start,
+        currentPeriodEnd: new Date(addPeriod(start, cycle, anchorDay).getTime() + bonusMs),
         cancelAtPeriodEnd: false,
         updatedAt: sql`now()`,
       };
@@ -365,16 +412,29 @@ export class BillingService implements OnApplicationBootstrap, OnApplicationShut
     const { sub } = await this.subscription(tenantId);
     if (sub.status !== "active")
       throw new BadRequestException("Hanya langganan aktif yang bisa dibatalkan/dilanjutkan");
-    await this.db
-      .update(S)
-      .set({ cancelAtPeriodEnd: cancel, updatedAt: sql`now()` })
-      .where(eq(S.id, sub.id));
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(S)
+        .set({ cancelAtPeriodEnd: cancel, updatedAt: sql`now()` })
+        .where(eq(S.id, sub.id));
+      // Dilanjutkan lagi: tagihan perpanjangan dibuat ulang oleh penjadwal.
+      if (cancel)
+        await tx
+          .update(BI)
+          .set({ status: "void", updatedAt: sql`now()` })
+          .where(and(eq(BI.tenantId, tenantId), eq(BI.status, "open"), eq(BI.purpose, "renewal")));
+    });
     this.invalidate(tenantId);
     return this.summary(tenantId);
   }
 
   /** Buat tagihan perpanjangan untuk langganan aktif yang berakhir ≤ 7 hari lagi. */
   async runRenewals(now = new Date()) {
+    const at = sql`${now.toISOString()}::timestamptz`;
+    // Pesanan paket yang tidak jadi dibayar sampai jatuh tempo tidak boleh menghalangi perpanjangan.
+    await this.db.execute(sql`
+      update billing_invoices set status = 'void', updated_at = now()
+      where status = 'open' and purpose = 'new' and due_at < ${at}`);
     const due = await this.db.execute<{
       tenant_id: string;
       plan_id: string;
@@ -386,23 +446,31 @@ export class BillingService implements OnApplicationBootstrap, OnApplicationShut
              case when s.billing_cycle = 'yearly' then p.price_yearly else p.price_monthly end as price
       from subscriptions s join plans p on p.id = s.plan_id
       where s.status = 'active' and not s.cancel_at_period_end
-        and not (s.complimentary and (s.complimentary_until is null or s.complimentary_until > now()))
+        and not (s.complimentary and (s.complimentary_until is null or s.complimentary_until > ${at}))
         and s.current_period_end <= ${new Date(now.getTime() + RENEWAL_LEAD_DAYS * DAY).toISOString()}::timestamptz
+        -- Lewat masa tenggang = langganan berakhir; pelanggan memesan lagi sendiri bila mau.
+        and s.current_period_end > ${new Date(now.getTime() - this.config.billing.graceDays * DAY).toISOString()}::timestamptz
         and not exists (select 1 from billing_invoices b where b.tenant_id = s.tenant_id and b.status = 'open')`);
     let created = 0;
     for (const row of due) {
       if (Number(row.price) <= 0) continue;
-      await this.db.transaction((tx) =>
-        this.issueInvoice(
-          tx,
-          row.tenant_id,
-          row.plan_id,
-          row.billing_cycle,
-          "renewal",
-          row.price,
-          new Date(row.end),
-        ),
-      );
+      try {
+        await this.db.transaction((tx) =>
+          this.issueInvoice(
+            tx,
+            row.tenant_id,
+            row.plan_id,
+            row.billing_cycle,
+            "renewal",
+            row.price,
+            new Date(row.end),
+          ),
+        );
+      } catch (e) {
+        // Proses lain sudah membuat tagihannya; tenant berikutnya tetap diproses.
+        if (isOpenInvoiceDuplicate(e)) continue;
+        throw e;
+      }
       created++;
     }
     if (created) this.logger.log(`${created} tagihan perpanjangan dibuat`);
@@ -450,6 +518,14 @@ export class BillingService implements OnApplicationBootstrap, OnApplicationShut
       values.planId = plan.id;
     }
     if (input.status) values.status = input.status;
+    // Mengaktifkan langganan yang belum pernah berperiode: kembali ke masa uji coba bila ada, selain itu tanggal
+    // akhirnya wajib diisi (tanpa tanggal langganan langsung terbaca berakhir).
+    const periodEnd = input.currentPeriodEnd !== undefined ? input.currentPeriodEnd : sub.currentPeriodEnd;
+    if (input.status === "active" && !periodEnd && !(input.complimentary ?? sub.complimentary)) {
+      if (!sub.trialEndsAt || sub.status !== "suspended")
+        throw new BadRequestException("Isi tanggal akhir periode untuk mengaktifkan langganan");
+      values.status = "trialing";
+    }
     if (input.trialEndsAt !== undefined)
       values.trialEndsAt = input.trialEndsAt ? new Date(input.trialEndsAt) : null;
     if (input.currentPeriodEnd !== undefined)

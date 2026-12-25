@@ -2257,8 +2257,9 @@ export const consolidationRatesSchema = z
   .array(
     z.object({
       companyId: z.string().uuid(),
-      closingRate: positiveRate.optional(),
-      averageRate: positiveRate.optional(),
+      /** Kurs manual; null = kembali ke Kurs Harian. */
+      closingRate: positiveRate.nullish(),
+      averageRate: positiveRate.nullish(),
       historicalRate: positiveRate.optional(),
       /** true: ekuitas dijabarkan dengan kurs pada tanggal transaksi (abaikan kurs historis manual). */
       historicalByDate: z.boolean().optional(),

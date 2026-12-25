@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addPeriod, billingAmounts, effectiveStatus, isWritable } from "./billing.js";
+import { addPeriod, billingAmounts, effectiveStatus, isWritable, paidPeriodStart } from "./billing.js";
 
 const now = new Date("2026-10-19T00:00:00Z");
 const days = (n: number) => new Date(now.getTime() + n * 86_400_000);
@@ -77,5 +77,26 @@ describe("status langganan", () => {
 
   it("PPN 11% efektif", () => {
     expect(billingAmounts("499000")).toEqual({ amount: "499000.00", tax: "54890.00", total: "553890.00" });
+  });
+});
+
+describe("awal periode saat tagihan dibayar", () => {
+  const p = { paidAt: now, graceDays: 7, samePlan: true, oldDailyPrice: 10, newDailyPrice: 5 };
+  it("paket sama melanjutkan periode, juga dalam masa tenggang", () => {
+    expect(paidPeriodStart({ ...p, currentEnd: days(20) })).toEqual({ start: days(20), bonusMs: 0 });
+    expect(paidPeriodStart({ ...p, currentEnd: days(-3) })).toEqual({ start: days(-3), bonusMs: 0 });
+    expect(paidPeriodStart({ ...p, currentEnd: days(-8) })).toEqual({ start: now, bonusMs: 0 });
+    expect(paidPeriodStart({ ...p, currentEnd: null })).toEqual({ start: now, bonusMs: 0 });
+  });
+  it("ganti paket: nilai sisa masa menjadi tambahan hari", () => {
+    const other = { ...p, samePlan: false };
+    expect(paidPeriodStart({ ...other, currentEnd: days(10) })).toEqual({
+      start: now,
+      bonusMs: 20 * 86_400_000,
+    });
+    expect(paidPeriodStart({ ...other, oldDailyPrice: 0, currentEnd: days(10) }).bonusMs).toBe(
+      10 * 86_400_000,
+    );
+    expect(paidPeriodStart({ ...other, currentEnd: days(-2) })).toEqual({ start: now, bonusMs: 0 });
   });
 });

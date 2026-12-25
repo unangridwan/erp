@@ -645,7 +645,14 @@ export const RESOURCES: Resource[] = [
         ],
       },
       { name: "validFrom", label: L("Berlaku sejak", "Valid from"), type: "date", required: true },
-      { name: "validTo", label: L("Berlaku sampai", "Valid to"), type: "date" },
+      {
+        name: "validTo",
+        label: L(
+          "Berlaku sampai (bila dilepas: tanggal jurnal pelepasannya)",
+          "Valid to (if disposed: date of the disposal entry)",
+        ),
+        type: "date",
+      },
       {
         name: "consideration",
         label: L(
