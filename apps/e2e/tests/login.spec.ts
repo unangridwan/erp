@@ -51,6 +51,9 @@ test("ganti kata sandi, lalu lupa kata sandi & tautan rusak", async ({ page, ten
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 60_000 });
+    // Aplikasi selesai dimuat dulu; pindah halaman di tengah pemuatan membuat hasilnya bergantung pada kecepatan mesin.
+    await expect(page.getByRole("navigation").first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
   };
   // Sesi dihapus dari halaman publik: di halaman aplikasi, permintaan yang masih berjalan akan ditolak dan mengalihkan
   // ke /login bersamaan dengan navigasi test.
