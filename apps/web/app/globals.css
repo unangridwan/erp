@@ -652,20 +652,30 @@ table.lines td {
 table.lines select,
 table.lines input:not([type="checkbox"]) {
   width: 100%;
-  min-width: 140px;
-}
-/* Teks bebas (deskripsi) cukup lebar agar terbaca tanpa membuka field. */
-table.lines input[type="text"]:not(.num):not(.short),
-table.lines input:not([type]):not(.num):not(.short) {
-  min-width: 200px;
 }
 table.lines input.num {
   width: 130px;
-  min-width: 110px;
 }
 table.lines input.short {
   width: 76px;
-  min-width: 64px;
+}
+/* Lebar minimum hanya saat tampil sebagai tabel; di ponsel tiap baris menjadi kartu. */
+@media (min-width: 641px) {
+  table.lines select,
+  table.lines input:not([type="checkbox"]) {
+    min-width: 140px;
+  }
+  /* Teks bebas (deskripsi) cukup lebar agar terbaca tanpa membuka field. */
+  table.lines input[type="text"]:not(.num):not(.short),
+  table.lines input:not([type]):not(.num):not(.short) {
+    min-width: 200px;
+  }
+  table.lines input.num {
+    min-width: 110px;
+  }
+  table.lines input.short {
+    min-width: 64px;
+  }
 }
 .tax-picks {
   display: flex;
@@ -3256,9 +3266,11 @@ button.stat-button {
 }
 
 /* Baris dokumen: kolom pertama (produk/akun) cukup lebar untuk membaca pilihannya. */
-table.lines td:first-child select,
-table.lines td:first-child input:not([type="checkbox"]) {
-  min-width: 220px;
+@media (min-width: 641px) {
+  table.lines td:first-child select,
+  table.lines td:first-child input:not([type="checkbox"]) {
+    min-width: 220px;
+  }
 }
 /* Jarak antara tabel dan field berikutnya (mis. Syarat & catatan di bawah baris pesanan). */
 .table-wrap + .field,
@@ -5915,6 +5927,39 @@ button.kpi-value {
   }
   table.data-cards tfoot td {
     display: flex;
+  }
+  /* Baris total laporan memakai <th>: ditata seperti sel kartu, satu angka per baris dengan labelnya. */
+  table.data-cards tfoot tr {
+    display: flex;
+    flex-direction: column;
+  }
+  table.data-cards tfoot th {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 3px 14px;
+    background: transparent;
+    border: none;
+    color: var(--fg);
+    font-size: inherit;
+    white-space: normal;
+    text-align: right;
+  }
+  table.data-cards tfoot th[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    margin-right: auto;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 400;
+    text-align: left;
+  }
+  table.data-cards tfoot th:first-child {
+    justify-content: flex-start;
+    text-align: left;
+  }
+  table.data-cards tfoot :is(th, td):empty {
+    display: none;
   }
 }
 
@@ -9469,4 +9514,135 @@ table.task-list.table .name-col {
 }
 .card strong {
   overflow-wrap: anywhere;
+}
+
+/* ---- Baris dokumen di ponsel: satu kartu per baris; baris yang bisa diisi menjadi form dua kolom ---- */
+@media (max-width: 640px) {
+  /* Dokumen terkunci: deskripsi di bawah judul kartu, selebar kartu dan tanpa label. */
+  table.data-cards.lines td.wrap {
+    justify-content: flex-start;
+    min-width: 0;
+    text-align: left;
+  }
+  table.data-cards.lines td.wrap::before {
+    display: none;
+  }
+  table.data-cards.lines tbody tr:has(> td :is(select, textarea, input:not([type="checkbox"]))) {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    gap: 10px 12px;
+    padding: 12px;
+  }
+  table.data-cards.lines tr:has(> td :is(select, textarea, input:not([type="checkbox"]))) > td {
+    display: flex;
+    flex-flow: column nowrap;
+    grid-column: 1 / -1;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    min-width: 0;
+    padding: 0;
+    font-size: inherit;
+    font-weight: inherit;
+    text-align: left;
+  }
+  table.data-cards.lines
+    tr:has(> td :is(select, textarea, input:not([type="checkbox"])))
+    > td[data-label]:empty {
+    display: none;
+  }
+  table.data-cards.lines
+    tr:has(> td :is(select, textarea, input:not([type="checkbox"])))
+    > td[data-label]:not([data-label=""])::before {
+    display: block;
+    max-width: none;
+    margin: 0;
+    font-weight: 400;
+  }
+  /* Angka berdampingan dua-dua. */
+  table.data-cards.lines
+    tr:has(> td :is(select, textarea, input:not([type="checkbox"])))
+    > td:is(.num, :has(> input.num)) {
+    grid-column: auto;
+  }
+  table.data-cards.lines td :is(select, textarea, input:not([type="checkbox"])) {
+    width: 100%;
+    max-width: none;
+  }
+  table.data-cards.lines td .tax-picks {
+    max-height: none;
+    font-size: 14px;
+  }
+  /* Nomor urut: "# 1" sebaris. */
+  table.data-cards.lines
+    tr:has(> td :is(select, textarea, input:not([type="checkbox"])))
+    > td[data-label="#"] {
+    flex-direction: row;
+    justify-content: flex-start;
+    font-weight: 600;
+  }
+  /* Dokumen terkunci: pilihan tambahan yang kosong (mis. "Proyek: —") tidak perlu tampil. */
+  table.lines select.line-center:disabled:has(option[value=""]:checked),
+  table.data-cards.lines td:not(:first-child):has(> select:only-child:disabled option[value=""]:checked) {
+    display: none;
+  }
+  /* Tombol hapus baris di pojok kanan atas kartu. */
+  table.data-cards.lines tbody tr > td[data-label=""]:has(> button:only-child) {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  table.data-cards.lines tbody tr > td[data-label=""] > button.link:only-child {
+    min-width: 42px;
+    justify-content: center;
+  }
+  /* Kotak centang tunggal: label di sampingnya. */
+  table.data-cards.lines tbody tr > td:has(> input[type="checkbox"]:only-child) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  /* Judul kelompok di antara kartu (mis. pemasok pada pembayaran massal). */
+  table.data-cards.lines tbody tr.section {
+    margin: 16px 0 8px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+  table.data-cards.lines tr.section > th {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 2px 0;
+    background: transparent;
+    border: none;
+    white-space: normal;
+    text-align: left;
+  }
+  table.data-cards.lines tr.section > th:empty {
+    display: none;
+  }
+  /* Tombol urut & hapus berdampingan. */
+  table.data-cards.lines tbody tr > td[data-label=""]:has(> button + button) {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px 12px;
+  }
+  /* Baris total ("Total … 210.000") tetap satu baris. */
+  table.data-cards tr[data-total] {
+    display: flex;
+    flex-flow: row nowrap;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  table.data-cards tr[data-total] > td {
+    text-align: left;
+  }
+  table.data-cards tr[data-total] > :is(td, th)::before {
+    display: none;
+  }
 }

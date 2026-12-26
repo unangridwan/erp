@@ -42,3 +42,51 @@ test("ponsel: halaman utama tidak meluap", async ({ page, tenant, problems }) =>
   }
   await expect(page.getByRole("heading", { name: "Pekerjaan Saya" })).toBeVisible();
 });
+
+/** Baris dokumen di ponsel: tiap baris satu kartu selebar layar, bisa ditambah, diisi, dan disimpan tanpa geser ke samping. */
+test("ponsel: baris pesanan diisi sebagai kartu", async ({ page, tenant, problems }) => {
+  void problems;
+  const s = await salesSetup(tenant);
+  const order = await tenant.call<{ id: string }>("/sale-orders", "POST", {
+    partnerId: s.customer,
+    dateOrder: s.today,
+    lines: [{ productId: s.product, quantity: "3" }],
+  });
+
+  await signIn(page, tenant);
+  await page.goto(`/sales/orders/${order.id}`);
+  const table = page.locator("table.lines");
+  await expect(table.getByLabel("Kuantitas")).toHaveValue("3");
+  await page.getByRole("button", { name: "+ Tambah baris" }).tap();
+  await table.getByLabel("Produk").nth(1).selectOption(s.product);
+  await table.getByLabel("Kuantitas").nth(1).fill("2");
+  await table.getByLabel("Harga satuan").nth(1).fill("90.000");
+
+  // Semua isian kartu terlihat di layar: tidak ada yang harus digeser.
+  const outside = await table.evaluate(
+    (t) =>
+      [...t.querySelectorAll("input, select, button")].filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && (r.left < 0 || r.right > window.innerWidth);
+      }).length,
+  );
+  expect(outside).toBe(0);
+  const wrap = await table.evaluate((t) => t.scrollWidth - t.parentElement!.clientWidth);
+  expect(wrap).toBeLessThanOrEqual(1);
+
+  await page.getByRole("button", { name: "Simpan", exact: true }).first().tap();
+  await expect
+    .poll(async () =>
+      (
+        await tenant.call<{ lines: { quantity: string; priceUnit: string }[] }>(`/sale-orders/${order.id}`)
+      ).lines.map((x) => [Number(x.quantity), Number(x.priceUnit)]),
+    )
+    .toEqual([
+      [3, 100000],
+      [2, 90000],
+    ]);
+  await page.reload();
+  await table.getByRole("button", { name: "Hapus baris" }).first().tap();
+  await expect(table.getByLabel("Kuantitas")).toHaveCount(1);
+  await expect(table.getByLabel("Kuantitas")).toHaveValue("2");
+});

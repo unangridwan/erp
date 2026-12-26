@@ -61,7 +61,7 @@ export function OvertimeRatesEditor(props: { value: OvertimeRates; onChange: (r:
       </label>
       <div className="overtime-rate-tables">
         {DAYS.map(([day, id, en]) => (
-          <table key={day} className="lines">
+          <table key={day} className="lines no-cards">
             <caption>{l(id, en)}</caption>
             <thead>
               <tr>

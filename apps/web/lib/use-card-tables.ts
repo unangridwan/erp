@@ -2,8 +2,11 @@
 
 import { useEffect } from "react";
 
-/** Tabel yang bukan daftar data (input baris, matriks, laporan) tetap tabel di ponsel. */
-const SKIP = ["lines", "mpp-lines", "perm-table", "budget-grid", "attendance-matrix", "no-cards"];
+/**
+ * Tabel yang bukan daftar data (matriks, laporan) tetap tabel di ponsel. Baris dokumen (`lines`) ikut menjadi kartu;
+ * baris yang bisa diisi ditata sebagai form kecil oleh CSS.
+ */
+const SKIP = ["mpp-lines", "perm-table", "budget-grid", "attendance-matrix", "no-cards"];
 
 const headerText = (th: Element) =>
   (th.getAttribute("aria-label") ?? th.textContent ?? "").replace(/[↑↓↕▲▼⇅]/g, "").trim();
@@ -71,16 +74,26 @@ export function useCardTables() {
           headRow.setAttribute("role", "row");
           for (const th of headRow.cells) th.setAttribute("role", "columnheader");
         }
-        for (const body of table.tBodies)
+        // Baris total di kaki tabel juga diberi label: angkanya tidak lagi berada di bawah judul kolomnya.
+        for (const body of [...table.tBodies, ...(table.tFoot ? [table.tFoot] : [])])
           for (const row of body.rows) {
             const key = headers.join("|");
             if (row.dataset.cardsLabeled === key) continue;
             row.dataset.cardsLabeled = key;
             row.setAttribute("role", "row");
             let col = 0;
-            let titled = false;
+            // Baris ringkasan (kaki tabel atau diawali sel gabungan): hanya angkanya yang berlabel, tanpa judul kartu.
+            const first = row.cells[0];
+            const summary = body === table.tFoot || (first?.colSpan ?? 1) > 1;
+            const nums = [...row.cells].filter((c) => c.classList.contains("num"));
+            // "Total … 210.000": satu teks dan satu angka cukup satu baris.
+            row.toggleAttribute(
+              "data-total",
+              summary && nums.length === 1 && !!first?.textContent?.trim() && !first.querySelector("button"),
+            );
+            let titled = summary;
             for (const cell of row.cells) {
-              const text = cell.colSpan > 1 ? "" : (headers[col] ?? "");
+              const text = cell.colSpan > 1 || (summary && !nums.includes(cell)) ? "" : (headers[col] ?? "");
               cell.setAttribute("data-label", text);
               if (!cell.hasAttribute("role")) cell.setAttribute("role", "cell");
               cell.classList.toggle("card-title", !titled && !!text && cell.colSpan === 1);
