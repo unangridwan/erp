@@ -529,8 +529,8 @@ export default function UserDetailPage() {
           </label>
           <p className="muted">
             {l(
-              "Hasil gabungan peran yang berlaku di perusahaan ini dan hak khusus akun. Arahkan kursor ke kotak untuk melihat asal hak.",
-              "The combination of roles that apply in this company and account-specific permissions. Hover a box to see where it comes from.",
+              "Hasil gabungan peran yang berlaku di perusahaan ini dan hak khusus akun. Sentuh atau klik kotak bertanda untuk melihat asal haknya.",
+              "The combination of roles that apply in this company and account-specific permissions. Tap or click a marked box to see where it comes from.",
             )}
           </p>
           {current && current.denied.length > 0 && (

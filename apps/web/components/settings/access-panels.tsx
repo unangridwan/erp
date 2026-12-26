@@ -1,7 +1,7 @@
 "use client";
 
 import { effectivePermissions, type AccessLevel } from "@erp/shared";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { api } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 
@@ -69,7 +69,8 @@ export function permissionOptions(catalog: Catalog) {
 
 /**
  * Matriks modul × fitur × aksi. Mode edit (peran): centang menyimpan kode; kotak yang sudah tercakup hak modul tampil
- * tercentang & terkunci. Mode baca (hak efektif): `value` = hak efektif, `sources` untuk tooltip asal hak.
+ * tercentang & terkunci. Mode baca (hak efektif): `value` = hak efektif, `sources` = asal hak yang tampil saat kotaknya
+ * disentuh/diklik (juga sebagai tooltip).
  */
 export function PermissionMatrix({
   catalog,
@@ -87,6 +88,8 @@ export function PermissionMatrix({
   const { l } = useI18n();
   const permissionLabel = usePermissionLabel(catalog);
   const [query, setQuery] = useState("");
+  /** Kode hak yang asalnya sedang ditampilkan. */
+  const [asked, setAsked] = useState<string | null>(null);
   const admin = value.includes("*");
   const implied = useMemo(
     () =>
@@ -102,22 +105,74 @@ export function PermissionMatrix({
     if (!onChange) return;
     onChange(on ? [...new Set([...value, code])] : value.filter((c) => c !== code));
   };
-  const box = (code: string) => {
-    const explicit = selected.has(code);
-    const has = admin || implied.has(code);
-    const tip = sources?.[code]?.map((s) =>
-      s.replace(/^role:/, l("Peran: ", "Role: ")).replace(/^grant:/, l("Hak khusus: ", "Grant: ")),
-    );
-    const isDenied = denied?.includes(code);
+  const holds = (code: string) => admin || implied.has(code);
+  /** Asal hak; kode yang punya sumber tetapi tidak efektif berarti dicabut khusus. Kosong = memang tidak diberikan. */
+  const origin = (code: string): string[] => {
+    const from = sources?.[code] ?? (admin ? sources?.["*"] : undefined);
+    if (!holds(code) && (from || denied?.includes(code)))
+      return [l("Dicabut khusus untuk akun ini", "Revoked for this account")];
+    return (from ?? []).map((s) => {
+      const [, kind, name] = /^(role|grant):(.*)$/.exec(s) ?? [];
+      if (kind === "role") return `${l("Peran", "Role")}: ${name}`;
+      if (kind === "grant") return `${l("Hak khusus", "Grant")}: ${permissionLabel(name!)}`;
+      return s;
+    });
+  };
+  /** Satu kotak hak beserta tulisannya; di tabel fitur tulisannya hanya tampil di layar kecil. */
+  const cell = (code: string, text: string) => {
+    const has = holds(code);
+    if (sources) {
+      const from = origin(code);
+      const mark = (
+        <span className={`perm-mark${has ? " on" : from.length ? " off" : ""}`} aria-hidden="true">
+          {has ? "✓" : from.length ? "✕" : ""}
+        </span>
+      );
+      const state = has ? l("ya", "yes") : l("tidak", "no");
+      if (!from.length)
+        return (
+          <span className="perm-cell">
+            {mark}
+            <span className="perm-text">{text}</span>
+            <span className="sr-only">{state}</span>
+          </span>
+        );
+      return (
+        <button
+          type="button"
+          className="perm-cell"
+          aria-label={`${permissionLabel(code)}: ${state}`}
+          aria-expanded={asked === code}
+          title={from.join("\n")}
+          onClick={() => setAsked(asked === code ? null : code)}
+        >
+          {mark}
+          <span className="perm-text">{text}</span>
+        </button>
+      );
+    }
     return (
-      <input
-        type="checkbox"
-        aria-label={permissionLabel(code)}
-        checked={has}
-        disabled={!onChange || admin || (has && !explicit)}
-        title={isDenied ? l("Dicabut khusus untuk akun ini", "Revoked for this account") : tip?.join("\n")}
-        onChange={(e) => toggle(code, e.target.checked)}
-      />
+      <label className="perm-cell">
+        <input
+          type="checkbox"
+          aria-label={permissionLabel(code)}
+          checked={has}
+          disabled={!onChange || admin || (has && !selected.has(code))}
+          onChange={(e) => toggle(code, e.target.checked)}
+        />
+        <span className="perm-text">{text}</span>
+      </label>
+    );
+  };
+  /** Keterangan asal hak, bila yang ditanyakan ada di antara `codes`. */
+  const why = (codes: string[]) => {
+    if (!asked || !codes.includes(asked)) return null;
+    const from = origin(asked);
+    if (!from.length) return null;
+    return (
+      <span className="perm-why" role="status">
+        <strong>{permissionLabel(asked).split(" › ").slice(1).join(" › ")}</strong> — {from.join(" · ")}
+      </span>
     );
   };
   const q = query.trim().toLowerCase();
@@ -152,18 +207,18 @@ export function PermissionMatrix({
             <strong>{l(...m.label)}</strong>
             <span className="perm-levels">
               {m.levels.map((lv) => (
-                <label key={lv}>
-                  {box(`${m.key}.${lv}`)} {l(...LEVEL_LABEL[lv])}
-                </label>
+                <Fragment key={lv}>{cell(`${m.key}.${lv}`, l(...LEVEL_LABEL[lv]))}</Fragment>
               ))}
             </span>
+            {why(m.levels.map((lv) => `${m.key}.${lv}`))}
           </summary>
           {m.specials.length > 0 && (
             <div className="perm-specials">
               {m.specials.map((s) => (
-                <label key={s.code}>
-                  {box(s.code)} {l(...s.label)}
-                </label>
+                <Fragment key={s.code}>
+                  {cell(s.code, l(...s.label))}
+                  {why([s.code])}
+                </Fragment>
               ))}
             </div>
           )}
@@ -181,30 +236,36 @@ export function PermissionMatrix({
                   </tr>
                 </thead>
                 <tbody>
-                  {m.features.map((f) => (
-                    <tr key={f.key}>
-                      <td>
-                        {l(...f.label)}
-                        {f.restricted && (
-                          <small className="muted" style={{ display: "block" }}>
-                            {l(
-                              "Data sensitif: tidak ikut hak lihat/ubah modul, hanya hak kelola atau dicentang di sini",
-                              "Sensitive data: not included in module view/edit, only manage or ticked here",
+                  {m.features.map((f) => {
+                    const note = why(m.levels.map((lv) => `${m.key}.${f.key}.${lv}`));
+                    return (
+                      <Fragment key={f.key}>
+                        <tr>
+                          <td>
+                            {l(...f.label)}
+                            {f.restricted && (
+                              <small className="muted" style={{ display: "block" }}>
+                                {l(
+                                  "Data sensitif: tidak ikut hak lihat/ubah modul, hanya hak kelola atau dicentang di sini",
+                                  "Sensitive data: not included in module view/edit, only manage or ticked here",
+                                )}
+                              </small>
                             )}
-                          </small>
+                          </td>
+                          {m.levels.map((lv) => (
+                            <td key={lv} className="num">
+                              {cell(`${m.key}.${f.key}.${lv}`, l(...LEVEL_LABEL[lv]))}
+                            </td>
+                          ))}
+                        </tr>
+                        {note && (
+                          <tr className="perm-note">
+                            <td colSpan={m.levels.length + 1}>{note}</td>
+                          </tr>
                         )}
-                      </td>
-                      {m.levels.map((lv) => (
-                        <td key={lv} className="num">
-                          <label className="perm-cell">
-                            {box(`${m.key}.${f.key}.${lv}`)}
-                            {/* Hanya tampil di layar kecil, saat judul kolom disembunyikan. */}
-                            <span>{l(...LEVEL_LABEL[lv])}</span>
-                          </label>
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
