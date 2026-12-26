@@ -85,6 +85,7 @@ export function PermissionMatrix({
   denied?: string[];
 }) {
   const { l } = useI18n();
+  const permissionLabel = usePermissionLabel(catalog);
   const [query, setQuery] = useState("");
   const admin = value.includes("*");
   const implied = useMemo(
@@ -111,7 +112,7 @@ export function PermissionMatrix({
     return (
       <input
         type="checkbox"
-        aria-label={code}
+        aria-label={permissionLabel(code)}
         checked={has}
         disabled={!onChange || admin || (has && !explicit)}
         title={isDenied ? l("Dicabut khusus untuk akun ini", "Revoked for this account") : tip?.join("\n")}
@@ -195,7 +196,11 @@ export function PermissionMatrix({
                       </td>
                       {m.levels.map((lv) => (
                         <td key={lv} className="num">
-                          {box(`${m.key}.${f.key}.${lv}`)}
+                          <label className="perm-cell">
+                            {box(`${m.key}.${f.key}.${lv}`)}
+                            {/* Hanya tampil di layar kecil, saat judul kolom disembunyikan. */}
+                            <span>{l(...LEVEL_LABEL[lv])}</span>
+                          </label>
                         </td>
                       ))}
                     </tr>

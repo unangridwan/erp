@@ -2695,10 +2695,89 @@ img.record-avatar {
 .perm-table input:disabled:checked {
   opacity: 0.6;
 }
+.perm-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.perm-cell > span {
+  display: none;
+}
+/* Penanda modul bisa dibuka. */
+.perm-matrix details:has(> :not(summary)) > summary > strong::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 10px 2px 2px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+.perm-matrix details[open]:has(> :not(summary)) > summary > strong::before {
+  transform: rotate(45deg);
+}
+/* Layar kecil: tiap fitur satu blok, kotak centangnya sejajar dengan kotak modul di atasnya. */
 @media (max-width: 700px) {
   .perm-matrix summary strong {
     min-width: 0;
     width: 100%;
+  }
+  .perm-search {
+    max-width: none;
+  }
+  .perm-levels,
+  .perm-table tr {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    width: 100%;
+  }
+  .perm-levels label,
+  .perm-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 48px;
+    font-size: 12px;
+  }
+  .perm-cell > span {
+    display: block;
+    color: var(--muted);
+  }
+  .perm-specials {
+    flex-direction: column;
+  }
+  .perm-specials label {
+    min-height: 36px;
+  }
+  .perm-matrix .table-wrap {
+    border: none;
+    background: transparent;
+  }
+  .perm-table,
+  .perm-table tbody {
+    display: block;
+  }
+  .perm-table thead {
+    display: none;
+  }
+  .perm-table tr {
+    padding: 8px 0 4px;
+    border-top: 1px solid var(--border);
+  }
+  .perm-table td,
+  .perm-table td.num {
+    width: auto;
+    padding: 0;
+    border: none;
+    white-space: normal;
+  }
+  .perm-table td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 500;
   }
 }
 
