@@ -2680,12 +2680,62 @@ img.record-avatar {
 .perm-specials {
   margin: 8px 0;
 }
-.perm-levels label,
-.perm-specials label {
+.perm-cell {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   font-size: 13px;
+}
+/* Mode baca: kotak bertanda adalah tombol yang menampilkan asal hak. */
+button.perm-cell {
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-weight: inherit;
+}
+.perm-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+.perm-mark.on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.perm-mark.off {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+span.perm-cell > .perm-mark {
+  opacity: 0.5;
+}
+.perm-cell[aria-expanded="true"] > .perm-mark {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.perm-why {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.perm-matrix .perm-why strong {
+  min-width: 0;
 }
 .perm-table td.num,
 .perm-table th.num {
@@ -2695,12 +2745,10 @@ img.record-avatar {
 .perm-table input:disabled:checked {
   opacity: 0.6;
 }
-.perm-cell {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.perm-table .perm-cell {
+  vertical-align: middle;
 }
-.perm-cell > span {
+.perm-table .perm-text {
   display: none;
 }
 /* Penanda modul bisa dibuka. */
@@ -2733,9 +2781,10 @@ img.record-avatar {
     gap: 0;
     width: 100%;
   }
-  .perm-levels label,
-  .perm-cell {
+  .perm-levels .perm-cell,
+  .perm-table .perm-cell {
     display: flex;
+    width: 100%;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -2743,14 +2792,21 @@ img.record-avatar {
     min-height: 48px;
     font-size: 12px;
   }
-  .perm-cell > span {
+  .perm-table .perm-text {
     display: block;
     color: var(--muted);
+  }
+  .perm-table tr.perm-note {
+    padding: 0 0 8px;
+    border-top: none;
+  }
+  .perm-table tr.perm-note > td {
+    font-weight: 400;
   }
   .perm-specials {
     flex-direction: column;
   }
-  .perm-specials label {
+  .perm-specials .perm-cell {
     min-height: 36px;
   }
   .perm-matrix .table-wrap {

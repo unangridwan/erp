@@ -126,3 +126,49 @@ test("ponsel: hak akses peran dicentang dan disimpan", async ({ page, tenant, pr
     .poll(async () => (await tenant.call<{ permissions: string[] }>(`/roles/${role.id}`)).permissions)
     .toEqual(["accounting.payments.manage"]);
 });
+
+/** Hak efektif di ponsel: menyentuh kotak menampilkan asal hak (peran, hak khusus, atau dicabut). */
+test("ponsel: asal hak tampil saat kotak disentuh", async ({ page, tenant, problems }) => {
+  void problems;
+  const me = await tenant.call<{ activeCompanyId: string }>("/auth/me");
+  const role = await tenant.call<{ id: string }>("/roles", "POST", {
+    code: "staf_keu",
+    name: "Staf Keuangan",
+    permissions: ["accounting.read"],
+  });
+  const user = await tenant.call<{ id: string }>("/users", "POST", {
+    name: "Rina",
+    email: "rina@example.com",
+    password: "Rahasia-E2E-2026",
+    roleIds: [role.id],
+    companyIds: [me.activeCompanyId],
+  });
+  await tenant.call(`/users/${user.id}/overrides`, "PUT", {
+    overrides: [
+      { permission: "accounting.budgets.manage", effect: "grant", companyId: null },
+      { permission: "accounting.assets.read", effect: "deny", companyId: null },
+    ],
+  });
+
+  await signIn(page, tenant);
+  await page.goto(`/settings/users/${user.id}`);
+  await page.getByText("Hak efektif").first().tap();
+  const matrix = page.locator(".perm-matrix");
+  const accounting = matrix.locator("details", { has: page.getByText("Akuntansi", { exact: true }) }).first();
+  const note = matrix.locator(".perm-why");
+
+  // Baris modul: keterangan tampil tanpa membuka modulnya.
+  await accounting.getByRole("button", { name: "Akuntansi › Lihat: ya" }).tap();
+  await expect(note).toHaveText("Lihat — Peran: Staf Keuangan");
+  await expect(accounting).not.toHaveAttribute("open");
+
+  await accounting.getByText("Akuntansi", { exact: true }).tap();
+  await accounting.getByRole("button", { name: "Akuntansi › Anggaran › Kelola: ya" }).tap();
+  await expect(note).toHaveText("Anggaran › Kelola — Hak khusus: Akuntansi › Anggaran › Kelola");
+  await accounting.getByRole("button", { name: "Akuntansi › Aset tetap › Lihat: tidak" }).tap();
+  await expect(note).toHaveText("Aset tetap › Lihat — Dicabut khusus untuk akun ini");
+  expect(await overflowX(page)).toBeLessThanOrEqual(1);
+  // Sentuh lagi untuk menutup.
+  await accounting.getByRole("button", { name: "Akuntansi › Aset tetap › Lihat: tidak" }).tap();
+  await expect(note).toHaveCount(0);
+});
