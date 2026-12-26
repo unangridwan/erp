@@ -74,7 +74,7 @@ export function BoardView({ board, tasks, config, onOpen, update, create, reorde
       }}
     >
       {groupBy !== "stage" && (
-        <span className="card-status" style={{ color: stage(t.stageId)?.color }}>
+        <span className="card-status" style={{ ["--tag" as string]: stage(t.stageId)?.color }}>
           ● {stage(t.stageId)?.name}
         </span>
       )}

@@ -213,7 +213,7 @@ export function ListView(props: ViewProps & { mode: "list" | "table" }) {
 
   return (
     <div className="table-scroll task-list-wrap">
-      <table className={`task-list ${mode}`}>
+      <table className={`task-list no-stack ${mode}`}>
         <thead>
           <tr>
             <th className="sel">

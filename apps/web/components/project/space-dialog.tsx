@@ -61,7 +61,7 @@ export function SpaceDialog({
             <button
               key={c}
               type="button"
-              className="color-pick"
+              className="space-color"
               style={{ background: c }}
               aria-pressed={color === c}
               aria-label={l(`Warna ${i + 1}`, `Color ${i + 1}`)}

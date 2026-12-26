@@ -166,7 +166,7 @@ export function MyTimesheet() {
           .join(" · ") || l("Belum ada jam minggu ini.", "No hours this week yet.")}
       </p>
       <div className="table-scroll">
-        <table className="week-grid">
+        <table className="week-grid no-stack">
           <thead>
             <tr>
               <th>{l("Proyek / tugas", "Project / task")}</th>

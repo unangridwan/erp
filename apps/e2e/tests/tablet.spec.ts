@@ -1,0 +1,91 @@
+import { salesSetup } from "./fixtures.js";
+import { expect, overflowX, signIn, test } from "./support.js";
+
+test.use({ viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true, colorScheme: "dark" });
+
+/** Tablet: tabel baris yang tidak muat ditata bertingkat sehingga semua isian terlihat dan bisa disimpan. */
+test("tablet: baris pesanan diisi tanpa geser ke samping", async ({ page, tenant, problems }) => {
+  void problems;
+  const s = await salesSetup(tenant);
+  const order = await tenant.call<{ id: string }>("/sale-orders", "POST", {
+    partnerId: s.customer,
+    dateOrder: s.today,
+    lines: [{ productId: s.product, quantity: "3" }],
+  });
+
+  await signIn(page, tenant);
+  await page.goto(`/sales/orders/${order.id}`);
+  const table = page.locator("table.lines");
+  await expect(table).toHaveClass(/line-grid/);
+  await page.getByRole("button", { name: "+ Tambah baris" }).tap();
+  await table.getByLabel("Produk").nth(1).selectOption(s.product);
+  await table.getByLabel("Kuantitas").nth(1).fill("2");
+  const outside = await table.evaluate(
+    (t) =>
+      [...t.querySelectorAll("input, select, button")].filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && (r.left < 0 || r.right > window.innerWidth);
+      }).length,
+  );
+  expect(outside).toBe(0);
+  expect(await overflowX(page)).toBeLessThanOrEqual(0);
+
+  await page.getByRole("button", { name: "Simpan", exact: true }).first().tap();
+  await expect
+    .poll(async () =>
+      (await tenant.call<{ lines: { quantity: string }[] }>(`/sale-orders/${order.id}`)).lines.map((x) =>
+        Number(x.quantity),
+      ),
+    )
+    .toEqual([3, 2]);
+
+  // Diputar ke layar lebar: kembali menjadi tabel biasa.
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await expect(table).not.toHaveClass(/line-grid/);
+});
+
+/** Tema gelap: teks di atas sorotan kuning Docs tetap gelap, bukan mengikuti warna teks tema. */
+test("tema gelap: sorotan di Docs terbaca", async ({ page, tenant, problems }) => {
+  void problems;
+  const doc = await tenant.call<{ id: string }>("/docs/pages", "POST", { title: "Uji sorotan" });
+  await tenant.call(`/docs/pages/${doc.id}`, "PATCH", {
+    content: {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "penting", marks: [{ type: "highlight", attrs: { color: "#fde68a" } }] },
+          ],
+        },
+      ],
+    },
+  });
+  await signIn(page, tenant);
+  await page.goto(`/docs/${doc.id}`);
+  await expect(page.locator(".doc-prose mark", { hasText: "penting" })).toHaveCSS("color", "rgb(27, 36, 48)");
+});
+
+/** Judul dashboard dan menu Lainnya tetap di dalam layar, di tablet maupun ponsel. */
+test("tablet & ponsel: judul dashboard dan menu Lainnya tidak terpotong", async ({
+  page,
+  tenant,
+  problems,
+}) => {
+  void problems;
+  await signIn(page, tenant);
+  for (const width of [768, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/bi/dashboards/sales");
+    const title = page.locator("main h1");
+    await expect(title).toBeVisible();
+    const box = (await title.boundingBox())!;
+    expect(box.width).toBeGreaterThan(80);
+    expect(box.height).toBeLessThan(80);
+
+    await page.goto("/accounts");
+    await page.locator("details.more-menu > summary").tap();
+    await expect(page.locator("details.more-menu .nav-items")).toBeVisible();
+    expect(await overflowX(page)).toBeLessThanOrEqual(0);
+  }
+});

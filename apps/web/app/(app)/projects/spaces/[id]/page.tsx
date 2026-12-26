@@ -18,6 +18,7 @@ import {
 import { api } from "../../../../../lib/api";
 import { useI18n } from "../../../../../lib/i18n";
 import { can } from "../../../../../lib/resources";
+import { textOn } from "../../../../../lib/contrast";
 
 type Row = Project & { tasks: number; folderId: string | null };
 type Tab = "projects" | "docs" | "members";
@@ -131,7 +132,11 @@ function SpaceView({ id }: { id: string }) {
     <>
       <header className="toolbar">
         <h1 className="space-title">
-          <span className="space-dot big" style={{ background: space.color }} aria-hidden>
+          <span
+            className="space-dot big"
+            style={{ background: space.color, color: textOn(space.color) }}
+            aria-hidden
+          >
             {space.icon ?? space.name[0]?.toUpperCase()}
           </span>{" "}
           {space.name}

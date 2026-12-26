@@ -21,6 +21,7 @@
   --ok-soft: #e7f6ee;
   --warn: #8a5a00;
   --warn-soft: #fff4dc;
+  --orange: #c2410c;
   --hover: #eef2f7;
   --nav-bg: #ffffff;
   --focus: #2f6fdb;
@@ -61,6 +62,7 @@
   --ok-soft: #14301f;
   --warn: #f2b84b;
   --warn-soft: #33270f;
+  --orange: #ff9d66;
   --hover: #212a36;
   --nav-bg: #171d26;
   --focus: #8fb3ff;
@@ -95,6 +97,7 @@
     --ok-soft: #14301f;
     --warn: #f2b84b;
     --warn-soft: #33270f;
+    --orange: #ff9d66;
     --hover: #212a36;
     --nav-bg: #171d26;
     --focus: #8fb3ff;
@@ -386,7 +389,7 @@ button:disabled {
 .skip-link:focus {
   top: 8px;
 }
-@media (max-width: 1023px) {
+@media (max-width: 1180px) {
   .app {
     --content-pad: 16px;
     grid-template-columns: minmax(0, 1fr);
@@ -893,7 +896,7 @@ tr.detail td {
   content: "⚠ ";
 }
 .stars {
-  color: #9a6a00;
+  color: var(--warn);
   letter-spacing: 1px;
 }
 .inline-panel {
@@ -1056,7 +1059,7 @@ label.check {
   font-size: 17px;
   font-weight: 600;
 }
-@media (min-width: 1024px) {
+@media (min-width: 1181px) {
   .top-title {
     flex-shrink: 0;
     max-width: 50%;
@@ -1231,7 +1234,7 @@ label.check {
   background: var(--accent);
 }
 /* Tooltip nama aplikasi di kanan ikon (desktop). */
-@media (hover: hover) and (min-width: 1024px) {
+@media (hover: hover) and (min-width: 1181px) {
   .rail-btn[data-tip]:hover::after,
   .rail-btn[data-tip]:focus-visible::after,
   .rail-logo[data-tip]:hover::after {
@@ -1458,7 +1461,7 @@ label.check {
   display: none;
 }
 /* Mode ringkas (desktop): hanya rel; panel menu melayang saat sidebar disorot atau difokus. */
-@media (min-width: 1024px) {
+@media (min-width: 1181px) {
   .app {
     transition: grid-template-columns 0.18s ease;
   }
@@ -1494,7 +1497,7 @@ label.check {
     transition: none;
   }
 }
-@media (max-width: 1023px) {
+@media (max-width: 1180px) {
   .top-burger {
     display: inline-flex;
   }
@@ -2564,6 +2567,8 @@ img.record-avatar {
 }
 .notifications .notification {
   display: flex;
+  /* Daftar panjang digulir, bukan dimampatkan sampai bertumpuk. */
+  flex: none;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
@@ -3282,19 +3287,19 @@ button.stat-button {
 }
 
 /* Siklus kenaikan gaji: pemakaian anggaran. */
-.budget-bar {
+.raise-budget {
   align-self: stretch;
   height: 10px;
   border-radius: 999px;
   background: var(--border);
   overflow: hidden;
 }
-.budget-bar > span {
+.raise-budget > span {
   display: block;
   height: 100%;
   background: var(--accent);
 }
-.budget-bar > span.over {
+.raise-budget > span.over {
   background: var(--danger);
 }
 .total-row td {
@@ -4904,6 +4909,7 @@ button.bi-field.numeric span {
 }
 .bi-visual {
   position: absolute;
+  container-type: inline-size;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -5204,6 +5210,17 @@ button.bi-funnel-row:enabled {
 @media (hover: none) {
   .bi-visual-actions {
     opacity: 1;
+  }
+}
+/* Kartu sempit (KPI di tablet): judul boleh dua baris, tombolnya pindah ke pojok bawah. */
+@container (max-width: 240px) {
+  .bi-canvas:not(.editing) .bi-visual > header h3 {
+    white-space: normal;
+  }
+  .bi-canvas:not(.editing) .bi-visual-actions {
+    position: absolute;
+    right: 8px;
+    bottom: 6px;
   }
 }
 .bi-drill-path {
@@ -5550,7 +5567,8 @@ button.flow-stage.bottleneck {
   top: -11px;
   right: 8px;
   background: var(--danger);
-  color: #fff;
+  /* Putih di tema terang, gelap di tema gelap (merahnya terang). */
+  color: var(--card);
   font-size: 11px;
   font-weight: 600;
   border-radius: 999px;
@@ -5894,8 +5912,8 @@ button.kpi-value {
   cursor: pointer;
 }
 .more-menu > .nav-items {
-  left: 0;
-  right: auto;
+  left: auto;
+  right: 0;
 }
 .more-menu > summary::-webkit-details-marker {
   display: none;
@@ -6909,7 +6927,7 @@ input.num.inline {
   color: var(--muted);
 }
 .cal-cell.holiday .cal-day {
-  color: #dc2626;
+  color: var(--danger);
 }
 .cal-cell.today .cal-day {
   background: var(--accent);
@@ -7654,7 +7672,12 @@ input.num.inline {
 .avatars .avatar + .avatar {
   margin-left: -6px;
 }
-.avatar.more {
+.avatars .avatar,
+.task-workspace .avatar,
+.task-detail .avatar {
+  color: #fff !important;
+}
+.avatars .avatar.more {
   background: var(--hover);
   color: var(--fg) !important;
 }
@@ -7691,7 +7714,8 @@ input.num.inline {
   border-radius: 4px;
   font-size: 12px;
   line-height: 1.6;
-  color: var(--tag);
+  /* Warna pilihan pengguna dicampur warna teks tema agar terbaca di tema terang maupun gelap. */
+  color: color-mix(in srgb, var(--tag) 55%, var(--fg));
   background: color-mix(in srgb, var(--tag) 14%, transparent);
   white-space: nowrap;
 }
@@ -7734,7 +7758,7 @@ table.task-list .tags {
   font-weight: 600;
 }
 .prio-high {
-  color: #c2410c;
+  color: var(--orange);
 }
 .prio-low {
   color: var(--muted);
@@ -7861,6 +7885,8 @@ table.task-list.table .name-col {
   color: var(--muted);
 }
 .card-status {
+  --tag: var(--muted);
+  color: color-mix(in srgb, var(--tag) 55%, var(--fg));
   font-size: 11px;
   font-weight: 600;
 }
@@ -7915,7 +7941,7 @@ table.task-list.table .name-col {
   background: color-mix(in srgb, var(--hover) 60%, transparent);
 }
 .calendar-view .cal-day.outside .cal-num {
-  opacity: 0.5;
+  color: var(--muted);
 }
 .calendar-view .cal-day.drop {
   outline: 2px dashed var(--accent);
@@ -7986,7 +8012,7 @@ table.task-list.table .name-col {
 }
 .calendar-view .cal-chip.done {
   text-decoration: line-through;
-  opacity: 0.6;
+  opacity: 0.8;
 }
 .calendar-view .cal-chip.late {
   background: var(--danger-soft);
@@ -8155,7 +8181,7 @@ table.task-list.table .name-col {
   height: calc(var(--row) - 12px);
   border-radius: 5px;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-fg);
   display: flex;
   align-items: center;
   font-size: 11.5px;
@@ -8758,6 +8784,7 @@ table.task-list.table .name-col {
 .doc-prose pre {
   background: #1b2430;
   color: #e6eaf0;
+  border: 1px solid var(--border);
   padding: 12px;
   border-radius: var(--radius);
   overflow-x: auto;
@@ -8781,10 +8808,11 @@ table.task-list.table .name-col {
 .doc-prose a {
   color: var(--link);
 }
-.doc-prose mark {
+.doc-prose mark:not(.mention) {
   border-radius: 3px;
   padding: 0 2px;
-  color: inherit;
+  /* Sorotan selalu kuning muda, jadi teksnya selalu gelap (Tiptap menulis `color: inherit` di elemennya). */
+  color: #1b2430 !important;
 }
 .doc-prose .tableWrapper {
   overflow-x: auto;
@@ -9104,7 +9132,7 @@ table.task-list.table .name-col {
   border: none;
   border-radius: 999px;
   background: var(--ok);
-  color: #fff;
+  color: var(--card);
   font-size: 11px;
 }
 @media (max-width: 640px) {
@@ -9287,7 +9315,7 @@ table.task-list.table .name-col {
   border-radius: var(--radius);
   padding: 10px 12px;
 }
-.automation-action {
+.project-action {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -9295,23 +9323,25 @@ table.task-list.table .name-col {
   padding: 6px 0;
   border-bottom: 1px dashed var(--border);
 }
-.automation-action input[type="number"] {
+.project-action input[type="number"] {
   width: 70px;
 }
-.template-grid {
+.project-template-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 10px;
 }
-.template-card {
+.project-template {
   display: grid;
   gap: 4px;
   text-align: left;
   padding: 10px 12px;
+  align-content: start;
   min-height: 0;
   border-radius: var(--radius);
+  white-space: normal;
 }
-.template-card.selected {
+.project-template.selected {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
@@ -9397,7 +9427,7 @@ table.task-list.table .name-col {
   font-size: 13px;
   color: var(--label);
 }
-.color-pick {
+.space-color {
   width: 32px;
   min-height: 32px;
   padding: 0;
@@ -9641,10 +9671,26 @@ table.task-list.table .name-col {
   }
 }
 
-/* Tablet: ruang kotak cari dipakai untuk tulisannya, bukan petunjuk pintasan. */
-@media (max-width: 1023px) {
-  .top-search kbd {
+/* Tablet: ruang kotak cari dipakai untuk tulisannya, bukan petunjuk pintasan; nama halaman sudah ada di judulnya. */
+@media (max-width: 1180px) {
+  .top-search kbd,
+  .crumb-page {
     display: none;
+  }
+}
+/* Pemetaan akun di tablet: pilihan akun grup menyesuaikan sisa lebar. */
+@media (min-width: 641px) and (max-width: 1180px) {
+  table.no-stack.account-map td {
+    white-space: normal;
+  }
+  table.no-stack.account-map select {
+    max-width: 260px;
+  }
+}
+/* Empat kartu angka di tablet: 2 × 2, bukan tiga dan satu sendirian. */
+@media (min-width: 641px) and (max-width: 1023px) {
+  :is(.cards, .kpi-grid):has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .card strong {
@@ -9779,5 +9825,114 @@ table.task-list.table .name-col {
   }
   table.data-cards tr[data-total] > :is(td, th)::before {
     display: none;
+  }
+}
+
+/* ---- Baris dokumen di tablet: tabel yang tidak muat ditata bertingkat (kelas dipasang lib/use-card-tables.ts) ---- */
+@media (min-width: 641px) {
+  table.line-grid,
+  table.line-grid :is(tbody, tfoot) {
+    display: block;
+  }
+  table.line-grid thead {
+    /* Tetap dibaca pembaca layar, tidak tampil. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  table.line-grid :is(tbody, tfoot) > tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-auto-flow: dense;
+    align-items: start;
+    gap: 10px 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  table.line-grid > :last-child > tr:last-child {
+    border-bottom: none;
+  }
+  table.line-grid tbody tr:hover td {
+    background: transparent;
+  }
+  table.line-grid tr > :is(td, th) {
+    display: flex;
+    flex-flow: column nowrap;
+    grid-column: span 2;
+    gap: 4px;
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    white-space: normal;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  table.line-grid tr > :is(.num, :has(> input.num), :has(> input[type="checkbox"]:only-child)) {
+    grid-column: auto;
+  }
+  table.line-grid tr > :is(td, th)[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 400;
+  }
+  table.line-grid tr > :is(td, th):empty,
+  table.line-grid tr > td:has(> select:only-child:disabled option[value=""]:checked) {
+    display: none;
+  }
+  table.line-grid tr > [colspan] {
+    grid-column: 1 / -1;
+  }
+  table.line-grid td :is(select, textarea, input:not([type="checkbox"])) {
+    width: 100%;
+    max-width: none;
+  }
+  /* Tombol hapus di pojok kanan atas baris. */
+  table.line-grid tbody tr:has(> td[data-label=""] > button:only-child) {
+    padding-right: 68px;
+  }
+  table.line-grid tbody tr > td[data-label=""]:has(> button:only-child) {
+    position: absolute;
+    top: 26px;
+    right: 6px;
+  }
+  table.line-grid tbody tr > td[data-label=""]:has(> button + button) {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px 12px;
+  }
+  table.line-grid tr[data-total] {
+    display: flex;
+    justify-content: space-between;
+  }
+  table.line-grid tr[data-total] > :is(td, th)::before {
+    display: none;
+  }
+}
+/* Portal pelanggan: nama barang yang panjang turun baris agar kolom jumlahnya tidak terpotong. */
+.portal .table-wrap td:first-child:not(.num) {
+  min-width: 160px;
+  white-space: normal;
+}
+/* Timesheet mingguan di tablet: tujuh hari muat tanpa digeser. */
+@media (min-width: 641px) and (max-width: 1180px) {
+  .week-grid th {
+    white-space: normal;
+  }
+  .week-grid td:first-child select {
+    max-width: 160px;
+  }
+  .week-grid input.num {
+    width: 3.1em;
+  }
+}
+/* Dashboard BI di tablet dan ponsel: judul dan tombol satu baris penuh, pemilih periode di bawahnya. */
+@media (max-width: 1180px) {
+  .bi-dashboard > .toolbar.control-panel > .cp-left {
+    flex-basis: 100%;
   }
 }

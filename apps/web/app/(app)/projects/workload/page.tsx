@@ -8,6 +8,7 @@ import { useProjectTree } from "../../../../components/project/spaces-api";
 import { api, latest } from "../../../../lib/api";
 import { formatDate } from "../../../../lib/format";
 import { useI18n } from "../../../../lib/i18n";
+import { textOn } from "../../../../lib/contrast";
 
 interface Task {
   id: string;
@@ -189,7 +190,11 @@ export default function WorkloadPage() {
             {data.spaces.map((s) => (
               <li key={s.id}>
                 <Link href={`/projects/spaces/${s.id}`}>
-                  <span className="space-dot" style={{ background: s.color }} aria-hidden>
+                  <span
+                    className="space-dot"
+                    style={{ background: s.color, color: textOn(s.color) }}
+                    aria-hidden
+                  >
                     {s.icon ?? s.name[0]?.toUpperCase()}
                   </span>{" "}
                   <strong>{s.name}</strong>

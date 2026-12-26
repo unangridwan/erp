@@ -140,12 +140,11 @@ export default function ProjectStagesPage() {
               </select>
             </label>
             <label className="field">
-              <span>{l("Warna", "Color")}</span>
-              <select
-                value={form.color}
-                onChange={(e) => setForm({ ...form, color: e.target.value })}
-                style={{ color: form.color }}
-              >
+              <span>
+                {l("Warna", "Color")}{" "}
+                <span className="status-dot" style={{ background: form.color }} aria-hidden />
+              </span>
+              <select value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })}>
                 {PROJECT_COLORS.map((c) => (
                   <option key={c} value={c} style={{ color: c }}>
                     ● {c}
