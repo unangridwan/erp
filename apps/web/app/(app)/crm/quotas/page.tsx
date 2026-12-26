@@ -108,7 +108,7 @@ export default function QuotasPage() {
         <p className="muted">—</p>
       ) : (
         <div className="table-scroll">
-          <table>
+          <table className="no-stack">
             <thead>
               <tr>
                 <th>{title}</th>

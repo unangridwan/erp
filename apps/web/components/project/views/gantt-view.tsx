@@ -8,6 +8,7 @@ import { Avatars } from "./cells";
 import { groupLabel } from "./labels";
 import type { ViewProps } from "./list-view";
 import type { BoardTask } from "./types";
+import { textOn } from "../../../lib/contrast";
 
 const ROW = 34;
 type Drag = { id: string; mode: "move" | "start" | "end"; x: number; delta: number };
@@ -249,6 +250,7 @@ export function GanttView({ board, tasks, config, onOpen, update }: ViewProps) {
                           left: x(s.from),
                           width: (daysBetween(s.from, s.to) + 1) * dw,
                           background: stage?.color,
+                          color: textOn(stage?.color),
                         }}
                         onPointerDown={(e) => begin(e, t, "move")}
                         onPointerMove={moveDrag}

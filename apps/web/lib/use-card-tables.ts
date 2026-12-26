@@ -26,6 +26,13 @@ function nameControls(table: HTMLTableElement) {
   }
 }
 
+/** Lebar layar tablet: di atas ini tabel baris dokumen selalu tetap tabel. */
+const TABLET = "(min-width: 641px) and (max-width: 1180px)";
+
+/** Tabel baris dokumen, dan tabel lain yang barisnya bisa diisi; `no-stack` untuk yang lebih enak dibaca sebagai tabel. */
+const FORM_TABLES =
+  'table.data-cards:not(.line-grid, .no-stack):is(.lines, :has(tbody :is(select, textarea, input:not([type="checkbox"]))))';
+
 /** Wadah tabel yang bergulir ke samping. */
 const WRAPS = ".table-wrap, .table-scroll, .kanban";
 
@@ -51,6 +58,19 @@ export function useCardTables() {
     };
     const onScroll = (e: Event) => {
       if (e.target instanceof Element && e.target.matches(WRAPS)) hint(e.target);
+    };
+    // Tablet: tabel baris dokumen yang tidak muat ditata bertingkat (`line-grid`) agar isiannya tidak perlu digulir.
+    // Setelah ditata, lebarnya tidak lagi menunjukkan apakah tabel muat; dinilai ulang hanya saat ukuran layar berubah.
+    const stack = () => {
+      if (!window.matchMedia(TABLET).matches) return;
+      for (const table of el.querySelectorAll<HTMLTableElement>(FORM_TABLES)) {
+        const wrap = table.closest(WRAPS) ?? table.parentElement!;
+        if (table.scrollWidth > wrap.clientWidth + 4) table.classList.add("line-grid");
+      }
+    };
+    const onResize = () => {
+      for (const table of el.querySelectorAll("table.line-grid")) table.classList.remove("line-grid");
+      schedule();
     };
     const label = () => {
       frame = 0;
@@ -102,6 +122,7 @@ export function useCardTables() {
             }
           }
       }
+      stack();
       hintAll();
     };
     const schedule = () => {
@@ -111,10 +132,10 @@ export function useCardTables() {
     const observer = new MutationObserver(schedule);
     observer.observe(el, { childList: true, subtree: true });
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });
-    window.addEventListener("resize", schedule);
+    window.addEventListener("resize", onResize);
     return () => {
       document.removeEventListener("scroll", onScroll, { capture: true });
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", onResize);
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };

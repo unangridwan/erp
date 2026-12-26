@@ -77,7 +77,9 @@ export function Avatar({ person, size = 24 }: { person: Pick<Person, "id" | "nam
       style={{
         width: size,
         height: size,
-        background: `hsl(${hue(person.id)} 55% 42%)`,
+        // Cukup gelap agar inisial putih terbaca pada semua rona.
+        background: `hsl(${hue(person.id)} 55% 30%)`,
+        color: "#fff",
         fontSize: size * 0.42,
       }}
     >

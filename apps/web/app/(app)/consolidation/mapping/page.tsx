@@ -180,7 +180,7 @@ export default function ConsolidationMappingPage() {
       </div>
       {rows && (
         <div className="table-wrap">
-          <table>
+          <table className="no-stack account-map">
             <thead>
               <tr>
                 <th>{l("Akun perusahaan", "Company account")}</th>

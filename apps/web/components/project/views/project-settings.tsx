@@ -289,7 +289,7 @@ export function ProjectSettings({ projectId }: { projectId: string }) {
                     <span
                       key={o.id}
                       className="tag"
-                      style={{ background: o.color ? `${o.color}22` : undefined, color: o.color }}
+                      style={o.color ? { ["--tag" as string]: o.color } : undefined}
                     >
                       {o.label}
                     </span>

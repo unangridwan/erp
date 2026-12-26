@@ -379,7 +379,7 @@ function RuleForm({
       <fieldset>
         <legend>{l("Maka", "Then")}</legend>
         {r.actions.map((a, i) => (
-          <div key={i} className="automation-action">
+          <div key={i} className="project-action">
             <select
               aria-label={l("Aksi", "Action")}
               value={a.type}

@@ -8,6 +8,7 @@ import { useI18n } from "../../lib/i18n";
 import { toast } from "../feedback";
 import { errorText } from "../project/common";
 import { projectTreeChanged, useProjectTree, type TreeProject } from "../project/spaces-api";
+import { textOn } from "../../lib/contrast";
 
 const KEY = "erp.projectTree";
 const readOpen = (): Record<string, boolean> => {
@@ -122,7 +123,11 @@ export function ProjectTreeNav({ query }: { query: string }) {
                 className={`side-link tree-space-link${onSpace ? " active" : ""}`}
                 aria-current={onSpace ? "page" : undefined}
               >
-                <span className="space-dot" style={{ background: s.color }} aria-hidden>
+                <span
+                  className="space-dot"
+                  style={{ background: s.color, color: textOn(s.color) }}
+                  aria-hidden
+                >
                   {s.icon ?? s.name[0]?.toUpperCase()}
                 </span>
                 <span className="tree-name">{s.name}</span>

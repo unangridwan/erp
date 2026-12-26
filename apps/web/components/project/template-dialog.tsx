@@ -80,7 +80,7 @@ export function TemplateDialog({ open, onClose }: { open: boolean; onClose: () =
     <button
       key={key}
       type="button"
-      className={`template-card${selected ? " selected" : ""}`}
+      className={`project-template${selected ? " selected" : ""}`}
       aria-pressed={selected}
       onClick={onPick}
     >
@@ -102,7 +102,7 @@ export function TemplateDialog({ open, onClose }: { open: boolean; onClose: () =
       ) : (
         <form className="stack" onSubmit={submit}>
           <h3>{l("Template bawaan", "Built-in templates")}</h3>
-          <div className="template-grid">
+          <div className="project-template-grid">
             {data.builtin.map((t) =>
               card(
                 t.key,
@@ -120,7 +120,7 @@ export function TemplateDialog({ open, onClose }: { open: boolean; onClose: () =
           {data.projects.length > 0 && (
             <>
               <h3>{l("Template perusahaan", "Company templates")}</h3>
-              <div className="template-grid">
+              <div className="project-template-grid">
                 {data.projects.map((p) =>
                   card(
                     p.id,

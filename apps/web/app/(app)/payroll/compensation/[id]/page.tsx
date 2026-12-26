@@ -202,7 +202,7 @@ export default function CompensationCyclePage() {
             )}
           </dl>
           <div className="stack">
-            <div className="budget-bar" aria-label={l("Pemakaian anggaran", "Budget usage")}>
+            <div className="raise-budget" aria-label={l("Pemakaian anggaran", "Budget usage")}>
               <span className={c.budget.overBudget ? "over" : ""} style={{ width: `${usedPct}%` }} />
             </div>
             <p className={c.budget.overBudget ? "error" : "muted"}>
