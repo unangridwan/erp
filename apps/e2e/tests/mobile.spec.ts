@@ -90,3 +90,39 @@ test("ponsel: baris pesanan diisi sebagai kartu", async ({ page, tenant, problem
   await expect(table.getByLabel("Kuantitas")).toHaveCount(1);
   await expect(table.getByLabel("Kuantitas")).toHaveValue("2");
 });
+
+/** Matriks hak akses di ponsel: semua kotak centang terlihat dan bisa disentuh tanpa geser ke samping. */
+test("ponsel: hak akses peran dicentang dan disimpan", async ({ page, tenant, problems }) => {
+  void problems;
+  const role = await tenant.call<{ id: string }>("/roles", "POST", {
+    code: "gudang_hp",
+    name: "Gudang HP",
+    permissions: [],
+  });
+  await signIn(page, tenant);
+  await page.goto(`/settings/roles/${role.id}`);
+  const matrix = page.locator(".perm-matrix");
+  const accounting = matrix.locator("details", { has: page.getByText("Akuntansi", { exact: true }) }).first();
+  await accounting.getByText("Akuntansi", { exact: true }).tap();
+  const payment = accounting.locator("tr", { hasText: "Pembayaran" });
+  await expect(payment).toBeVisible();
+
+  const outside = await accounting.evaluate(
+    (d) =>
+      [...d.querySelectorAll("input")].filter((e) => {
+        const r = e.getBoundingClientRect();
+        return !r.width || r.left < 0 || r.right > window.innerWidth;
+      }).length,
+  );
+  expect(outside).toBe(0);
+  const wrap = await accounting.locator(".table-wrap").evaluate((w) => w.scrollWidth - w.clientWidth);
+  expect(wrap).toBeLessThanOrEqual(1);
+
+  // Tulisan di bawah kotak ikut bisa disentuh.
+  await payment.getByText("Kelola").tap();
+  await expect(payment.getByRole("checkbox", { name: "Akuntansi › Pembayaran › Kelola" })).toBeChecked();
+  await page.getByRole("button", { name: "Simpan", exact: true }).first().tap();
+  await expect
+    .poll(async () => (await tenant.call<{ permissions: string[] }>(`/roles/${role.id}`)).permissions)
+    .toEqual(["accounting.payments.manage"]);
+});
