@@ -9823,6 +9823,11 @@ table.task-list.table .name-col {
   table.data-cards tr[data-total] > td {
     text-align: left;
   }
+  /* Angka totalnya utuh; teks di depannya yang turun baris. */
+  table.data-cards tr[data-total] > .num {
+    flex: none;
+    white-space: nowrap;
+  }
   table.data-cards tr[data-total] > :is(td, th)::before {
     display: none;
   }
@@ -9914,9 +9919,11 @@ table.task-list.table .name-col {
   }
 }
 /* Portal pelanggan: nama barang yang panjang turun baris agar kolom jumlahnya tidak terpotong. */
-.portal .table-wrap td:first-child:not(.num) {
-  min-width: 160px;
-  white-space: normal;
+@media (min-width: 641px) {
+  .portal .table-wrap td:first-child:not(.num) {
+    min-width: 160px;
+    white-space: normal;
+  }
 }
 /* Timesheet mingguan di tablet: tujuh hari muat tanpa digeser. */
 @media (min-width: 641px) and (max-width: 1180px) {
@@ -10251,4 +10258,43 @@ td[style*="color-mix"] .link.drill {
 }
 table.doc-links td.wrap {
   min-width: 110px;
+}
+/* Portal pelanggan di ponsel. */
+.portal-more {
+  margin-top: 8px;
+}
+@media (max-width: 640px) {
+  .portal-header {
+    gap: 4px 12px;
+    font-size: 14px;
+  }
+  .portal-brand {
+    font-size: 16px;
+  }
+  /* Nama halaman sudah ada di judul isinya atau di tautan kepala portal. */
+  .portal-title {
+    display: none;
+  }
+  .portal-more {
+    width: 100%;
+  }
+  /* Subtotal, pajak, dan total menyatu di bawah kartu barang. */
+  .portal table.data-cards tr[data-total] {
+    margin: 0;
+    padding: 2px 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+  .portal table.data-cards tr[data-total]:last-child {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .portal table.data-cards td.wrap {
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .portal table.data-cards td.wrap::before {
+    display: none;
+  }
 }
