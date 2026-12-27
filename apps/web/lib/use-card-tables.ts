@@ -35,7 +35,7 @@ const FORM_TABLES =
 
 /** Di atas lebar ponsel tabel tetap tabel: yang tidak muat dirapatkan, dan kolom namanya diam saat digeser. */
 const WIDE = "(min-width: 641px)";
-const FITTABLE = "table.data-cards:not(.line-grid, .row-grid)";
+const FITTABLE = "table.data-cards:not(.line-grid, .row-grid, .task-rows)";
 
 /**
  * Tabel baca yang tetap tidak muat di tablet setelah dirapatkan: tiap baris ditata bertingkat dengan label. Tidak untuk
@@ -93,11 +93,14 @@ export function useCardTables() {
         if (!tooWide()) continue;
         table.classList.add("dense");
         if (!tooWide()) continue;
+        const tablet = window.matchMedia(TABLET).matches;
         const rows = table.matches(FORM_TABLES)
           ? "line-grid"
-          : table.matches(ROW_TABLES) && window.matchMedia(TABLET).matches && table.tBodies[0]?.rows.length
+          : table.matches(ROW_TABLES) && tablet && table.tBodies[0]?.rows.length
             ? "row-grid"
-            : null;
+            : tablet && table.matches(".task-list.list")
+              ? "task-rows"
+              : null;
         if (rows) {
           table.classList.remove("fit", "dense");
           table.classList.add(rows);
@@ -109,8 +112,8 @@ export function useCardTables() {
       }
     };
     const onResize = () => {
-      for (const table of el.querySelectorAll("table:is(.line-grid, .row-grid, .fit)"))
-        table.classList.remove("line-grid", "row-grid", "fit", "dense", "pin-1", "pin-2");
+      for (const table of el.querySelectorAll("table:is(.line-grid, .row-grid, .task-rows, .fit)"))
+        table.classList.remove("line-grid", "row-grid", "task-rows", "fit", "dense", "pin-1", "pin-2");
       schedule();
     };
     const label = () => {

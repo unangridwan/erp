@@ -250,11 +250,11 @@ export default function MyPortalPage() {
           </ul>
           <LeaveRequestForm types={types} colleagues={colleagues} onSaved={() => setVersion((v) => v + 1)} />
           <div className="table-wrap">
-            <table>
+            <table className="doc-links">
               <tbody>
                 {leaves?.requests.map((r) => (
                   <tr key={r.id}>
-                    <td>{r.leaveTypeName}</td>
+                    <td className="wrap">{r.leaveTypeName}</td>
                     <td>
                       {formatDate(r.dateFrom, locale)} – {formatDate(r.dateTo, locale)}
                     </td>

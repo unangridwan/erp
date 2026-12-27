@@ -1,3 +1,4 @@
+import { businessToday } from "./dates.js";
 import { salesSetup } from "./fixtures.js";
 import { expect, overflowX, signIn, test } from "./support.js";
 
@@ -144,4 +145,28 @@ test("laptop: baris jurnal muat di layar", async ({ page, tenant, problems }) =>
     ).length;
   });
   expect(overlaps).toBe(0);
+});
+
+/** Daftar tugas proyek: properti tugas turun ke baris kedua bila kolomnya tidak muat, dan tetap bisa diubah. */
+test("tablet: daftar tugas proyek tanpa digeser", async ({ page, tenant, problems }) => {
+  void problems;
+  await page.setViewportSize({ width: 700, height: 1000 });
+  const project = await tenant.call<{ id: string }>("/projects", "POST", { name: "Proyek Uji Tablet" });
+  const task = await tenant.call<{ id: string }>("/project-tasks", "POST", {
+    projectId: project.id,
+    name: "Pasang rak gudang benih dan pupuk di cabang timur",
+    dateDeadline: businessToday(),
+    tags: ["lapangan", "klien prioritas", "gudang timur"],
+  });
+  await signIn(page, tenant);
+  await page.goto(`/projects/${project.id}?tab=tasks`);
+  const row = page.locator(".task-row", { hasText: "Pasang rak gudang" });
+  await expect(row).toBeVisible();
+  const wrap = page.locator(".task-list-wrap");
+  await expect.poll(() => wrap.evaluate((w) => w.scrollWidth - w.clientWidth)).toBeLessThanOrEqual(0);
+  expect(await overflowX(page)).toBeLessThanOrEqual(0);
+  await row.getByLabel("Prioritas").selectOption("urgent");
+  await expect
+    .poll(async () => (await tenant.call<{ priority: string }>(`/project-tasks/${task.id}`)).priority)
+    .toBe("urgent");
 });
