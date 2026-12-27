@@ -108,7 +108,7 @@ export default function QuotasPage() {
         <p className="muted">—</p>
       ) : (
         <div className="table-scroll">
-          <table className="no-stack">
+          <table className="quota-table">
             <thead>
               <tr>
                 <th>{title}</th>
@@ -129,7 +129,6 @@ export default function QuotasPage() {
                       <NumberInput
                         className="num"
                         inputMode="decimal"
-                        style={{ width: 110 }}
                         aria-label={`${o.name} ${monthName(i)}`}
                         disabled={!editable}
                         value={values[key(kind, o.id, mo)] ?? ""}

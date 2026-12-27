@@ -89,3 +89,52 @@ test("tablet & ponsel: judul dashboard dan menu Lainnya tidak terpotong", async 
     expect(await overflowX(page)).toBeLessThanOrEqual(0);
   }
 });
+
+/** Daftar yang lebih lebar dari layar: kolom nama tetap terlihat saat tabel digeser. */
+test("tablet: kolom nama diam saat daftar digeser", async ({ page, tenant, problems }) => {
+  void problems;
+  await tenant.call("/leads", "POST", {
+    leadType: "lead",
+    name: "Calon pelanggan benih jagung wilayah timur",
+  });
+  await signIn(page, tenant);
+  await page.goto("/crm/leads");
+  const cell = page.locator("main table tbody td", { hasText: "Calon pelanggan benih" });
+  await expect(cell).toBeVisible();
+  await expect(page.locator("main table")).toHaveClass(/pin-/);
+  const wrap = page.locator("main .table-wrap");
+  await wrap.evaluate((w) => w.scrollTo({ left: 150 }));
+  expect(await wrap.evaluate((w) => w.scrollLeft)).toBeGreaterThan(50);
+  const left = (await wrap.boundingBox())!.x;
+  expect(Math.abs((await cell.boundingBox())!.x - left)).toBeLessThanOrEqual(2);
+});
+
+/** Laptop: baris jurnal muat tanpa digeser, dan isian tidak saling menimpa. */
+test("laptop: baris jurnal muat di layar", async ({ page, tenant, problems }) => {
+  void problems;
+  await tenant.call("/projects", "POST", { name: "Proyek Uji" });
+  await page.setViewportSize({ width: 1366, height: 860 });
+  await signIn(page, tenant);
+  await page.goto("/accounting/moves/new");
+  const table = page.locator("table.lines");
+  await expect(table.getByLabel("Proyek").first()).toBeVisible();
+  await expect
+    .poll(() => table.evaluate((t) => t.scrollWidth - t.parentElement!.clientWidth))
+    .toBeLessThanOrEqual(1);
+  const overlaps = await table.evaluate((t) => {
+    const boxes = [...t.querySelectorAll("tbody tr:first-child :is(input, select)")].map((e) =>
+      e.getBoundingClientRect(),
+    );
+    return boxes.filter((a, i) =>
+      boxes.some(
+        (b, j) =>
+          j > i &&
+          a.left < b.right - 1 &&
+          b.left < a.right - 1 &&
+          a.top < b.bottom - 1 &&
+          b.top < a.bottom - 1,
+      ),
+    ).length;
+  });
+  expect(overlaps).toBe(0);
+});

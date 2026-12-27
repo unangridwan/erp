@@ -9936,3 +9936,114 @@ table.task-list.table .name-col {
     flex-basis: 100%;
   }
 }
+/* Kuota per bulan: di tablet nama satu baris penuh, bulan ditata di bawahnya. */
+.quota-table input.num {
+  width: 110px;
+}
+table.quota-table.line-grid tr > td:first-child {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+table.quota-table.line-grid tr > td:first-child::before {
+  display: none;
+}
+/* ---- Tabel yang tidak muat (kelas dipasang lib/use-card-tables.ts): teks turun baris, lalu kolom nama diam ---- */
+@media (min-width: 641px) {
+  table.fit tr > :is(th, td) {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+  table.fit tr > th {
+    white-space: normal;
+  }
+  table.fit tbody tr > td:not(.num, .nowrap, .cell-short, .sel, :has(input, select)) {
+    min-width: 120px;
+    white-space: normal;
+  }
+  /* Nama berupa tombol yang turun baris tetap rata seperti selnya. */
+  table.fit tr > :is(th, td) :is(button, summary) {
+    text-align: inherit;
+  }
+  table.fit.task-list tr > .name-col {
+    min-width: 180px;
+  }
+  table.pin-1 tr > :nth-child(1):not([colspan]),
+  table.pin-2 tr > :nth-child(2):not([colspan]) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    max-width: 240px;
+    box-shadow: 1px 0 0 var(--border);
+  }
+  /* Kolom yang diam cukup lebar agar baris tidak menjadi tinggi. */
+  table.pin-1:not(.lines) tbody tr > td:nth-child(1):not(.cell-short, .num, [colspan]),
+  table.pin-2:not(.lines) tbody tr > td:nth-child(2):not(.cell-short, .num, [colspan]) {
+    min-width: 200px;
+  }
+  table.pin-1 tr > td:nth-child(1):not([colspan]),
+  table.pin-2 tr > td:nth-child(2):not([colspan]) {
+    background: var(--card);
+  }
+  table.pin-1 tbody tr:hover > td:nth-child(1):not([colspan]),
+  table.pin-2 tbody tr:hover > td:nth-child(2):not([colspan]) {
+    background: color-mix(in srgb, var(--hover) 55%, var(--card));
+  }
+  table.pin-1 tbody tr.selected > td:nth-child(1):not([colspan]),
+  table.pin-2 tbody tr.selected > td:nth-child(2):not([colspan]) {
+    background: color-mix(in srgb, var(--accent) 10%, var(--card));
+  }
+  table:is(.pin-1, .pin-2) thead th {
+    z-index: 2;
+  }
+  .perm-table td:first-child {
+    white-space: normal;
+  }
+}
+/* Dokumen dengan baris (faktur, jurnal, pesanan) di laptop: panel aktivitas pindah ke bawah agar kolomnya muat. */
+@media (max-width: 1599px) {
+  .form-layout:has(table.lines) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 641px) {
+  table.lines.fit tr > :is(th, td) {
+    padding-right: 6px;
+    padding-left: 6px;
+  }
+  table.lines.fit :is(select, input:not([type="checkbox"], .short)) {
+    min-width: 96px;
+  }
+  table.lines.fit input:is([type="text"], :not([type])):not(.num):not(.short) {
+    min-width: 130px;
+  }
+  /* Angka sampai miliaran tetap terbaca utuh. */
+  table.lines.fit input.num:not(.short) {
+    width: 126px;
+    min-width: 126px;
+  }
+  /* Akun dan proyek di satu sel bersusun, tidak menimpa kolom sebelahnya. */
+  table.lines td:has(> select + select) {
+    white-space: normal;
+  }
+  table.lines td > select + select {
+    margin-top: 4px;
+  }
+  .quota-table.fit input.num {
+    width: 96px;
+  }
+}
+/* Tab di dalam susunan vertikal digulir sendiri, tidak melebarkan halaman. */
+.stack > .tabs {
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  /* Nama aplikasi yang panjang di bilah atas diberi elipsis. */
+  .top-title > a {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  /* Tabel kecil dua–tiga kolom yang tidak menjadi kartu: teksnya turun baris. */
+  :is(.table-wrap, .table-scroll) > table:not([class]) td:not(.num, .nowrap) {
+    white-space: normal;
+  }
+}
