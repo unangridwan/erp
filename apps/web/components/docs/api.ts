@@ -1,7 +1,7 @@
 "use client";
 
 import type { DocNode } from "@erp/shared";
-import { api, ApiError, API_URL, session } from "../../lib/api";
+import { api, ApiError, API_URL, requestCompanyId, session } from "../../lib/api";
 
 export interface TreePage {
   id: string;
@@ -60,7 +60,7 @@ export async function uploadDocImage(pageId: string, file: File): Promise<{ id: 
     const headers: Record<string, string> = { "Content-Type": "application/octet-stream" };
     const token = session.token();
     if (token) headers.Authorization = `Bearer ${token}`;
-    const company = session.companyId();
+    const company = requestCompanyId();
     if (company) headers["X-Company-Id"] = company;
     return fetch(`${API_URL}/docs/pages/${pageId}/files?name=${encodeURIComponent(file.name)}`, {
       method: "POST",

@@ -1,4 +1,4 @@
-import { api, API_URL, ApiError, session } from "../../lib/api";
+import { api, API_URL, ApiError, requestCompanyId, session } from "../../lib/api";
 
 export const errorText = (e: unknown) =>
   e instanceof ApiError
@@ -85,7 +85,7 @@ export async function uploadFile(file: File): Promise<{ blobId: string; fileName
     const headers: Record<string, string> = { "Content-Type": "application/octet-stream" };
     const token = session.token();
     if (token) headers.Authorization = `Bearer ${token}`;
-    const company = session.companyId();
+    const company = requestCompanyId();
     if (company) headers["X-Company-Id"] = company;
     return fetch(`${API_URL}/dms/upload?name=${encodeURIComponent(file.name)}`, {
       method: "POST",
