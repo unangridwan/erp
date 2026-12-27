@@ -35,7 +35,13 @@ const FORM_TABLES =
 
 /** Di atas lebar ponsel tabel tetap tabel: yang tidak muat dirapatkan, dan kolom namanya diam saat digeser. */
 const WIDE = "(min-width: 641px)";
-const FITTABLE = "table.data-cards:not(.line-grid)";
+const FITTABLE = "table.data-cards:not(.line-grid, .row-grid)";
+
+/**
+ * Tabel baca yang tetap tidak muat di tablet setelah dirapatkan: tiap baris ditata bertingkat dengan label. Tidak untuk
+ * daftar tugas (barisnya diseret), beban kerja (matriks), dan kartu dashboard BI (ukurannya diatur pengguna).
+ */
+const ROW_TABLES = "table:not(.no-stack, .workload, .bi-visual-body table, .report-table)";
 
 /** Isi sel sependek ini (tanggal, kode, status) tidak dipecah menjadi dua baris saat tabel dirapatkan. */
 const SHORT = 14;
@@ -85,14 +91,26 @@ export function useCardTables() {
         if (!tooWide()) continue;
         table.classList.add("fit");
         if (!tooWide()) continue;
+        table.classList.add("dense");
+        if (!tooWide()) continue;
+        const rows = table.matches(FORM_TABLES)
+          ? "line-grid"
+          : table.matches(ROW_TABLES) && window.matchMedia(TABLET).matches && table.tBodies[0]?.rows.length
+            ? "row-grid"
+            : null;
+        if (rows) {
+          table.classList.remove("fit", "dense");
+          table.classList.add(rows);
+          continue;
+        }
         // Kolom centang di depan ikut bergeser; yang diam kolom sesudahnya.
         const first = table.tHead?.rows[table.tHead.rows.length - 1]?.cells[0];
         table.classList.add(first?.querySelector('input[type="checkbox"]') ? "pin-2" : "pin-1");
       }
     };
     const onResize = () => {
-      for (const table of el.querySelectorAll("table:is(.line-grid, .fit)"))
-        table.classList.remove("line-grid", "fit", "pin-1", "pin-2");
+      for (const table of el.querySelectorAll("table:is(.line-grid, .row-grid, .fit)"))
+        table.classList.remove("line-grid", "row-grid", "fit", "dense", "pin-1", "pin-2");
       schedule();
     };
     const label = () => {

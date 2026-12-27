@@ -245,7 +245,7 @@ export default function TicketPage() {
         <aside className="stack">
           <section className="panel">
             <h2>{l("Properti", "Properties")}</h2>
-            <fieldset className="stack" disabled={!editable || busy}>
+            <fieldset className="bare stack" disabled={!editable || busy}>
               <label className="field">
                 <span>{l("Prioritas", "Priority")}</span>
                 <select value={t.priority} onChange={(e) => patch({ priority: e.target.value })}>

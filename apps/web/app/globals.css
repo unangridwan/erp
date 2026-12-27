@@ -10047,3 +10047,130 @@ table.quota-table.line-grid tr > td:first-child::before {
     white-space: normal;
   }
 }
+
+/* ---- Tabel yang masih tidak muat setelah `fit`: lebih rapat, lalu di tablet tiap baris ditata bertingkat ---- */
+@media (min-width: 641px) {
+  table.fit.dense tr > :is(th, td) {
+    padding-right: 5px;
+    padding-left: 5px;
+    font-size: 13px;
+  }
+  table.fit.dense tbody tr > td:not(.num, .nowrap, .cell-short, .sel, :has(input, select)) {
+    min-width: 88px;
+    overflow-wrap: anywhere;
+  }
+  table.fit.dense
+    tbody
+    tr
+    > td:is(.card-title, :first-child):not(.num, .cell-short, .sel, .col-check, [colspan]) {
+    min-width: 130px;
+  }
+  table.row-grid,
+  table.row-grid :is(thead, tbody, tfoot) {
+    display: block;
+  }
+  table.row-grid tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+    align-items: start;
+    gap: 8px 12px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  table.row-grid > :last-child > tr:last-child {
+    border-bottom: none;
+  }
+  table.row-grid tr > :is(td, th) {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    white-space: normal;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  table.row-grid tr > :is(td, th)[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+  table.row-grid tbody td[data-label]:not([data-label=""]):empty::after {
+    content: "—";
+    color: var(--muted);
+  }
+  /* Nama baris: dua kolom, tanpa label. */
+  table.row-grid :is(tbody, tfoot) tr > :is(.card-title, :first-child:not(.col-check)) {
+    grid-column: span 2;
+  }
+  table.row-grid tbody tr > .card-title::before {
+    display: none !important;
+  }
+  table.row-grid :is(tbody, tfoot) tr > [colspan]:not([colspan="1"]) {
+    grid-column: 1 / -1;
+  }
+  /* Judul kolom: hanya yang bisa diurutkan tetap tampil, sebagai deretan tombol urut. */
+  table.row-grid thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+  }
+  table.row-grid thead:not(:has(.th-sort)),
+  table.row-grid thead th:not(:has(.th-sort, input)) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* Kotak pilih di tepi kiri baris. */
+  table.row-grid tbody tr:has(> .col-check) {
+    padding-left: 44px;
+  }
+  table.row-grid tbody tr > .col-check {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    width: auto;
+  }
+}
+/* Tabel rincian (label di kiri, tanpa judul kolom) di panel samping: teksnya turun baris. */
+aside > .panel table:not(:has(thead)) :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+aside > .panel table:not(:has(thead)) th {
+  width: 40%;
+}
+/* Tautan angka di sel berwarna memakai warna teks agar tetap kontras di atas skala warna. */
+td[style*="color-mix"] .link.drill {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.panel > .bare.stack + table {
+  margin-top: 12px;
+}
+/* Dokumen terkait di pesanan (faktur, pengiriman) di ponsel: tiap dokumen dua baris, tanpa digeser. */
+@media (max-width: 640px) {
+  table.doc-links,
+  table.doc-links tbody {
+    display: block;
+  }
+  table.doc-links tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  table.doc-links td {
+    padding: 2px 0;
+    border: none;
+  }
+}

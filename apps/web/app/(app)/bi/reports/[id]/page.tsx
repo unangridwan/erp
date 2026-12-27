@@ -773,7 +773,7 @@ export default function ReportEditorPage() {
               />
             )}
           <div className="table-wrap">
-            <table>
+            <table className="report-table">
               <thead>
                 <tr>
                   {result.columns.map((c) => (
@@ -988,7 +988,7 @@ function Schedules({
         <p className="muted">{l("Belum ada jadwal.", "No schedules yet.")}</p>
       ) : (
         <div className="table-wrap">
-          <table>
+          <table className="report-table">
             <thead>
               <tr>
                 <th>{l("Jadwal", "Schedule")}</th>
@@ -1058,7 +1058,7 @@ function Schedules({
       )}
       {log && (
         <div className="table-wrap">
-          <table>
+          <table className="report-table">
             <thead>
               <tr>
                 <th>{l("Waktu", "Time")}</th>

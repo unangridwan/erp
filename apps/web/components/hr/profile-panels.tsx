@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApprovalStatus, approvalCleared, type ApprovalInfo } from "../approval-status";
-import { api } from "../../lib/api";
+import { api, useDocCompany } from "../../lib/api";
 import { formatDate, money } from "../../lib/format";
 import { useI18n, type Text, L } from "../../lib/i18n";
 import { can } from "../../lib/resources";
@@ -824,7 +824,8 @@ export function MovementsPanel({ employeeId }: { employeeId?: string }) {
     reason: "",
   };
   const [form, setForm] = useState<typeof empty | null>(null);
-  const otherCompanies = me.companies.filter((c) => c.id !== me.activeCompanyId);
+  const docCompanyId = useDocCompany();
+  const otherCompanies = me.companies.filter((c) => c.id !== (docCompanyId ?? me.activeCompanyId));
   const companyName = (id: string | null | undefined) => me.companies.find((c) => c.id === id)?.name ?? null;
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);

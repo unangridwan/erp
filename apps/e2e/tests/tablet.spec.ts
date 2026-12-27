@@ -90,23 +90,30 @@ test("tablet & ponsel: judul dashboard dan menu Lainnya tidak terpotong", async 
   }
 });
 
-/** Daftar yang lebih lebar dari layar: kolom nama tetap terlihat saat tabel digeser. */
-test("tablet: kolom nama diam saat daftar digeser", async ({ page, tenant, problems }) => {
+/** Daftar yang lebih lebar dari layar: tiap baris ditata bertingkat, semua kolom terlihat dan tetap bisa diurutkan. */
+test("tablet: daftar lebar tampil tanpa digeser", async ({ page, tenant, problems }) => {
   void problems;
-  await tenant.call("/leads", "POST", {
-    leadType: "lead",
-    name: "Calon pelanggan benih jagung wilayah timur",
-  });
+  for (const name of ["Calon pelanggan benih jagung", "Agen pupuk wilayah timur"])
+    await tenant.call("/leads", "POST", {
+      leadType: "lead",
+      name,
+      email: `${name.split(" ")[0]}@example.com`,
+    });
   await signIn(page, tenant);
   await page.goto("/crm/leads");
-  const cell = page.locator("main table tbody td", { hasText: "Calon pelanggan benih" });
-  await expect(cell).toBeVisible();
-  await expect(page.locator("main table")).toHaveClass(/pin-/);
+  const table = page.locator("main table");
+  const rows = table.locator("tbody tr");
+  await expect(rows).toHaveCount(2);
+  await expect(table).toHaveClass(/row-grid/);
   const wrap = page.locator("main .table-wrap");
-  await wrap.evaluate((w) => w.scrollTo({ left: 150 }));
-  expect(await wrap.evaluate((w) => w.scrollLeft)).toBeGreaterThan(50);
-  const left = (await wrap.boundingBox())!.x;
-  expect(Math.abs((await cell.boundingBox())!.x - left)).toBeLessThanOrEqual(2);
+  expect(await wrap.evaluate((w) => w.scrollWidth - w.clientWidth)).toBeLessThanOrEqual(0);
+  expect(await overflowX(page)).toBeLessThanOrEqual(0);
+  await table.getByRole("button", { name: "Nama" }).tap();
+  await expect(rows.first()).toContainText("Agen pupuk");
+
+  // Laptop: kembali menjadi tabel biasa.
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await expect(table).not.toHaveClass(/row-grid/);
 });
 
 /** Laptop: baris jurnal muat tanpa digeser, dan isian tidak saling menimpa. */

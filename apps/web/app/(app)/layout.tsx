@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { CommandPalette } from "../../components/command-palette";
 import { MeContext } from "../../components/me-context";
 import { Navbar } from "../../components/navbar";
 import { Sidebar } from "../../components/nav/sidebar";
-import { api, ApiError, session, type Me } from "../../lib/api";
+import { api, ApiError, session, setMyCompanies, useDocCompany, type Me } from "../../lib/api";
 import { setErrorUser } from "../../lib/error-reporting";
 import { appForPath, countAppUse, rememberApp, rememberedApp, visibleApps } from "../../lib/apps";
 import { useI18n } from "../../lib/i18n";
@@ -42,6 +42,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [toggleCollapsed]);
   const [attempt, setAttempt] = useState(0);
+  const docCompanyId = useDocCompany();
   // Laci sidebar di layar sempit; tertutup setiap pindah halaman.
   const [drawer, setDrawer] = useState(false);
   useEffect(() => setDrawer(false), [pathname]);
@@ -75,6 +76,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       .then((data) => {
         if (done) return;
         session.setCompanyId(data.activeCompanyId);
+        setMyCompanies(data.companies.map((c) => c.id));
         setErrorUser(data);
         setMe(data);
         setOffline(false);
@@ -135,11 +137,39 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <CommandPalette me={me} />
           <main className="content" id="main">
             <SubscriptionBanner me={me} home={pathname === "/"} />
-            {children}
+            <DocCompanyBanner me={me} companyId={docCompanyId} />
+            {/* Dokumen perusahaan lain: halaman dimuat ulang sekali agar semua daftar pilihannya dari perusahaan itu. */}
+            <Fragment key={docCompanyId ?? ""}>{children}</Fragment>
           </main>
         </div>
       </div>
     </MeContext.Provider>
+  );
+}
+
+/** Dokumen yang dibuka milik perusahaan lain dari yang aktif. */
+function DocCompanyBanner({ me, companyId }: { me: Me; companyId: string | null }) {
+  const { l } = useI18n();
+  const name = (id: string) => me.companies.find((c) => c.id === id)?.name ?? "";
+  if (!companyId) return null;
+  return (
+    <div className="banner" role="status">
+      <span>
+        {l(
+          `Data ini milik ${name(companyId)}. Perusahaan aktif Anda ${name(me.activeCompanyId)}.`,
+          `This record belongs to ${name(companyId)}. Your active company is ${name(me.activeCompanyId)}.`,
+        )}
+      </span>
+      <button
+        type="button"
+        onClick={() => {
+          session.setCompanyId(companyId);
+          window.location.reload();
+        }}
+      >
+        {l(`Beralih ke ${name(companyId)}`, `Switch to ${name(companyId)}`)}
+      </button>
+    </div>
   );
 }
 

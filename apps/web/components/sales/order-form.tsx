@@ -985,7 +985,7 @@ export function OrderForm(props: { id: string; leadId?: string; partnerId?: stri
               <>
                 <h2>{l("Pengiriman", "Deliveries")}</h2>
                 <div className="table-scroll">
-                  <table>
+                  <table className="doc-links">
                     <tbody>
                       {order.pickings.map((p) => (
                         <tr key={p.id}>
@@ -1013,7 +1013,7 @@ export function OrderForm(props: { id: string; leadId?: string; partnerId?: stri
               <>
                 <h2>{l("Pembelian dropship", "Dropship purchases")}</h2>
                 <div className="table-scroll">
-                  <table>
+                  <table className="doc-links">
                     <tbody>
                       {order.dropshipOrders.map((po) => (
                         <tr key={po.id}>
@@ -1034,7 +1034,7 @@ export function OrderForm(props: { id: string; leadId?: string; partnerId?: stri
               <>
                 <h2>{l("Faktur", "Invoices")}</h2>
                 <div className="table-scroll">
-                  <table>
+                  <table className="doc-links">
                     <tbody>
                       {order.invoices.map((m) => (
                         <tr key={m.id}>

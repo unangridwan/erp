@@ -1,5 +1,7 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { setErrorUser } from "./error-reporting";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
@@ -61,6 +63,89 @@ export const session = {
   },
 };
 
+/**
+ * Dokumen yang sedang dibuka bisa milik perusahaan lain dari yang aktif (dari pencarian, notifikasi, atau tautan).
+ * Selama halamannya terbuka, permintaan API memakai perusahaan dokumen itu: daftar akun, pajak, departemen, dan aksi
+ * lanjutannya harus dari perusahaan yang sama. Perusahaan aktif tab lain tidak berubah.
+ */
+let openDoc: { recordId: string; companyId: string } | null = null;
+/** Dokumen yang tidak bisa dibuka dalam konteks perusahaannya (hak hanya ada di perusahaan aktif). */
+const keepActive = new Set<string>();
+let myCompanies = new Set<string>();
+const docListeners = new Set<() => void>();
+
+const setOpenDoc = (doc: typeof openDoc) => {
+  openDoc = doc;
+  docListeners.forEach((fn) => fn());
+};
+const docCompany = (pathname: string) =>
+  openDoc && pathname.includes(openDoc.recordId) ? openDoc.companyId : null;
+
+/** Perusahaan untuk header `X-Company-Id`: milik dokumen yang sedang dibuka, atau perusahaan aktif. */
+export const requestCompanyId = (): string | null =>
+  (typeof window === "undefined" ? null : docCompany(window.location.pathname)) ?? read(COMPANY_KEY);
+
+/** Perusahaan yang boleh dibuka pengguna (dari `/auth/me`). */
+export const setMyCompanies = (ids: string[]) => {
+  myCompanies = new Set(ids);
+};
+
+/** Perusahaan pemilik dokumen di halaman ini bila berbeda dari perusahaan aktif. */
+export function useDocCompany(): string | null {
+  const pathname = usePathname();
+  const doc = useSyncExternalStore(
+    (fn) => {
+      docListeners.add(fn);
+      return () => docListeners.delete(fn);
+    },
+    () => openDoc,
+    () => null,
+  );
+  return doc ? docCompany(pathname) : null;
+}
+
+/** Id dokumen bila `path` adalah detail dokumen halaman yang sedang dibuka (`/moves/<id>`; aset: `/assets/<id>/schedule`). */
+function pageRecord(path: string): string | null {
+  if (typeof window === "undefined") return null;
+  const id = path.match(/^\/(?!auth\/)[^?]*\/([0-9a-f]{8}-[0-9a-f-]{27})(?:\/schedule)?(?:\?|$)/)?.[1];
+  return id && window.location.pathname.includes(id) ? id : null;
+}
+
+function noteDocCompany(path: string, data: unknown) {
+  const recordId = pageRecord(path);
+  const companyId = (data as { companyId?: unknown } | null)?.companyId;
+  if (!recordId || keepActive.has(recordId) || typeof companyId !== "string") return;
+  if (companyId === requestCompanyId() || !myCompanies.has(companyId)) return;
+  setOpenDoc(companyId === read(COMPANY_KEY) ? null : { recordId, companyId });
+}
+
+/**
+ * Dokumen tidak ada di perusahaan aktif: cari di perusahaan lain milik pengguna (mis. dibuka dari notifikasi). Hak akses
+ * tetap diperiksa server untuk tiap perusahaan.
+ */
+const searched = new Map<string, Promise<string | null>>();
+function findDocCompany(path: string, recordId: string): Promise<string | null> {
+  const known = searched.get(recordId);
+  if (known) return known;
+  const others = [...myCompanies].filter((id) => id !== read(COMPANY_KEY)).slice(0, 20);
+  const result = Promise.all(
+    others.map((id) =>
+      rawFetch(path, "GET", undefined, id).then(
+        (res) => {
+          // Isinya tidak dipakai; tanpa ini permintaan dianggap masih berjalan.
+          void res.body?.cancel();
+          return res.ok ? id : null;
+        },
+        () => null,
+      ),
+    ),
+  ).then((found) => found.find((id) => id !== null) ?? null);
+  searched.set(recordId, result);
+  // Hanya untuk permintaan yang bersamaan; dibuka lagi nanti berarti dicari lagi.
+  void result.finally(() => searched.delete(recordId));
+  return result;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -72,7 +157,7 @@ export class ApiError extends Error {
   }
 }
 
-function rawFetch(path: string, method: string, body?: unknown): Promise<Response> {
+function rawFetch(path: string, method: string, body?: unknown, company?: string): Promise<Response> {
   // Pesan error API mengikuti bahasa tampilan.
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -80,7 +165,7 @@ function rawFetch(path: string, method: string, body?: unknown): Promise<Respons
   };
   const token = read(TOKEN_KEY);
   if (token) headers.Authorization = `Bearer ${token}`;
-  const companyId = read(COMPANY_KEY);
+  const companyId = company ?? (path.startsWith("/auth/") ? read(COMPANY_KEY) : requestCompanyId());
   if (companyId) headers["X-Company-Id"] = companyId;
   return fetch(`${API_URL}${path}`, {
     method,
@@ -250,7 +335,7 @@ export function latest<T>(key: string, request: Promise<T>): Promise<T> {
 export function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const method = init.method ?? "GET";
   if (method === "GET") return request<T>(path, init);
-  const key = method === "POST" ? `${read(COMPANY_KEY)} ${path} ${JSON.stringify(init.body) ?? ""}` : null;
+  const key = method === "POST" ? `${requestCompanyId()} ${path} ${JSON.stringify(init.body) ?? ""}` : null;
   return oncePerClick(key, () => request<T>(path, init));
 }
 
@@ -258,13 +343,27 @@ async function request<T>(path: string, init: { method?: string; body?: unknown 
   const res = await apiRaw(path, init);
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
+  const isRead = (init.method ?? "GET") === "GET";
   if (!res.ok) {
+    const recordId = isRead && (res.status === 403 || res.status === 404) ? pageRecord(path) : null;
+    if (recordId && recordId === openDoc?.recordId) {
+      // Dokumen hanya bisa dibuka lewat hak di perusahaan aktif: kembali ke perusahaan aktif untuk halaman ini.
+      keepActive.add(recordId);
+      setOpenDoc(null);
+    } else if (recordId && !keepActive.has(recordId)) {
+      const companyId = await findDocCompany(path, recordId);
+      if (companyId && pageRecord(path)) {
+        setOpenDoc({ recordId, companyId });
+        return request<T>(path, init);
+      }
+    }
     const errors = (data.errors ?? []) as { path: string; message: string }[];
     const fieldErrors = Object.fromEntries(errors.map((e) => [e.path, e.message]));
     const message =
       typeof data.message === "string" && data.message ? data.message : statusMessage(res.status);
     throw new ApiError(res.status, message, fieldErrors, data);
   }
+  if (isRead) noteDocCompany(path, data);
   return data as T;
 }
 

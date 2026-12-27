@@ -864,7 +864,7 @@ export function PurchaseForm({ id }: { id: string }) {
               <>
                 <h2>{l("Penerimaan barang", "Receipts")}</h2>
                 <div className="table-scroll">
-                  <table>
+                  <table className="doc-links">
                     <tbody>
                       {order.pickings.map((p) => (
                         <tr key={p.id}>
@@ -891,7 +891,7 @@ export function PurchaseForm({ id }: { id: string }) {
               <>
                 <h2>{l("Tagihan", "Bills")}</h2>
                 <div className="table-scroll">
-                  <table>
+                  <table className="doc-links">
                     <tbody>
                       {order.bills.map((m) => (
                         <tr key={m.id}>
