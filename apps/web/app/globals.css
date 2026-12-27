@@ -10174,3 +10174,81 @@ td[style*="color-mix"] .link.drill {
     border: none;
   }
 }
+/* Daftar tugas proyek di tablet: kolom dirapatkan; bila tetap tidak muat, properti tugas ada di baris kedua. */
+@media (min-width: 641px) and (max-width: 1180px) {
+  table.task-list.list.dense .name-col {
+    min-width: 150px;
+  }
+  table.task-list.list.dense .cell-date {
+    width: 122px;
+  }
+  table.task-list.list.dense .cell-select {
+    width: 104px;
+  }
+  table.task-list.list:is(.dense, .task-rows) .tags {
+    flex-wrap: wrap;
+  }
+  table.task-rows,
+  table.task-rows :is(thead, tbody) {
+    display: block;
+  }
+  table.task-rows tr {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 16px;
+    padding: 6px 12px 6px 40px;
+    border-bottom: 1px solid var(--border);
+  }
+  table.task-rows tr > :is(th, td) {
+    padding: 0;
+    border: none;
+  }
+  table.task-rows .sel {
+    position: absolute;
+    top: 8px;
+    left: 12px;
+  }
+  table.task-rows thead tr {
+    min-height: 34px;
+  }
+  /* Judul kolom tetap dibaca pembaca layar; yang tampil hanya kotak pilih semua dan "Tugas". */
+  table.task-rows thead th:not(.sel, .name-col) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  table.task-rows .name-col {
+    flex: 1 0 100%;
+    min-width: 0;
+  }
+  table.task-rows .group-row {
+    padding-left: 12px;
+  }
+  table.task-rows .add-row > td:empty {
+    display: none;
+  }
+  /* Angka (estimasi, jam tercatat) perlu nama kolomnya. */
+  table.task-rows .task-row > .num::before {
+    content: attr(data-label) ": ";
+    color: var(--muted);
+  }
+}
+/* Daftar pengajuan di ponsel: keterangan panjang satu baris penuh. */
+@media (max-width: 640px) {
+  table.doc-links td {
+    white-space: normal;
+  }
+  table.doc-links td.wrap {
+    flex-basis: 100%;
+  }
+  table.doc-links td:empty {
+    display: none;
+  }
+}
+table.doc-links td.wrap {
+  min-width: 110px;
+}

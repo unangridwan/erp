@@ -87,13 +87,13 @@ export function MyClaims() {
         <p className="muted">{l("Belum ada klaim.", "No claims yet.")}</p>
       ) : (
         <div className="table-scroll">
-          <table>
+          <table className="doc-links">
             <tbody>
               {claims.map((c) => (
                 <tr key={c.id}>
                   <td>{c.name}</td>
                   <td>{formatDate(c.date, locale)}</td>
-                  <td>{c.description}</td>
+                  <td className="wrap">{c.description}</td>
                   <td className="num">{money(c.total, locale)}</td>
                   <td>{tx(EXPENSE_STATE_LABEL[c.state]!)}</td>
                   <td>
@@ -199,7 +199,7 @@ export function MyOvertime() {
         </p>
       )}
       <div className="table-scroll">
-        <table>
+        <table className="doc-links">
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
@@ -207,7 +207,7 @@ export function MyOvertime() {
                 <td className="num">
                   {Number(r.hours)} {l("jam", "h")}
                 </td>
-                <td>{r.description}</td>
+                <td className="wrap">{r.description}</td>
                 <td>{tx(LEAVE_STATE_LABEL[r.state]!)}</td>
               </tr>
             ))}
@@ -373,12 +373,12 @@ export function MyChangeRequest() {
       {notice && <p className="notice">{notice}</p>}
       {rows.length > 0 && (
         <div className="table-scroll">
-          <table>
+          <table className="doc-links">
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td>{new Date(r.createdAt).toLocaleDateString()}</td>
-                  <td>
+                  <td className="wrap">
                     {Object.entries(r.changes)
                       .map(([k, v]) => `${label(k)}: ${v ?? "—"}`)
                       .join(" · ")}
@@ -495,8 +495,8 @@ export function MyChecklistTasks() {
                     }
                   />
                 </td>
-                <td>{r.name}</td>
-                <td className="muted">
+                <td className="wrap">{r.name}</td>
+                <td className="muted wrap">
                   {r.checklistName} · {r.employeeName}
                 </td>
                 <td>{formatDate(r.dueDate, locale)}</td>
@@ -532,7 +532,7 @@ export function MyAppraisals() {
     <section className="panel">
       <h2>{l("Penilaian kinerja", "Performance appraisals")}</h2>
       <div className="table-scroll">
-        <table>
+        <table className="doc-links">
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
@@ -718,7 +718,7 @@ export function MyApprovalRequests() {
         <p className="muted">{l("Belum ada permintaan.", "No requests yet.")}</p>
       ) : (
         <div className="table-scroll">
-          <table>
+          <table className="doc-links">
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
@@ -726,7 +726,7 @@ export function MyApprovalRequests() {
                     <Link href={`/hr/approval-requests/${r.id}`}>{r.number ?? l("(draft)", "(draft)")}</Link>
                   </td>
                   <td>{r.categoryName}</td>
-                  <td>{r.subject}</td>
+                  <td className="wrap">{r.subject}</td>
                   <td>{tx(REQUEST_STATE_LABEL[r.state]!)}</td>
                 </tr>
               ))}
