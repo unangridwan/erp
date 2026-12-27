@@ -33,6 +33,13 @@ const TABLET = "(min-width: 641px) and (max-width: 1180px)";
 const FORM_TABLES =
   'table.data-cards:not(.line-grid, .no-stack):is(.lines, :has(tbody :is(select, textarea, input:not([type="checkbox"]))))';
 
+/** Di atas lebar ponsel tabel tetap tabel: yang tidak muat dirapatkan, dan kolom namanya diam saat digeser. */
+const WIDE = "(min-width: 641px)";
+const FITTABLE = "table.data-cards:not(.line-grid)";
+
+/** Isi sel sependek ini (tanggal, kode, status) tidak dipecah menjadi dua baris saat tabel dirapatkan. */
+const SHORT = 14;
+
 /** Wadah tabel yang bergulir ke samping. */
 const WRAPS = ".table-wrap, .table-scroll, .kanban";
 
@@ -68,14 +75,31 @@ export function useCardTables() {
         if (table.scrollWidth > wrap.clientWidth + 4) table.classList.add("line-grid");
       }
     };
+    // Tabel lain yang tidak muat: teks turun baris (`fit`); bila masih lebar, kolom nama diam saat digeser (`pin-*`).
+    const fit = () => {
+      if (!window.matchMedia(WIDE).matches) return;
+      for (const table of el.querySelectorAll<HTMLTableElement>(FITTABLE)) {
+        if (table.matches(".pin-1, .pin-2")) continue;
+        const wrap = table.closest(WRAPS) ?? table.parentElement!;
+        const tooWide = () => table.scrollWidth > wrap.clientWidth + 4;
+        if (!tooWide()) continue;
+        table.classList.add("fit");
+        if (!tooWide()) continue;
+        // Kolom centang di depan ikut bergeser; yang diam kolom sesudahnya.
+        const first = table.tHead?.rows[table.tHead.rows.length - 1]?.cells[0];
+        table.classList.add(first?.querySelector('input[type="checkbox"]') ? "pin-2" : "pin-1");
+      }
+    };
     const onResize = () => {
-      for (const table of el.querySelectorAll("table.line-grid")) table.classList.remove("line-grid");
+      for (const table of el.querySelectorAll("table:is(.line-grid, .fit)"))
+        table.classList.remove("line-grid", "fit", "pin-1", "pin-2");
       schedule();
     };
     const label = () => {
       frame = 0;
       for (const table of el.querySelectorAll<HTMLTableElement>("table")) {
         nameControls(table);
+        sizes.observe(table);
         if (SKIP.some((c) => table.classList.contains(c))) continue;
         const headRow = table.tHead?.rows[table.tHead.rows.length - 1];
         if (!headRow) continue;
@@ -115,6 +139,7 @@ export function useCardTables() {
             for (const cell of row.cells) {
               const text = cell.colSpan > 1 || (summary && !nums.includes(cell)) ? "" : (headers[col] ?? "");
               cell.setAttribute("data-label", text);
+              cell.classList.toggle("cell-short", (cell.textContent ?? "").trim().length <= SHORT);
               if (!cell.hasAttribute("role")) cell.setAttribute("role", "cell");
               cell.classList.toggle("card-title", !titled && !!text && cell.colSpan === 1);
               if (text && cell.colSpan === 1) titled = true;
@@ -123,11 +148,14 @@ export function useCardTables() {
           }
       }
       stack();
+      fit();
       hintAll();
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(label);
     };
+    // Lebar tabel juga berubah tanpa perubahan isi, misalnya saat font selesai dimuat.
+    const sizes = new ResizeObserver(schedule);
     schedule();
     const observer = new MutationObserver(schedule);
     observer.observe(el, { childList: true, subtree: true });
@@ -137,6 +165,7 @@ export function useCardTables() {
       document.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("resize", onResize);
       observer.disconnect();
+      sizes.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
   }, []);

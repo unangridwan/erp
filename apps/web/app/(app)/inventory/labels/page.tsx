@@ -85,7 +85,7 @@ export default function BarcodeLabelsPage() {
               <tbody>
                 {shownProducts.slice(0, 200).map((p) => (
                   <tr key={p.id}>
-                    <td>
+                    <td className="wrap">
                       <label className="check">
                         <input
                           type="checkbox"
@@ -116,7 +116,7 @@ export default function BarcodeLabelsPage() {
                 )}
                 {shownLots.slice(0, 200).map((x) => (
                   <tr key={x.id}>
-                    <td>
+                    <td className="wrap">
                       <label className="check">
                         <input
                           type="checkbox"
@@ -126,7 +126,7 @@ export default function BarcodeLabelsPage() {
                         {x.name}
                       </label>
                     </td>
-                    <td>
+                    <td className="wrap">
                       <small className="muted">
                         {x.sku} {x.productName}
                       </small>
