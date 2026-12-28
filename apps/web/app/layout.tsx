@@ -4,7 +4,7 @@ import { ErrorReporting } from "../components/error-reporting";
 import { FeedbackHost } from "../components/feedback";
 import { ServiceWorkerRegister } from "../components/service-worker-register";
 import { I18nProvider } from "../lib/i18n";
-import { THEME_INIT_SCRIPT } from "../lib/theme";
+import { THEME_INIT_SCRIPT } from "../lib/theme-script";
 import "./globals.css";
 
 export const metadata: Metadata = {
