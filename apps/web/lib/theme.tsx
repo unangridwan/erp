@@ -2,15 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useI18n } from "./i18n";
+import { THEME_KEY as KEY } from "./theme-script";
 
 export type ThemeChoice = "light" | "dark" | "system";
-const KEY = "erp.theme";
-
-/**
- * Skrip kecil yang dijalankan di <head> sebelum halaman digambar, agar tema pilihan langsung berlaku tanpa kedip.
- * "system" (bawaan) tidak memasang atribut sehingga CSS mengikuti prefers-color-scheme.
- */
-export const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem("${KEY}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
 function read(): ThemeChoice {
   try {

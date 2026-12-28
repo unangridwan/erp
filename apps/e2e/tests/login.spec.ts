@@ -95,3 +95,14 @@ test("ganti kata sandi, lalu lupa kata sandi & tautan rusak", async ({ page, ten
   await page.getByRole("button", { name: "Simpan kata sandi" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Tautan tidak valid" })).toBeVisible();
 });
+
+/**
+ * Skrip tema di <head> harus dikirim sebagai teks. Bila berupa rujukan ke berkas JS ("$2"), <head> menunggu berkas itu
+ * saat hidrasi dan sesekali memicu galat React #418.
+ */
+test("skrip tema di <head> tidak menunggu berkas JS", async ({ request }) => {
+  const html = await (await request.get("/login")).text();
+  const sent = [...html.matchAll(/__html\\":\\"(.{0,12})/g)].map((m) => m[1]);
+  expect(sent.length).toBeGreaterThan(0);
+  for (const start of sent) expect(start).not.toMatch(/^\$/);
+});
