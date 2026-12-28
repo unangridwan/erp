@@ -43,6 +43,19 @@ interface Invoice {
   paymentState: string;
 }
 
+/** Banyaknya dokumen terbaru yang langsung tampil; yang masih perlu ditindaklanjuti selalu tampil. */
+const RECENT = 10;
+
+function ShowAll({ total, shown, onClick }: { total: number; shown: number; onClick: () => void }) {
+  const { l } = useI18n();
+  if (shown >= total) return null;
+  return (
+    <button type="button" className="portal-more" onClick={onClick}>
+      {l(`Tampilkan semua (${total})`, `Show all (${total})`)}
+    </button>
+  );
+}
+
 export default function PortalHome() {
   const router = useRouter();
   const { l, locale } = useI18n();
@@ -50,7 +63,13 @@ export default function PortalHome() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [projects, setProjects] = useState<PortalProject[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [allOrders, setAllOrders] = useState(false);
+  const [allInvoices, setAllInvoices] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const shownOrders = orders.filter((o, i) => allOrders || i < RECENT || o.state === "sent");
+  const shownInvoices = invoices.filter(
+    (x, i) => allInvoices || i < RECENT || Number(x.amountResidual) !== 0,
+  );
 
   useEffect(() => {
     if (!portalSession.token()) return router.replace("/portal/login");
@@ -125,7 +144,7 @@ export default function PortalHome() {
             </tr>
           </thead>
           <tbody>
-            {orders.map((o) => (
+            {shownOrders.map((o) => (
               <tr key={o.id}>
                 <td>
                   <Link href={`/portal/orders/${o.id}`}>{o.name}</Link>
@@ -154,6 +173,7 @@ export default function PortalHome() {
           </tbody>
         </table>
       </div>
+      <ShowAll total={orders.length} shown={shownOrders.length} onClick={() => setAllOrders(true)} />
       <h2>{l("Faktur", "Invoices")}</h2>
       <div className="table-wrap">
         <table>
@@ -168,7 +188,7 @@ export default function PortalHome() {
             </tr>
           </thead>
           <tbody>
-            {invoices.map((i) => (
+            {shownInvoices.map((i) => (
               <tr key={i.id}>
                 <td>
                   <Link href={`/portal/invoices/${i.id}`}>{i.name}</Link>
@@ -195,6 +215,7 @@ export default function PortalHome() {
           </tbody>
         </table>
       </div>
+      <ShowAll total={invoices.length} shown={shownInvoices.length} onClick={() => setAllInvoices(true)} />
     </main>
   );
 }

@@ -13,7 +13,7 @@ export function PortalHeader({ title }: { title?: string }) {
       <Link href="/portal" className="portal-brand">
         {l("Portal Pelanggan", "Customer Portal")}
       </Link>
-      {title && <span className="muted">{title}</span>}
+      {title && <span className="muted portal-title">{title}</span>}
       <Link href="/portal/tickets">{l("Tiket bantuan", "Support tickets")}</Link>
       <Link href="/portal/help">{l("Bantuan", "Help")}</Link>
       <button

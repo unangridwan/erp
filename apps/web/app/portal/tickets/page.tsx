@@ -119,7 +119,7 @@ export default function PortalTicketsPage() {
                   <td>
                     <Link href={`/portal/tickets/${t.id}`}>{t.number}</Link>
                   </td>
-                  <td>{t.subject}</td>
+                  <td className="wrap">{t.subject}</td>
                   <td>
                     <span className="badge">{l(...TICKET_STATUS_LABEL[t.status]!)}</span>
                   </td>
