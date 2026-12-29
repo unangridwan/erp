@@ -209,6 +209,10 @@ test("tablet: tabel dashboard BI dan beban kerja tampil tanpa digeser", async ({
     })
     .toBe(5);
 
+  // Laptop: tabel yang sama juga tidak digeser, begitu pula setelah jendela diubah ukurannya.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect.poll(slack).toBeLessThanOrEqual(0);
+
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto("/projects/workload");
   const table = page.locator("table.workload");
@@ -220,4 +224,37 @@ test("tablet: tabel dashboard BI dan beban kerja tampil tanpa digeser", async ({
     if (weeks === "12") await expect(table).toHaveClass(/row-grid/);
     else await expect(table).not.toHaveClass(/row-grid/);
   }
+});
+
+/** Laptop: beban kerja 12 minggu dan pratinjau laporan tampil tanpa digeser. */
+test("laptop: beban kerja panjang dan laporan baru tampil tanpa digeser", async ({
+  page,
+  tenant,
+  problems,
+}) => {
+  void problems;
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const employee = await tenant.call<{ id: string }>("/employees", "POST", {
+    employeeNo: "E-01",
+    name: "Sari Dewi",
+    joinDate: businessToday(),
+  });
+  const project = await tenant.call<{ id: string }>("/projects", "POST", { name: "Panen raya" });
+  await tenant.call(`/projects/${project.id}/members`, "PUT", { members: [{ employeeId: employee.id }] });
+  await signIn(page, tenant);
+
+  await page.goto("/projects/workload");
+  await page.getByLabel("Rentang").selectOption("12");
+  const table = page.locator("table.workload");
+  await expect(table.locator("tbody tr").first().locator("td")).toHaveCount(13);
+  await expect(table).toHaveClass(/row-grid/);
+  expect(await overflowX(page)).toBeLessThanOrEqual(0);
+
+  await page.goto("/bi/reports/new");
+  const preview = page.locator("table.report-table");
+  await expect(preview.locator("thead th")).toHaveCount(8);
+  const wrap = page.locator(".table-wrap", { has: preview });
+  await expect.poll(() => wrap.evaluate((w) => w.scrollWidth - w.clientWidth)).toBeLessThanOrEqual(0);
+  await page.getByRole("button", { name: "Tampilkan semua kolom" }).click();
+  expect(await preview.locator("thead th").count()).toBeGreaterThan(8);
 });

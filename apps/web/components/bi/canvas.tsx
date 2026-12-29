@@ -20,7 +20,7 @@ import {
   type RefObject,
 } from "react";
 import { useI18n } from "../../lib/i18n";
-import { TABLET } from "../../lib/use-card-tables";
+import { WIDE } from "../../lib/use-card-tables";
 
 const ROW = 44;
 const GAP = 12;
@@ -29,20 +29,21 @@ const STACK_BELOW = 640;
 
 /** Kelas yang dipasang `useCardTables` pada tabel yang tidak muat; `pin-*` berarti dirapatkan pun belum cukup. */
 const PINNED = "table:is(.pin-1, .pin-2)";
-const FIT_CLASSES = ["fit", "dense", "pin-1", "pin-2"];
+const FIT_CLASSES = ["fit", "dense", "snug", "pin-1", "pin-2"];
 const NONE: ReadonlySet<string> = new Set();
 
 /**
- * Tablet, mode lihat: visual tabel yang tidak muat di kotaknya dilebarkan satu baris penuh. Dinilai ulang hanya saat
- * lebar layar berubah, agar tata letak tidak bolak-balik.
+ * Mode lihat: visual tabel yang tidak muat di kotaknya dilebarkan satu baris penuh. Dinilai ulang hanya saat lebar
+ * layar berubah, agar tata letak tidak bolak-balik.
  */
-function useWideTables(ref: RefObject<HTMLDivElement | null>, active: boolean) {
+function useWideTables(ref: RefObject<HTMLDivElement | null>, active: boolean, width: number) {
   const [wide, setWide] = useState(NONE);
   useEffect(() => {
     const el = ref.current;
     if (!el || !active) return;
     const check = () => {
-      if (!window.matchMedia(TABLET).matches) return;
+      // Kotak visual masih memakai lebar kanvas yang lama: tunggu sampai ditata ulang.
+      if (!window.matchMedia(WIDE).matches || Math.abs(el.clientWidth - width) > 1) return;
       const ids = [...el.querySelectorAll(PINNED)].flatMap(
         (t) => t.closest<HTMLElement>("[data-visual]")?.dataset.visual ?? [],
       );
@@ -62,12 +63,16 @@ function useWideTables(ref: RefObject<HTMLDivElement | null>, active: boolean) {
       observer.disconnect();
       window.removeEventListener("resize", onResize);
     };
-  }, [ref, active]);
+  }, [ref, active, width]);
   // Kotaknya berubah lebar: tabelnya dinilai ulang dari awal, mungkin tidak perlu dirapatkan lagi.
   useLayoutEffect(() => {
     for (const id of wide)
       ref.current?.querySelector(`[data-visual="${CSS.escape(id)}"] table`)?.classList.remove(...FIT_CLASSES);
   }, [ref, wide]);
+  useLayoutEffect(() => {
+    if (!active) return;
+    for (const table of ref.current?.querySelectorAll("table") ?? []) table.classList.remove(...FIT_CLASSES);
+  }, [ref, active, width]);
   return active ? wide : NONE;
 }
 
@@ -117,7 +122,7 @@ export function Canvas({
   }, []);
 
   const stacked = width < STACK_BELOW;
-  const wide = useWideTables(ref, !editing && !stacked);
+  const wide = useWideTables(ref, !editing && !stacked, width);
   const colW = (width - GAP * (CANVAS_COLUMNS - 1)) / CANVAS_COLUMNS;
   const cellX = colW + GAP;
   const cellY = ROW + GAP;

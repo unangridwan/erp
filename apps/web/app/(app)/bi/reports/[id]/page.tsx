@@ -81,6 +81,8 @@ interface Delivery {
   manual: boolean;
 }
 
+/** Kolom yang tampil di pratinjau sebelum ada yang dipilih. */
+const PREVIEW_COLUMNS = 8;
 const EMPTY: Config = {
   columns: [],
   filters: {},
@@ -193,6 +195,12 @@ export default function ReportEditorPage() {
         ? e.message
         : String(e);
   const [drill, setDrill] = useState<DatasetDrillRequest | null>(null);
+  // Tanpa kolom terpilih, server mengirim semua kolom data: pratinjau cukup sebagian agar tetap terbaca.
+  const [allColumns, setAllColumns] = useState(false);
+  const shownColumns =
+    mode === "detail" && !config.columns.length && !allColumns
+      ? (result?.columns.slice(0, PREVIEW_COLUMNS) ?? [])
+      : (result?.columns ?? []);
   /** Klik kelompok (ringkasan) → baris data penyusunnya. */
   const drillRow = (r: Record<string, unknown>) => {
     const c = payload();
@@ -772,11 +780,22 @@ export default function ReportEditorPage() {
                 onSelect={mode === "summary" && config.groupBy.length ? drillRow : undefined}
               />
             )}
+          {shownColumns.length < result.columns.length && (
+            <p className="muted small">
+              {l(
+                `Belum ada kolom dipilih: tampil ${shownColumns.length} dari ${result.columns.length} kolom.`,
+                `No columns selected: showing ${shownColumns.length} of ${result.columns.length} columns.`,
+              )}{" "}
+              <button type="button" className="link" onClick={() => setAllColumns(true)}>
+                {l("Tampilkan semua kolom", "Show all columns")}
+              </button>
+            </p>
+          )}
           <div className="table-wrap">
-            <table className="report-table" key={result.columns.map((c) => c.key).join()}>
+            <table className="report-table" key={shownColumns.map((c) => c.key).join()}>
               <thead>
                 <tr>
-                  {result.columns.map((c) => (
+                  {shownColumns.map((c) => (
                     <th key={c.key} className={c.numeric ? "num" : ""}>
                       {c.header}
                     </th>
@@ -789,7 +808,7 @@ export default function ReportEditorPage() {
                   const groups = mode === "summary" && config.groupBy.length > 0;
                   return (
                     <tr key={i}>
-                      {result.columns.map((c, j) => (
+                      {shownColumns.map((c, j) => (
                         <td key={c.key} className={c.numeric ? "num" : ""}>
                           {groups && c.numeric ? (
                             <button type="button" className="link drill" onClick={() => drillRow(r)}>
@@ -809,7 +828,7 @@ export default function ReportEditorPage() {
               {Object.keys(result.totals).length > 0 && (
                 <tfoot>
                   <tr>
-                    {result.columns.map((c, i) => (
+                    {shownColumns.map((c, i) => (
                       <th key={c.key} className={c.numeric ? "num" : ""}>
                         {c.key in result.totals ? fmt(result.totals[c.key], true) : i === 0 ? "Total" : ""}
                       </th>

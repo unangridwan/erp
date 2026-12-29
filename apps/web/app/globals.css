@@ -756,6 +756,20 @@ table.lines input.short {
   color: var(--fg);
   text-decoration: none;
 }
+/* Laptop: semua tab terlihat tanpa digeser; yang tidak muat turun ke baris berikutnya. */
+@media (min-width: 1181px) {
+  .tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+@media (min-width: 1181px) and (max-width: 1599px) {
+  .tabs > button,
+  .tabs > a {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+}
 .tabs > button.active,
 .tabs > a.active {
   background: none;
@@ -10062,10 +10076,10 @@ table.quota-table.line-grid tr > td:first-child::before {
     flex: 0 1 auto;
     min-width: 0;
   }
-  /* Tabel kecil dua–tiga kolom yang tidak menjadi kartu: teksnya turun baris. */
-  :is(.table-wrap, .table-scroll) > table:not([class]) td:not(.num, .nowrap) {
-    white-space: normal;
-  }
+}
+/* Tabel kecil atau tanpa judul kolom, yang tidak menjadi kartu: teksnya turun baris. */
+:is(.table-wrap, .table-scroll) > table:not([class]) td:not(.num, .nowrap) {
+  white-space: normal;
 }
 
 /* ---- Tabel yang masih tidak muat setelah `fit`: lebih rapat, lalu di tablet tiap baris ditata bertingkat ---- */
@@ -10084,6 +10098,21 @@ table.quota-table.line-grid tr > td:first-child::before {
     tr
     > td:is(.card-title, :first-child):not(.num, .cell-short, .sel, .col-check, [colspan]) {
     min-width: 130px;
+  }
+  /* Laptop: satu tingkat lebih rapat sebelum barisnya ditata bertingkat. */
+  table.fit.dense.snug tr > :is(th, td) {
+    padding-right: 4px;
+    padding-left: 4px;
+    font-size: 12px;
+  }
+  table.fit.dense.snug tbody tr > td:not(.num, .nowrap, .cell-short, .sel, :has(input, select)) {
+    min-width: 72px;
+  }
+  table.fit.dense.snug
+    tbody
+    tr
+    > td:is(.card-title, :first-child):not(.num, .cell-short, .sel, .col-check, [colspan]) {
+    min-width: 104px;
   }
   table.row-grid,
   table.row-grid :is(thead, tbody, tfoot) {
