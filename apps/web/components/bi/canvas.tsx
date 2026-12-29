@@ -1,13 +1,75 @@
 "use client";
 
-import { canvasRows, CANVAS_COLUMNS, moveItem, resizeItem, type BiLayout, type BiVisual } from "@erp/shared";
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import {
+  canvasRows,
+  CANVAS_COLUMNS,
+  moveItem,
+  resizeItem,
+  widenItems,
+  type BiLayout,
+  type BiVisual,
+} from "@erp/shared";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useI18n } from "../../lib/i18n";
+import { TABLET } from "../../lib/use-card-tables";
 
 const ROW = 44;
 const GAP = 12;
 /** Di bawah lebar ini kanvas ditumpuk satu kolom (ponsel). */
 const STACK_BELOW = 640;
+
+/** Kelas yang dipasang `useCardTables` pada tabel yang tidak muat; `pin-*` berarti dirapatkan pun belum cukup. */
+const PINNED = "table:is(.pin-1, .pin-2)";
+const FIT_CLASSES = ["fit", "dense", "pin-1", "pin-2"];
+const NONE: ReadonlySet<string> = new Set();
+
+/**
+ * Tablet, mode lihat: visual tabel yang tidak muat di kotaknya dilebarkan satu baris penuh. Dinilai ulang hanya saat
+ * lebar layar berubah, agar tata letak tidak bolak-balik.
+ */
+function useWideTables(ref: RefObject<HTMLDivElement | null>, active: boolean) {
+  const [wide, setWide] = useState(NONE);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !active) return;
+    const check = () => {
+      if (!window.matchMedia(TABLET).matches) return;
+      const ids = [...el.querySelectorAll(PINNED)].flatMap(
+        (t) => t.closest<HTMLElement>("[data-visual]")?.dataset.visual ?? [],
+      );
+      setWide((w) => (ids.every((id) => w.has(id)) ? w : new Set([...w, ...ids])));
+    };
+    let screen = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === screen) return;
+      screen = window.innerWidth;
+      setWide(NONE);
+    };
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(el, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    window.addEventListener("resize", onResize);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, [ref, active]);
+  // Kotaknya berubah lebar: tabelnya dinilai ulang dari awal, mungkin tidak perlu dirapatkan lagi.
+  useLayoutEffect(() => {
+    for (const id of wide)
+      ref.current?.querySelector(`[data-visual="${CSS.escape(id)}"] table`)?.classList.remove(...FIT_CLASSES);
+  }, [ref, wide]);
+  return active ? wide : NONE;
+}
 
 interface Drag {
   id: string;
@@ -55,13 +117,14 @@ export function Canvas({
   }, []);
 
   const stacked = width < STACK_BELOW;
+  const wide = useWideTables(ref, !editing && !stacked);
   const colW = (width - GAP * (CANVAS_COLUMNS - 1)) / CANVAS_COLUMNS;
   const cellX = colW + GAP;
   const cellY = ROW + GAP;
 
   // Tata letak pratinjau selama menyeret (visual lain menyesuaikan).
   const preview = (() => {
-    if (!drag) return visuals;
+    if (!drag) return widenItems(visuals, wide);
     const dCol = Math.round(drag.dx / cellX);
     const dRow = Math.round(drag.dy / cellY);
     return drag.mode === "move"

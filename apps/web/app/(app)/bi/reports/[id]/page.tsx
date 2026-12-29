@@ -773,7 +773,7 @@ export default function ReportEditorPage() {
               />
             )}
           <div className="table-wrap">
-            <table className="report-table">
+            <table className="report-table" key={result.columns.map((c) => c.key).join()}>
               <thead>
                 <tr>
                   {result.columns.map((c) => (

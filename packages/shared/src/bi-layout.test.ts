@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canvasRows, collides, compact, moveItem, placeNew, resizeItem } from "./bi-layout.js";
+import { canvasRows, collides, compact, moveItem, placeNew, resizeItem, widenItems } from "./bi-layout.js";
 
 const item = (id: string, x: number, y: number, w: number, h: number) => ({ id, layout: { x, y, w, h } });
 const pos = (items: { id: string; layout: { x: number; y: number; w: number; h: number } }[]) =>
@@ -27,6 +27,30 @@ describe("tata letak kanvas", () => {
     const items = [item("a", 0, 0, 6, 3), item("b", 0, 3, 6, 3)];
     expect(pos(resizeItem(items, "a", 20, 5))).toEqual({ a: [0, 0, 12, 5], b: [0, 5, 6, 3] });
     expect(pos(resizeItem([item("a", 8, 0, 4, 3)], "a", 10, 0))).toEqual({ a: [8, 0, 4, 1] });
+  });
+
+  it("tabel yang tidak muat dilebarkan; tetangganya mengisi tempat kosong", () => {
+    // b di kanan a: b turun satu baris penuh, a melebar, c ikut turun.
+    const items = [
+      item("a", 0, 0, 6, 8),
+      item("b", 6, 0, 6, 8),
+      item("c", 0, 8, 6, 3),
+      item("d", 6, 8, 6, 3),
+    ];
+    expect(pos(widenItems(items, new Set(["b"])))).toEqual({
+      a: [0, 0, 12, 8],
+      b: [0, 8, 12, 8],
+      c: [0, 16, 6, 3],
+      d: [6, 16, 6, 3],
+    });
+    // b di kiri: a yang di kanan turun dan melebar ke kiri.
+    expect(pos(widenItems([item("b", 0, 0, 6, 4), item("a", 6, 0, 6, 4)], new Set(["b"])))).toEqual({
+      b: [0, 0, 12, 4],
+      a: [0, 4, 12, 4],
+    });
+    // Tidak ada yang perlu dilebarkan: tata letak persis seperti tersimpan.
+    expect(widenItems(items, new Set())).toBe(items);
+    expect(widenItems(items, new Set(["lain"]))).toBe(items);
   });
 
   it("visual baru mengisi celah pertama yang muat", () => {

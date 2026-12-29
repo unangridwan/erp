@@ -170,3 +170,54 @@ test("tablet: daftar tugas proyek tanpa digeser", async ({ page, tenant, problem
     .poll(async () => (await tenant.call<{ priority: string }>(`/project-tasks/${task.id}`)).priority)
     .toBe("urgent");
 });
+
+/** Dashboard BI: tabel yang tidak muat di kotaknya melebar satu baris penuh, tanpa mengubah tata letak tersimpan. */
+test("tablet: tabel dashboard BI dan beban kerja tampil tanpa digeser", async ({
+  page,
+  tenant,
+  problems,
+}) => {
+  void problems;
+  const s = await salesSetup(tenant);
+  const order = await tenant.call<{ id: string }>("/sale-orders", "POST", {
+    partnerId: s.customer,
+    dateOrder: s.today,
+    lines: [{ productId: s.product, quantity: "2400000000" }],
+  });
+  await tenant.call(`/sale-orders/${order.id}/confirm`, "POST", {});
+  const employee = await tenant.call<{ id: string }>("/employees", "POST", {
+    employeeNo: "E-01",
+    name: "Sari Dewi",
+    joinDate: s.today,
+  });
+  const project = await tenant.call<{ id: string }>("/projects", "POST", { name: "Panen raya" });
+  await tenant.call(`/projects/${project.id}/members`, "PUT", { members: [{ employeeId: employee.id }] });
+
+  await signIn(page, tenant);
+  await page.goto("/bi/dashboards/sales");
+  const visual = page.locator(".bi-visual", { hasText: "Kontribusi pelanggan" });
+  await expect(visual.locator("tfoot")).toContainText("100%");
+  const slack = () => visual.locator(".bi-table").evaluate((w) => w.scrollWidth - w.clientWidth);
+  await expect.poll(slack).toBeLessThanOrEqual(0);
+  await expect.poll(async () => (await visual.boundingBox())!.width).toBeGreaterThan(600);
+  // Layar lebar: kembali setengah baris seperti yang disusun.
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await expect
+    .poll(async () => {
+      const canvas = (await page.locator(".bi-canvas").boundingBox())!.width;
+      return Math.round(((await visual.boundingBox())!.width / canvas) * 10);
+    })
+    .toBe(5);
+
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/projects/workload");
+  const table = page.locator("table.workload");
+  const wrap = page.locator(".table-scroll", { has: table });
+  for (const weeks of ["12", "4"]) {
+    await page.getByLabel("Rentang").selectOption(weeks);
+    await expect(table.locator("tbody tr").first().locator("td")).toHaveCount(Number(weeks) + 1);
+    await expect.poll(() => wrap.evaluate((w) => w.scrollWidth - w.clientWidth)).toBeLessThanOrEqual(0);
+    if (weeks === "12") await expect(table).toHaveClass(/row-grid/);
+    else await expect(table).not.toHaveClass(/row-grid/);
+  }
+});

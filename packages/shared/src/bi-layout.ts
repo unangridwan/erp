@@ -93,3 +93,35 @@ export function placeNew(items: LayoutItem[], w: number, h: number): BiLayout {
 /** Tinggi kanvas dalam baris grid. */
 export const canvasRows = (items: LayoutItem[]) =>
   items.reduce((m, i) => Math.max(m, i.layout.y + i.layout.h), 0);
+
+/**
+ * Lebarkan visual tertentu menjadi satu baris penuh (tabel yang tidak muat di tablet; hanya untuk tampilan, tata letak
+ * tersimpan tidak berubah). Visual lain turun bila tertimpa, dan yang tadinya bersebelahan mengisi tempat kosongnya.
+ */
+export function widenItems<T extends LayoutItem>(items: T[], ids: ReadonlySet<string>): T[] {
+  if (!items.some((i) => ids.has(i.id) && i.layout.w < CANVAS_COLUMNS)) return items;
+  const placed: BiLayout[] = [];
+  const out = new Map<string, BiLayout>();
+  for (const item of [...items].sort(byPosition)) {
+    const l = { ...item.layout, ...(ids.has(item.id) ? { x: 0, w: CANVAS_COLUMNS } : {}) };
+    while (placed.some((p) => collides(l, p))) l.y++;
+    placed.push(l);
+    out.set(item.id, l);
+  }
+  const moved = compact(items.map((i) => ({ ...i, layout: out.get(i.id)! })));
+  const beside = (i: T) =>
+    items.some(
+      (o) =>
+        o.id !== i.id && ids.has(o.id) && collides({ ...o.layout, x: 0, w: 1 }, { ...i.layout, x: 0, w: 1 }),
+    );
+  for (const [n, item] of items.entries()) {
+    if (ids.has(item.id) || !beside(item)) continue;
+    const others = moved.filter((o) => o.id !== item.id).map((o) => o.layout);
+    const free = (l: BiLayout) => !others.some((o) => collides(l, o));
+    let l = moved[n]!.layout;
+    while (l.x + l.w < CANVAS_COLUMNS && free({ ...l, w: l.w + 1 })) l = { ...l, w: l.w + 1 };
+    while (l.x > 0 && free({ ...l, x: l.x - 1, w: l.w + 1 })) l = { ...l, x: l.x - 1, w: l.w + 1 };
+    moved[n] = { ...moved[n]!, layout: l };
+  }
+  return moved;
+}
