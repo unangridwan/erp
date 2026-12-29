@@ -4920,13 +4920,15 @@ button.bi-field.numeric span {
   gap: 6px;
   min-width: 0;
   overflow: hidden;
+}
+.bi-canvas.editing .bi-visual {
   transition:
     left 0.15s,
     top 0.15s,
     width 0.15s,
     height 0.15s;
 }
-.bi-visual.dragging {
+.bi-canvas.editing .bi-visual.dragging {
   transition: none;
   z-index: 3;
   opacity: 0.85;
@@ -5069,6 +5071,14 @@ button.bi-expand {
 .bi-table tbody td:first-child {
   white-space: normal;
   min-width: 120px;
+}
+/* Tabel dua kolom (tidak dinilai `useCardTables`): judul dan nama turun baris bila kotaknya sempit. */
+.bi-table > table:not(.data-cards) th {
+  white-space: normal;
+}
+.bi-table > table:not(.data-cards) tbody td:first-child {
+  min-width: 90px;
+  overflow-wrap: anywhere;
 }
 .bi-table tfoot td {
   font-weight: 600;
@@ -9565,6 +9575,9 @@ table.task-list.table .name-col {
 .workload thead th {
   white-space: nowrap;
 }
+.workload tbody tr:last-child > th {
+  border-bottom: none;
+}
 .workload tr.drop > * {
   background: var(--accent-soft);
 }
@@ -10142,6 +10155,34 @@ table.quota-table.line-grid tr > td:first-child::before {
     top: 10px;
     left: 12px;
     width: auto;
+  }
+}
+/* Beban kerja: kotak minggu mengecil dulu; rentang panjang ditata per beberapa minggu di bawah nama orangnya. */
+@media (min-width: 641px) {
+  .workload.fit.dense tbody tr > td {
+    min-width: 0 !important;
+  }
+  .workload.fit.dense thead th {
+    white-space: normal;
+  }
+  .workload.fit.dense .load-cell {
+    min-width: 82px;
+    padding: 8px 6px;
+  }
+  .workload.row-grid tbody tr {
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  }
+  .workload.row-grid tbody tr > th[scope="row"] {
+    position: static;
+    grid-column: 1 / -1;
+  }
+  .workload.row-grid tbody tr > th[scope="row"] small {
+    display: inline;
+    margin-left: 8px;
+  }
+  .workload.row-grid .load-cell {
+    min-width: 0;
+    margin-top: 2px;
   }
 }
 /* Tabel rincian (label di kiri, tanpa judul kolom) di panel samping: teksnya turun baris. */

@@ -220,6 +220,37 @@ describe("mesin visual", () => {
     expect(between.rowCount).toBe(4);
   });
 
+  it("baris total mengikuti cara tampil ukurannya", () => {
+    const table = runVisual(
+      rows,
+      cols,
+      v({
+        type: "table",
+        axis: [{ column: "region" }],
+        values: [
+          sum("amount", "nilai"),
+          sum("amount", "porsi", { showAs: "pct_total" }),
+          sum("amount", "jalan", { showAs: "running_total" }),
+          sum("amount", "selisih", { showAs: "diff_prev" }),
+        ],
+      }),
+    );
+    expect(table.totals).toEqual({ nilai: 1200, porsi: 100, jalan: 1200, selisih: null });
+
+    const m = runVisual(
+      rows,
+      cols,
+      v({
+        type: "matrix",
+        axis: [{ column: "region" }],
+        legend: { column: "product" },
+        values: [sum("amount", "porsi", { showAs: "pct_total" })],
+      }),
+    );
+    expect(m.totals).toEqual({ porsi: 100 });
+    expect(m.matrix!.columnTotals).toEqual({ P1: { porsi: 70.83 }, P2: { porsi: 29.17 } });
+  });
+
   it("matriks dengan subtotal hierarki dan kolom legenda", () => {
     const r = runVisual(
       rows,

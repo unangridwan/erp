@@ -755,11 +755,20 @@ export function runVisual(
         for (const ck of Object.keys(r.cells)) r.cells[ck]![c.m.id] = pct(r.cells[ck]![c.m.id] ?? null);
       }
     }
+    const pctTotals = visible.filter((x) => x.m.showAs === "pct_total").map((c) => c.m.id);
     const columnTotals = Object.fromEntries(
-      colKeys.map((ck) => [ck, pick(computeMeasures(colGroups!.get(ck) ?? [], compiled))]),
+      colKeys.map((ck) => {
+        const vals = pick(computeMeasures(colGroups!.get(ck) ?? [], compiled));
+        for (const id of pctTotals) {
+          const grand = totals[id];
+          vals[id] = vals[id] == null || !grand ? null : round((vals[id]! / grand) * 100, 2);
+        }
+        return [ck, vals];
+      }),
     );
     return {
       ...base,
+      totals: { ...base.totals, ...Object.fromEntries(pctTotals.map((id) => [id, totals[id] ? 100 : null])) },
       fields: [
         ...visual.axis.map((f) => ({
           key: fieldKey(f),
@@ -939,8 +948,17 @@ export function runVisual(
         .map((c) => c.key)
     : undefined;
 
+  // Baris total tabel: "% dari total" = 100; selisih & perbandingan antarbaris tidak punya total yang bermakna.
+  const tableTotals = Object.fromEntries(
+    visible.map((c) => {
+      const grand = totals[c.m.id] ?? null;
+      if (!c.m.showAs || c.m.showAs === "value" || c.m.showAs === "running_total") return [c.m.id, grand];
+      return [c.m.id, c.m.showAs === "pct_total" && grand ? 100 : null];
+    }),
+  );
   return {
     ...base,
+    ...(isTable ? { totals: tableTotals } : {}),
     fields: [...dimFields, ...measureFields],
     rows,
     categories,

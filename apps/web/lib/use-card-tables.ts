@@ -27,7 +27,7 @@ function nameControls(table: HTMLTableElement) {
 }
 
 /** Lebar layar tablet: di atas ini tabel baris dokumen selalu tetap tabel. */
-const TABLET = "(min-width: 641px) and (max-width: 1180px)";
+export const TABLET = "(min-width: 641px) and (max-width: 1180px)";
 
 /** Tabel baris dokumen, dan tabel lain yang barisnya bisa diisi; `no-stack` untuk yang lebih enak dibaca sebagai tabel. */
 const FORM_TABLES =
@@ -39,9 +39,14 @@ const FITTABLE = "table.data-cards:not(.line-grid, .row-grid, .task-rows)";
 
 /**
  * Tabel baca yang tetap tidak muat di tablet setelah dirapatkan: tiap baris ditata bertingkat dengan label. Tidak untuk
- * daftar tugas (barisnya diseret), beban kerja (matriks), dan kartu dashboard BI (ukurannya diatur pengguna).
+ * tabel dashboard BI: kotaknya dilebarkan oleh `components/bi/canvas.tsx`.
  */
-const ROW_TABLES = "table:not(.no-stack, .workload, .bi-visual-body table, .report-table)";
+const ROW_TABLES = "table:not(.no-stack, .bi-visual-body table)";
+
+/** Laporan buatan pengguna bisa berisi puluhan kolom; di atas jumlah ini tetap tabel dengan kolom pertama diam. */
+const MAX_ROW_COLUMNS = 12;
+const rowsFit = (table: HTMLTableElement) =>
+  !table.matches(".report-table") || (table.tHead?.rows[0]?.cells.length ?? 0) <= MAX_ROW_COLUMNS;
 
 /** Isi sel sependek ini (tanggal, kode, status) tidak dipecah menjadi dua baris saat tabel dirapatkan. */
 const SHORT = 14;
@@ -96,7 +101,7 @@ export function useCardTables() {
         const tablet = window.matchMedia(TABLET).matches;
         const rows = table.matches(FORM_TABLES)
           ? "line-grid"
-          : table.matches(ROW_TABLES) && tablet && table.tBodies[0]?.rows.length
+          : table.matches(ROW_TABLES) && rowsFit(table) && tablet && table.tBodies[0]?.rows.length
             ? "row-grid"
             : tablet && table.matches(".task-list.list")
               ? "task-rows"

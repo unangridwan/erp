@@ -220,7 +220,7 @@ export default function WorkloadPage() {
         )}
         {data && data.people.length > 0 && (
           <div className="table-scroll">
-            <table className="workload">
+            <table className="workload" key={data.weeks.length}>
               <thead>
                 <tr>
                   <th>{l("Orang", "Person")}</th>
