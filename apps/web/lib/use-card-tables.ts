@@ -27,18 +27,18 @@ function nameControls(table: HTMLTableElement) {
 }
 
 /** Lebar layar tablet: di atas ini tabel baris dokumen selalu tetap tabel. */
-export const TABLET = "(min-width: 641px) and (max-width: 1180px)";
+const TABLET = "(min-width: 641px) and (max-width: 1180px)";
 
 /** Tabel baris dokumen, dan tabel lain yang barisnya bisa diisi; `no-stack` untuk yang lebih enak dibaca sebagai tabel. */
 const FORM_TABLES =
   'table.data-cards:not(.line-grid, .no-stack):is(.lines, :has(tbody :is(select, textarea, input:not([type="checkbox"]))))';
 
-/** Di atas lebar ponsel tabel tetap tabel: yang tidak muat dirapatkan, dan kolom namanya diam saat digeser. */
-const WIDE = "(min-width: 641px)";
+/** Di atas lebar ponsel tabel tetap tabel selama muat; yang tidak muat dirapatkan dulu. */
+export const WIDE = "(min-width: 641px)";
 const FITTABLE = "table.data-cards:not(.line-grid, .row-grid, .task-rows)";
 
 /**
- * Tabel baca yang tetap tidak muat di tablet setelah dirapatkan: tiap baris ditata bertingkat dengan label. Tidak untuk
+ * Tabel baca yang tetap tidak muat setelah dirapatkan: tiap baris ditata bertingkat dengan label. Tidak untuk
  * tabel dashboard BI: kotaknya dilebarkan oleh `components/bi/canvas.tsx`.
  */
 const ROW_TABLES = "table:not(.no-stack, .bi-visual-body table)";
@@ -99,15 +99,20 @@ export function useCardTables() {
         table.classList.add("dense");
         if (!tooWide()) continue;
         const tablet = window.matchMedia(TABLET).matches;
+        // Laptop: huruf dan jarak lebih kecil masih nyaman dibaca; di tablet langsung ditata bertingkat.
+        if (!tablet) {
+          table.classList.add("snug");
+          if (!tooWide()) continue;
+        }
         const rows = table.matches(FORM_TABLES)
           ? "line-grid"
-          : table.matches(ROW_TABLES) && rowsFit(table) && tablet && table.tBodies[0]?.rows.length
+          : table.matches(ROW_TABLES) && rowsFit(table) && table.tBodies[0]?.rows.length
             ? "row-grid"
             : tablet && table.matches(".task-list.list")
               ? "task-rows"
               : null;
         if (rows) {
-          table.classList.remove("fit", "dense");
+          table.classList.remove("fit", "dense", "snug");
           table.classList.add(rows);
           continue;
         }
@@ -118,7 +123,16 @@ export function useCardTables() {
     };
     const onResize = () => {
       for (const table of el.querySelectorAll("table:is(.line-grid, .row-grid, .task-rows, .fit)"))
-        table.classList.remove("line-grid", "row-grid", "task-rows", "fit", "dense", "pin-1", "pin-2");
+        table.classList.remove(
+          "line-grid",
+          "row-grid",
+          "task-rows",
+          "fit",
+          "dense",
+          "snug",
+          "pin-1",
+          "pin-2",
+        );
       schedule();
     };
     const label = () => {

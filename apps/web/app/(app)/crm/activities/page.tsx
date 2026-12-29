@@ -78,6 +78,15 @@ export default function MyActivitiesPage() {
             </h2>
             <div className="table-scroll">
               <table>
+                <thead>
+                  <tr>
+                    <th>{l("Tenggat", "Due")}</th>
+                    <th>{l("Jenis", "Type")}</th>
+                    <th>{l("Ringkasan", "Summary")}</th>
+                    <th>{l("Terkait", "Related to")}</th>
+                    <th aria-label={l("Tindakan", "Actions")} />
+                  </tr>
+                </thead>
                 <tbody>
                   {g.rows.map((a) => (
                     <tr key={a.id}>
